@@ -61,7 +61,15 @@ function withoutFreeze(page: S, adapterFiring: boolean): S {
   const onChain = norm(await chain.view<any>(adapter, "screen"));
   const page = await readAquaPool(chain, aqua.pool, aqua.tokens, {}, Number(params.drift_bps));
   const pegged = !!params.pegged;
-  check(`aquarius (pegged ${pegged}, page reads ${page.kind})`, onChain, page.screen);
+  check(`aquarius, drained pool (pegged ${pegged}, page reads ${page.kind})`, onChain, page.screen);
+}
+// Aquarius: Aquarius' own XLM/AQUA pool on testnet, watched read only.
+if (aqua.contracts.watch_adapter) {
+  const adapter = aqua.contracts.watch_adapter;
+  const params = (await chain.instance(adapter)).storage.get("Params");
+  const onChain = norm(await chain.view<any>(adapter, "screen"));
+  const page = await readAquaPool(chain, aqua.watch_pool, aqua.watch_tokens, {}, Number(params.drift_bps));
+  check(`aquarius, live pool (page reads ${page.kind})`, onChain, page.screen);
 }
 
 // Soroswap: a pair on Soroswap's testnet router, watched read only.

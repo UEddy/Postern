@@ -105,3 +105,19 @@ pub enum VaultError {
     BadIndex = 8,
     NoShares = 9,
 }
+
+/// An exit bounty held back until the danger has lasted: paid to `caller` at
+/// the first poke from `due` on if one of `rules` still reads true on that
+/// adapter, otherwise returned to the depositors. A one-ledger spike forces
+/// at most an exit that a keeper reopens, and pays nobody.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PendingBounty {
+    pub receipt: u32,
+    pub adapter: u32,
+    pub caller: Address,
+    pub tokens: Vec<Address>,
+    pub amounts: Vec<i128>,
+    pub rules: Vec<Symbol>,
+    pub due: u32,
+}

@@ -11,6 +11,12 @@ import { CONSERVATIVE, blendPools } from "../lib/mainnet.ts";
 import { readBlend } from "../lib/rules/blend.ts";
 import { Arch, Wordmark, archPath } from "../ui/Mark.tsx";
 import dep from "../../../deployments/testnet.json";
+
+// Receipt #0 of the recorded testnet run, as `make testnet` wrote it.
+const r0 = (dep as any).receipt_0 as { position_out: string } | undefined;
+const receiptOut = r0
+  ? `${(Number(BigInt(r0.position_out) / 100_000n) / 100).toLocaleString("en-US")} dUSDC`
+  : "dUSDC";
 import { Hero } from "./Hero.tsx";
 import { ThemeToggle } from "../ui/Theme.tsx";
 
@@ -189,7 +195,7 @@ function After() {
     <section className="act after">
       <div className="act-copy">
         <h2 className="display">Anyone can open the gate.</h2>
-        <p>Whoever opens it earns a capped bounty.</p>
+        <p>Whoever opens it earns a capped bounty, paid only if the danger lasts.</p>
       </div>
       <div className="gate-scene" ref={ref}>
         <div className="night">
@@ -250,8 +256,8 @@ function After() {
                 EXIT RECEIPT #0
               </text>
               {[
-                ["OUT", "1,000 dUSDC", "var(--bone)"],
-                ["BOUNTY", "TO CALLER", "var(--bone)"],
+                ["OUT", receiptOut, "var(--bone)"],
+                ["BOUNTY", "IF IT LASTS", "var(--bone)"],
               ].map(([k, v, c], i) => (
                 <g key={k}>
                   <line

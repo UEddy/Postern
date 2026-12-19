@@ -5,7 +5,9 @@
 //   2. create a DeFindex vault with it, using DeFindex's factory;
 //   3. a user deposits into the DeFindex vault, the manager invests it into
 //      the Postern strategy (so into Blend, through Postern's screen);
-//   4. DeFindex's keeper harvests, which pokes Postern: in `make testnet` the
+//   4. a harvest call on the strategy (the call DeFindex keepers make; open
+//      to anyone, here a demo key with no DeFindex role) pokes Postern: in
+//      `make testnet` the
 //      second harvest is the one that exits the Blend pool, while this money
 //      sits in it;
 //   5. the user withdraws everything from the DeFindex vault.
@@ -119,7 +121,7 @@ export async function startDefindex(c: Inputs): Promise<Dfx> {
   };
 }
 
-/** Step 4: DeFindex's keeper harvests, which runs Postern's poke. */
+/** Step 4: a harvest call on the strategy (open to anyone) runs Postern's poke. */
 export async function harvest(d: Dfx, step: string) {
   await restamp(d.c, d.keeper);
   const hv = await N.callRaw(d.keeper, d.strategy, "harvest", [N.addr(d.keeper.publicKey()), xdr.ScVal.scvVoid()], step);

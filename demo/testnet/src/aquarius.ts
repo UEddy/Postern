@@ -131,6 +131,12 @@ async function main() {
     maintainer: keeper.publicKey(),
     allowlist: [],
   }, "deploy Postern LP vault", vSalt);
+  // a read-only adapter on Aquarius' own deep XLM/AQUA pool, for the page's parity check
+  const watch = await N.deploy(keeper, ha, S.aqua, {
+    owner: keeper.publicKey(),
+    pool: deep.pool,
+    params: { pegged: false, drift_bps: 300, drain_slow_bps: 1_500, drain_full_bps: 3_000, window: 3_600n, slippage_bps: 100 },
+  }, "deploy read-only Aquarius adapter on a live pool");
   const screen = await N.view(keeper.publicKey(), adapter, S.aqua, "screen");
   say(`Postern LP vault ${vaultId}, adapter ${adapter}; screen pass=${screen.pass}`);
   const dep = await N.call(alice, vaultId, S.vault, "deposit", { from: alice.publicKey(), amount: aliceLp }, "Alice deposits her LP shares");
@@ -162,7 +168,9 @@ async function main() {
     pool: small.pool,
     share_token: share,
     tokens,
-    contracts: { vault: vaultId, aquarius_adapter: adapter },
+    contracts: { vault: vaultId, aquarius_adapter: adapter, watch_adapter: watch },
+    watch_pool: deep.pool,
+    watch_tokens: aquaSet.tokens,
     key_transactions: { whale_deposit: wd.hash, alice_deposit_pool: ad.hash, alice_deposit_postern: dep.hash, whale_withdraw: out.hash, poke_1: p1.hash, poke_2_exit: p2.hash, alice_claim: cl.hash },
     transactions: N.log,
   };

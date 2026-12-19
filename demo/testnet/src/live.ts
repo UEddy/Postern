@@ -8,9 +8,11 @@
 //      own testnet factory (see defindex.ts), so DeFindex money sits in the
 //      safe pool through Postern too;
 //   3. backstop depositors queue 30% for withdrawal on the safe pool;
-//   4. a keeper pokes, then DeFindex's keeper harvests after the hold: that
-//      harvest pokes Postern, which leaves the pool and records an exit
-//      receipt on chain;
+//   4. a keeper pokes, then a harvest call on the DeFindex strategy (the
+//      call DeFindex keepers make; here a demo key) pokes Postern after the
+//      hold: Postern leaves the pool and records an exit receipt on chain;
+//      the bounty is held, and a later harvest pays it once the rule has
+//      lasted;
 //   5. the queue is a shared-risk rule (Blend backstops share one LP token),
 //      so a new deposit waits in the vault; the DeFindex user withdraws;
 //   6. the backstop queue is cancelled; after the quiet period Postern
@@ -215,13 +217,15 @@ async function main() {
   await N.waitLedgers(3);
   await prices();
   const p2 = await harvest(dfx, "DeFindex keeper harvest (poke 2)");
-  say(`DeFindex's keeper harvests at ledger ${p2.ledger}; the harvest pokes Postern  (tx ${p2.hash})`);
+  say(`a harvest on the DeFindex strategy at ledger ${p2.ledger} pokes Postern  (tx ${p2.hash})`);
   const count = await N.view(admin.publicKey(), vaultId, S.vault, "receipt_count");
   for (let i = 0; i < Number(count); i++) {
     const r = await N.view(admin.publicKey(), vaultId, S.vault, "receipt", { id: i });
     say(`receipt #${r.id}: ledger ${r.ledger}, ${r.severity === 2 ? "full" : "staged"} exit, rules [${r.signals.map((s: any) => s.rule).join(", ")}], out ${fmt(r.position_out)}, bounty ${fmt(r.bounty)}, moved ${fmt(r.moved)}`);
   }
   say(`vault idle after the exit: ${fmt(await N.view(admin.publicKey(), vaultId, S.vault, "idle"))} dUSDC`);
+  const r0 = await N.view(admin.publicKey(), vaultId, S.vault, "receipt", { id: 0 });
+  say(`the ${fmt(r0.bounty)} dUSDC bounty is held until the rule has lasted one more hold period`);
 
   // ---- a shared-risk rule holds new money in the vault ----
   await prices();
@@ -230,6 +234,12 @@ async function main() {
   const held = await N.view(admin.publicKey(), vaultId, S.vault, "adapters");
   say(`a second depositor adds 500 dUSDC: the queue is a shared-risk rule, so it waits in the vault (steady pool ${fmt(held[2].value)}, idle ${fmt(await N.view(admin.publicKey(), vaultId, S.vault, "idle"))})  (tx ${dep2.hash})`);
   const dw = await finishDefindex(dfx);
+  // the queue is still there a hold period later: the next poke pays the bounty
+  await N.waitLedgers(1);
+  await prices();
+  const bp = await harvest(dfx, "DeFindex harvest (bounty settles)");
+  const heldLeft = (await N.view(admin.publicKey(), vaultId, S.vault, "pending_bounties")).length;
+  say(`the rule still holds, so the next harvest pays the held bounty to the strategy, which passes it on (bounties still held: ${heldLeft})  (tx ${bp.hash})`);
 
   // ---- the run ends; after a quiet period the pool reopens ----
   await prices();
@@ -275,6 +285,7 @@ async function main() {
       alice_deposit: dep.hash, backstop_queue: q.hash, poke_1: p1.hash, poke_2_exit: p2.hash, second_deposit: dep2.hash,
       backstop_dequeue: dq.hash, poke_3_quiet: p3.hash, reopen: ro.hash,
     },
+    receipt_0: { rule: String(r0.signals[0]?.rule ?? ""), position_out: String(r0.position_out), bounty: String(r0.bounty), bounty_paid_tx: bp.hash },
     defindex: dfxRecord(dfx, { defindex_harvest_exit: p2.hash, defindex_withdraw: dw.hash }),
     transactions: N.log,
   };

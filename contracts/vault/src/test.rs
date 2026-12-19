@@ -26,6 +26,7 @@ enum MKey {
     Pass,
     Broken,
     ValueBroken,
+    DepositBroken,
     Held,
 }
 
@@ -52,6 +53,10 @@ impl MockAdapter {
     }
     pub fn set_broken(env: Env, b: bool) {
         env.storage().instance().set(&MKey::Broken, &b);
+    }
+    /// Make the protocol refuse deposits (the getters still work).
+    pub fn set_deposit_broken(env: Env, b: bool) {
+        env.storage().instance().set(&MKey::DepositBroken, &b);
     }
     /// Make every getter revert, the position value included.
     pub fn set_value_broken(env: Env, b: bool) {
@@ -93,7 +98,17 @@ impl MockAdapter {
         TokenClient::new(&env, &u).balance(&env.current_contract_address())
     }
     pub fn deposit(env: Env, amount: i128) {
-        Self::owner(env.clone()).require_auth();
+        let owner = Self::owner(env.clone());
+        owner.require_auth();
+        let broken: bool = env.storage().instance().get(&MKey::DepositBroken).unwrap_or(false);
+        TokenClient::new(&env, &Self::underlying(env.clone())).transfer(
+            &owner,
+            env.current_contract_address(),
+            &amount,
+        );
+        if broken {
+            panic!("protocol refuses the deposit");
+        }
         let held: i128 = env.storage().instance().get(&MKey::Held).unwrap();
         env.storage().instance().set(&MKey::Held, &(held + amount));
     }
@@ -385,8 +400,10 @@ fn single_read_never_exits() {
 }
 
 #[test]
-fn swap_and_swap_back_between_pokes_resets() {
-    // A rule seen, then a long gap, then seen again: the gap restarts the hold.
+fn a_long_gap_between_observations_restarts_the_hold() {
+    // A rule seen, then a gap longer than max_gap_ledgers, then seen again:
+    // the gap restarts the hold. (Spikes that do not last: see
+    // spikes_that_do_not_last_pay_no_bounty.)
     let f = setup(false);
     let u = user(&f, 1_000_0000000);
     f.vault.deposit(&u, &1_000_0000000);
@@ -418,6 +435,12 @@ fn full_exit_after_hold_pays_capped_bounty_and_moves() {
     // 10 bps of the 1,000 that left = 1.0, under the cap, paid in the same
     // mix as the exit: 0.9 USDC and 0.1 of the other token
     assert_eq!(r.bounty, 1_0000000);
+    // held until the rule has lasted one more hold period
+    assert_eq!(bal(&f, &f.usdc, &f.keeper), 0);
+    assert_eq!(f.vault.pending_bounties().len(), 1);
+    advance(&f.env, 3);
+    f.vault.poke(&f.keeper);
+    assert_eq!(f.vault.pending_bounties().len(), 0);
     assert_eq!(bal(&f, &f.usdc, &f.keeper), 9000000);
     assert_eq!(bal(&f, &f.other, &f.keeper), 1000000);
     // move mode put the underlying into the second adapter
@@ -439,10 +462,80 @@ fn a_bounty_leg_the_caller_cannot_take_never_blocks_the_exit() {
     f.vault.poke(&f.keeper);
     advance(&f.env, 3);
     assert_eq!(f.vault.poke(&f.keeper), 1);
+    advance(&f.env, 3);
+    f.vault.poke(&f.keeper);
     assert_eq!(bal(&f, &f.usdc, &f.keeper), 9000000);
     assert_eq!(bal(&f, &f.other, &f.keeper), 0);
     // that leg stays with the depositor
     assert!((f.vault.owed(&u, &f.other) - 100_0000000).abs() <= 1_000);
+}
+
+#[test]
+fn spikes_that_do_not_last_pay_no_bounty() {
+    // Two one-ledger spikes, 3 ledgers apart, with nobody poking in between,
+    // still look like a rule that held: the exit happens. Its bounty is held,
+    // and since the rule is gone a hold period later, it goes back to the
+    // depositors, with no fee on it.
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    f.vault.deposit(&u, &1_000_0000000);
+    let spike = vec![&f.env, sig(&f.env, "price", SEV_FULL, false)];
+    f.a0.set_signals(&spike);
+    f.vault.poke(&f.keeper);
+    f.a0.set_signals(&Vec::new(&f.env));
+    advance(&f.env, 3);
+    f.a0.set_signals(&spike);
+    assert_eq!(f.vault.poke(&f.keeper), 1);
+    f.a0.set_signals(&Vec::new(&f.env));
+    let idle_after_exit = f.vault.idle();
+    advance(&f.env, 3);
+    f.vault.poke(&f.keeper);
+    assert_eq!(f.vault.pending_bounties().len(), 0);
+    assert_eq!(bal(&f, &f.usdc, &f.keeper), 0);
+    assert_eq!(bal(&f, &f.other, &f.keeper), 0);
+    // the underlying leg is back in idle, the other leg in the basket
+    assert_eq!(f.vault.idle(), idle_after_exit + 9000000);
+    assert!((f.vault.owed(&u, &f.other) - 100_0000000).abs() <= 1_000);
+    // no fee on getting it back
+    let v = user(&f, 10_0000000);
+    f.vault.deposit(&v, &10_0000000);
+    assert_eq!(f.vault.shares(&f.maintainer), 0);
+}
+
+#[test]
+fn reopen_returns_a_held_bounty() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    f.vault.deposit(&u, &1_000_0000000);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "util", SEV_SLOW, false)]);
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 3);
+    assert_eq!(f.vault.poke(&f.keeper), 1);
+    // the rule clears; the next poke comes before the bounty is due
+    f.a0.set_signals(&Vec::new(&f.env));
+    advance(&f.env, 1);
+    f.vault.poke(&f.keeper);
+    assert_eq!(f.vault.pending_bounties().len(), 1);
+    // nobody pokes again; after the quiet period anyone reopens, and the
+    // bounty goes back to the depositors
+    advance(&f.env, 50);
+    f.vault.reopen(&0);
+    assert_eq!(f.vault.pending_bounties().len(), 0);
+    assert_eq!(bal(&f, &f.usdc, &f.keeper), 0);
+    assert_eq!(f.vault.adapters().get_unchecked(0).status, ST_OPEN);
+}
+
+#[test]
+fn an_adapter_that_refuses_a_deposit_is_skipped() {
+    let f = setup(false);
+    f.a0.set_deposit_broken(&true);
+    let u = user(&f, 1_000_0000000);
+    f.vault.deposit(&u, &1_000_0000000);
+    // the deposit went to the next adapter, and nothing is stuck in the first
+    assert_eq!(f.a0.position_value(), 0);
+    assert_eq!(f.a1.position_value(), 1_000_0000000);
+    assert_eq!(f.vault.idle(), 0);
+    assert_eq!(f.vault.value_of(&u), 1_000_0000000 - MIN_LOCKED_SHARES);
 }
 
 #[test]
@@ -589,8 +682,9 @@ fn exit_basket_is_claimed_pro_rata_and_not_by_later_depositors() {
     let ca = f.vault.claim(&a);
     let cb = f.vault.claim(&b);
     let cl = f.vault.claim(&late);
-    // 400 of the other token came back; the keeper's 10 bps slice is 0.4
-    assert_eq!(bal(&f, &f.other, &f.keeper), 4000000);
+    // 400 of the other token came back; the keeper's 10 bps slice (0.4) is
+    // held, so holders are booked 399.6
+    assert_eq!(bal(&f, &f.other, &f.keeper), 0);
     assert!((ca.get_unchecked(0) - 99_9000000).abs() <= 1_000);
     assert!((cb.get_unchecked(0) - 299_7000000).abs() <= 1_000);
     assert_eq!(cl.get_unchecked(0), 0);

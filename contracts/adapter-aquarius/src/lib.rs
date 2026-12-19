@@ -305,7 +305,7 @@ impl AquariusAdapter {
         get(&env, Key::Held)
     }
 
-    /// The LP shares were already transferred in by the owner.
+    /// Pull `amount` LP shares from the owner and hold them.
     pub fn deposit(env: Env, amount: i128) {
         let owner: Address = get(&env, Key::Owner);
         owner.require_auth();
@@ -313,6 +313,13 @@ impl AquariusAdapter {
         if amount <= 0 {
             panic_with_error!(&env, AquaAdapterError::ZeroAmount);
         }
+        // Pull the amount from the owner, which authorizes exactly this
+        // transfer: if anything below fails, the funds never left the vault.
+        token::Client::new(&env, &Self::underlying(env.clone())).transfer(
+            &owner,
+            env.current_contract_address(),
+            &amount,
+        );
         let held: i128 = get(&env, Key::Held);
         env.storage()
             .instance()

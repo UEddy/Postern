@@ -12,7 +12,7 @@
 //!   RestoreFootprint operation; the value is unchanged (see the
 //!   `ttl_archive_restore` test).
 
-use crate::types::{AdapterState, Receipt, Tier};
+use crate::types::{AdapterState, PendingBounty, Receipt, Tier};
 use soroban_sdk::{contracttype, Address, Env, Vec};
 
 const DAY: u32 = 17_280;
@@ -43,6 +43,7 @@ enum Key {
     Owed(Address, Address),
     ReceiptCount,
     Receipt(u32),
+    Pending,
 }
 
 pub fn bump_instance(env: &Env) {
@@ -195,4 +196,11 @@ pub fn receipt(env: &Env, id: u32) -> Option<Receipt> {
 #[cfg(test)]
 pub fn shares_key(user: &Address) -> impl soroban_sdk::IntoVal<Env, soroban_sdk::Val> {
     Key::Shares(user.clone())
+}
+
+pub fn pending(env: &Env) -> Vec<PendingBounty> {
+    get_p(env, &Key::Pending).unwrap_or(Vec::new(env))
+}
+pub fn set_pending(env: &Env, v: &Vec<PendingBounty>) {
+    set_p(env, &Key::Pending, v);
 }

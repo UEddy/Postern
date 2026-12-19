@@ -43,9 +43,9 @@ make testnet   # fresh deployment on testnet and a live exit
 A depositor puts USDC (or LP shares, for an AMM instance) into a Postern vault. The vault supplies it through a fixed set of protocol adapters. Anyone can call `poke`:
 
 1. Each adapter reads its protocol's public state and reports the rules that fire.
-2. A rule must read true at two observations at least `hold_ledgers` apart. A single read never moves money, so a swap and swap back in one ledger cannot farm the bounty.
+2. A rule must read true at two observations at least `hold_ledgers` apart. A single read never moves money. Spikes timed to two pokes can still look like a rule that held, so the bounty is held too: see step 4.
 3. A confirmed slow rule (a backstop queue rising, high utilization, a draining pool) exits a share of the position per stage. A confirmed hard rule (a pool leaving Active, an oracle price jump, bad debt, a pause warning, a code upgrade) exits everything the protocol will release.
-4. The exit is recorded as a receipt (rule, readings, ledger, share, tokens back) and the caller gets a capped bounty: a share of the position that left, paid in the same tokens that came back, so an LP vault pays one too.
+4. The exit is recorded as a receipt (rule, readings, ledger, share, tokens back). The caller earns a capped bounty: a share of the position that left, in the same tokens that came back, so an LP vault pays one too. It is held for another `hold_ledgers` and paid only if the rule still reads true then; otherwise it goes back to the depositors. A spike someone switches on and off forces at most an exit that a keeper later reopens, and pays nobody.
 5. Anyone can `reopen` once every rule has stayed false for `reopen_ledgers`. While a rule marked as shared risk is confirmed (a Blend backstop queue, since Blend backstops share one LP token), new deposits wait in the vault instead of going to another pool.
 
 Before money goes in at all, an entry screen checks each pool. For Blend: the pool's oracle must enforce a maximum price age, every thin collateral asset that carries more than a small share of the pool's borrowable liquidity must be on the tier's allowlist of deep-market assets, and the pool must be Active. This is what keeps funds out of a YieldBlox-style pool, measured on real exposure rather than on supply caps (mainnet caps are set far above real liquidity).
@@ -106,7 +106,7 @@ Not reachable by any contract: classic Stellar AMM pools and SDEX offers, permis
 
 #### Postern as a DeFindex strategy
 
-`contracts/defindex-strategy` implements DeFindex's strategy interface (`DeFindexStrategyTrait`) on top of a Postern vault, so any DeFindex vault, and every wallet built on DeFindex, can hold a guarded position. A DeFindex keeper's `harvest` runs Postern's checks and receives any exit bounty. In the run above it went through **DeFindex's own testnet factory** (`CDSCWE4GLNBYYTES2OCYDFQA2LLY4RBIAX6ZI32VSUXD7GO6HRPO4A32`, from DeFindex's published testnet contract list), and DeFindex's keeper harvest is the call that made the exit:
+`contracts/defindex-strategy` implements DeFindex's strategy interface (`DeFindexStrategyTrait`) on top of a Postern vault, so any DeFindex vault, and every wallet built on DeFindex, can hold a guarded position. A `harvest` call on the strategy, the call DeFindex keepers make, runs Postern's checks and passes on any exit bounty. `harvest` is open to anyone, so in the testnet run a demo key made it; that key holds no role on the DeFindex vault. In the run above it went through **DeFindex's own testnet factory** (`CDSCWE4GLNBYYTES2OCYDFQA2LLY4RBIAX6ZI32VSUXD7GO6HRPO4A32`, from DeFindex's published testnet contract list), and a harvest call on the strategy is the call that made the exit:
 
 | What | ID or hash |
 |---|---|
@@ -211,6 +211,8 @@ The site deploys to Vercel as a static build: root directory `web`, install `npm
 - On mainnet today, two Blend-family pools pass the Conservative screen (Blend Fixed v2.1 and BLNT V3 Fixed); the entry screen refuses the others.
 - If an adapter cannot read its protocol, there is no fair share price, so deposits and `withdraw` stop. `withdraw_now` lets a depositor leave anyway with their share of the idle cash and every readable position; their share of the unreadable one stays with the other holders, and no fee is charged on it.
 - After a shared-risk exit, new deposits wait in the vault until that pool reopens, and exited money earns nothing in the meantime.
+- A signal someone can switch on and off cheaply (a backstop queue that is later cancelled, liquidity pulled and added back) can force an exit. That costs depositors the yield of the idle time until a keeper reopens the pool; the held bounty means it pays the person forcing it nothing.
+- Postern has not been backtested against mainnet history, so its false exit rate on real pools is not measured.
 - A paused protocol is recorded and new deposits stop, but funds already locked stay where they are until it reopens.
 - Postern is unaudited. It is not for real funds before an audit.
 

@@ -25,7 +25,10 @@ mod types;
 mod test;
 
 use postern_shared::{math, AdapterClient, ExitOut, Signal, SEV_FULL, SEV_SLOW};
-use soroban_sdk::{contract, contractevent, contractimpl, panic_with_error, token, Address, Env, Map, Symbol, Vec};
+use soroban_sdk::{
+    auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
+    contract, contractevent, contractimpl, panic_with_error, token, Address, Env, IntoVal, Map, Symbol, Vec,
+};
 use storage as st;
 pub use types::*;
 
@@ -52,6 +55,17 @@ pub struct ReopenEvent {
     #[topic]
     pub adapter: Address,
     pub ledger: u32,
+}
+
+/// A held exit bounty was settled: paid to the caller, or returned to the
+/// depositors because the rule no longer held.
+#[contractevent(topics = ["postern", "bounty"])]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BountyEvent {
+    #[topic]
+    pub receipt: u32,
+    pub caller: Address,
+    pub paid: bool,
 }
 
 #[contractevent(topics = ["postern", "deposit"])]
@@ -309,9 +323,10 @@ impl PosternVault {
     // Keepers (permissionless)
     // ---------------------------------------------------------------
 
-    /// Read every adapter, advance the hold counters and act on confirmed
-    /// rules. `caller` receives the capped bounty for any exit. Returns the
-    /// number of exits made.
+    /// Settle held bounties that are due, read every adapter, advance the
+    /// hold counters and act on confirmed rules. `caller` earns the capped
+    /// bounty for any exit, held for `hold_ledgers` and paid only if the rule
+    /// still reads true then. Returns the number of exits made.
     pub fn poke(env: Env, caller: Address) -> u32 {
         caller.require_auth();
         st::bump_instance(&env);
@@ -319,6 +334,7 @@ impl PosternVault {
         let adapters = st::adapters(&env);
         let now = env.ledger().sequence();
         let mut exits = 0u32;
+        Self::settle_bounties(&env, now, None);
 
         for (i, a) in adapters.iter().enumerate() {
             let i = i as u32;
@@ -423,6 +439,8 @@ impl PosternVault {
         state.last_stage = 0;
         state.shared_hold = false;
         st::set_adapter_state(&env, index, &state);
+        // the pool stayed quiet: any bounty still held for it goes back
+        Self::settle_bounties(&env, u32::MAX, Some(index));
         ReopenEvent {
             adapter: a,
             ledger: now,
@@ -523,6 +541,11 @@ impl PosternVault {
         out
     }
 
+    /// Exit bounties held until the danger has lasted (see `poke`).
+    pub fn pending_bounties(env: Env) -> Vec<PendingBounty> {
+        st::pending(&env)
+    }
+
     pub fn receipt_count(env: Env) -> u32 {
         st::receipt_count(&env)
     }
@@ -556,6 +579,72 @@ impl PosternVault {
         }
     }
 
+    /// Settle held exit bounties. In a poke (`only` is None): each one whose
+    /// `due` ledger has come is paid to its caller if one of the exit's rules
+    /// still reads true on that adapter, and otherwise goes back to the
+    /// depositors. On a reopen (`only` names the adapter): every bounty still
+    /// held for it goes back, since the pool stayed quiet. A leg the caller
+    /// cannot receive also goes back.
+    fn settle_bounties(env: &Env, now: u32, only: Option<u32>) {
+        let list = st::pending(env);
+        if list.is_empty() {
+            return;
+        }
+        let adapters = st::adapters(env);
+        let under = st::underlying(env);
+        let me = env.current_contract_address();
+        let mut keep: Vec<PendingBounty> = Vec::new(env);
+        for p in list.iter() {
+            let selected = match only {
+                Some(i) => i == p.adapter,
+                None => now >= p.due,
+            };
+            if !selected {
+                keep.push_back(p);
+                continue;
+            }
+            let lasted = only.is_none() && {
+                let c = AdapterClient::new(env, &adapters.get_unchecked(p.adapter));
+                let now_firing = Self::read_or_unreadable(env, &c);
+                now_firing.iter().any(|s| p.rules.iter().any(|r| r == s.rule))
+            };
+            let mut paid = false;
+            for (k, t) in p.tokens.iter().enumerate() {
+                let amt = p.amounts.get_unchecked(k as u32);
+                if amt <= 0 {
+                    continue;
+                }
+                if lasted && token::Client::new(env, &t).try_transfer(&me, &p.caller, &amt).is_ok() {
+                    paid = true;
+                    continue;
+                }
+                if t == under {
+                    Self::return_to_idle(env, amt);
+                } else {
+                    Self::add_to_basket(env, &t, amt);
+                }
+            }
+            BountyEvent {
+                receipt: p.receipt,
+                caller: p.caller.clone(),
+                paid,
+            }
+            .publish(env);
+        }
+        st::set_pending(env, &keep);
+    }
+
+    /// A returned bounty is the depositors' own money coming back, not
+    /// yield: raise the high water mark by exactly what it adds per share.
+    fn return_to_idle(env: &Env, amt: i128) {
+        st::set_idle(env, st::idle(env).checked_add(amt).expect("overflow"));
+        let total = st::total_shares(env);
+        if total > 0 {
+            let add = math::mul_div_ceil(env, amt, SCALE, total);
+            st::set_hwm(env, st::hwm(env).checked_add(add).expect("overflow"));
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn do_exit(
         env: &Env,
@@ -585,22 +674,20 @@ impl PosternVault {
         if bounty > tier.bounty_cap {
             bounty = tier.bounty_cap;
         }
-        let me = env.current_contract_address();
 
-        // Book what came back, less the caller's slice of each token.
+        // Book what came back, less the caller's slice of each token, which
+        // is held until the danger has lasted (see `settle_bounties`).
         let mut got_under: i128 = 0;
+        let mut held_amounts: Vec<i128> = Vec::new(env);
         for (k, t) in out.tokens.iter().enumerate() {
             let amt = out.amounts.get_unchecked(k as u32);
             if amt <= 0 {
+                held_amounts.push_back(0);
                 continue;
             }
-            let mut pay = math::mul_div_floor(env, amt, bounty, out.position_out);
-            // A leg the caller cannot receive (no trustline, a frozen token)
-            // stays with the depositors; it never blocks the exit.
-            if pay > 0 && token::Client::new(env, &t).try_transfer(&me, caller, &pay).is_err() {
-                pay = 0;
-            }
-            let keep = amt - pay;
+            let held = math::mul_div_floor(env, amt, bounty, out.position_out);
+            held_amounts.push_back(held);
+            let keep = amt - held;
             if t == under {
                 got_under = got_under.checked_add(keep).expect("overflow");
             } else {
@@ -638,7 +725,23 @@ impl PosternVault {
             moved,
         };
         st::push_receipt(env, &r);
-        let _ = index;
+        if bounty > 0 {
+            let mut rules: Vec<Symbol> = Vec::new(env);
+            for c in confirmed.iter() {
+                rules.push_back(c.rule);
+            }
+            let mut p = st::pending(env);
+            p.push_back(PendingBounty {
+                receipt: id,
+                adapter: index,
+                caller: caller.clone(),
+                tokens: r.tokens.clone(),
+                amounts: held_amounts,
+                rules,
+                due: env.ledger().sequence() + tier.hold_ledgers,
+            });
+            st::set_pending(env, &p);
+        }
         ExitEvent {
             adapter: adapter.clone(),
             receipt: id,
@@ -701,8 +804,24 @@ impl PosternVault {
                 continue;
             }
             let put = if left < room { left } else { room };
-            under.transfer(&me, &a, &put);
-            c.deposit(&put);
+            // The adapter pulls `put` from the vault: authorize that one
+            // transfer. If its deposit fails (the protocol refuses it), the
+            // whole call rolls back, the money stays idle and the next
+            // adapter is tried, so one failing protocol never blocks deposits.
+            env.authorize_as_current_contract(soroban_sdk::vec![
+                env,
+                InvokerContractAuthEntry::Contract(SubContractInvocation {
+                    context: ContractContext {
+                        contract: under.address.clone(),
+                        fn_name: Symbol::new(env, "transfer"),
+                        args: (me.clone(), a.clone(), put).into_val(env),
+                    },
+                    sub_invocations: Vec::new(env),
+                }),
+            ]);
+            if !matches!(c.try_deposit(&put), Ok(Ok(()))) {
+                continue;
+            }
             left -= put;
             st::set_idle(env, st::idle(env) - put);
         }

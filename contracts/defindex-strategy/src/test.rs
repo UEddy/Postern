@@ -192,6 +192,10 @@ fn harvest_triggers_the_exit_and_pays_the_keeper_bounty() {
     w.strategy.deposit(&(1_000 * ONE), &d);
     let keeper = Address::generate(&w.env);
     backstop_run_and_exit(&w, &keeper);
+    // the bounty is held until the rule has lasted a hold period more
+    assert_eq!(TokenClient::new(&w.env, &w.usdc).balance(&keeper), 0);
+    advance(&w, 3);
+    w.strategy.harvest(&keeper, &None);
     let bounty = TokenClient::new(&w.env, &w.usdc).balance(&keeper);
     assert!(bounty > 0 && bounty <= 25 * ONE, "bounty {}", bounty);
     assert_eq!(TokenClient::new(&w.env, &w.usdc).balance(&w.strategy.address), 0);

@@ -216,9 +216,12 @@ impl PosternStrategy {
         bump(&env);
         let me = env.current_contract_address();
         let t = token::Client::new(&env, &asset(&env)?);
-        let before = t.balance(&me);
         PosternClient::new(&env, &vault(&env)?).poke(&me);
-        let bounty = t.balance(&me) - before;
+        // The strategy holds no asset between calls (deposits go straight
+        // into Postern, withdrawals straight out), so all it holds now is
+        // exit bounty that Postern paid it: in this poke, or in one someone
+        // else made after its hold. Pass all of it to the harvester.
+        let bounty = t.balance(&me);
         if bounty > 0 {
             t.transfer(&me, &from, &bounty);
         }

@@ -290,6 +290,13 @@ impl DefindexAdapter {
         if amount <= 0 {
             panic_with_error!(&env, DfxAdapterError::ZeroAmount);
         }
+        // Pull the amount from the owner, which authorizes exactly this
+        // transfer: if anything below fails, the funds never left the vault.
+        token::Client::new(&env, &Self::underlying(env.clone())).transfer(
+            &owner,
+            env.current_contract_address(),
+            &amount,
+        );
         let me = env.current_contract_address();
         let vault: Address = get(&env, Key::Vault);
         let asset: Address = get(&env, Key::Asset);

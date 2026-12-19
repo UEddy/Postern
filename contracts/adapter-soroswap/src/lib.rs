@@ -230,6 +230,13 @@ impl SoroswapAdapter {
         if amount <= 0 {
             panic_with_error!(&env, SoroswapAdapterError::ZeroAmount);
         }
+        // Pull the amount from the owner, which authorizes exactly this
+        // transfer: if anything below fails, the funds never left the vault.
+        token::Client::new(&env, &Self::underlying(env.clone())).transfer(
+            &owner,
+            env.current_contract_address(),
+            &amount,
+        );
         let held: i128 = get(&env, Key::Held);
         env.storage()
             .instance()
