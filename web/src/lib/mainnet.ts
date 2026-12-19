@@ -3,6 +3,10 @@ import { Account, BASE_FEE, Contract, TransactionBuilder, rpc, scValToNative, xd
 import { Chain, NETWORKS, asAddr } from "./chain.ts";
 import { readBlend, type BlendReading, type BlendScreenParams } from "./rules/blend.ts";
 import { readAquaPool, type AquaReading } from "./rules/aquarius.ts";
+import { readUpshift, type UpshiftReading } from "./rules/upshift.ts";
+import { dfxFunds, readDefindex, type DfxReading } from "./rules/defindex.ts";
+import { pairReserves, pairTokens, readPair, type PairReading } from "./rules/soroswap.ts";
+import { u32 } from "./chain.ts";
 
 export const MAINNET = {
   // Stellar Asset Contracts (Circle docs; Stellar Expert)
@@ -13,7 +17,31 @@ export const MAINNET = {
   BLEND_FIXED_V2_1: "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO",
   // Aquarius router (Aquarius docs)
   AQUA_ROUTER: "CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK",
+  // Soroswap factory and DeFindex factory (each protocol's published mainnet
+  // addresses; recorded with their Wasm hashes in vendor/mainnet.lock)
+  SOROSWAP_FACTORY: "CA4HEQTL2WPEUYKYKCDOHCDNIV4QHNJ7EL4J4NQ6VADP7SYHVRYZ7AW2",
+  DEFINDEX_FACTORY: "CDKFHFJIET3A73A2YN4KV7NSV32S6YGQMUFH3DNJXLBWL4SKEGVRNFKI",
 };
+
+// Vaults that run Upshift's code (Wasm hashes 4b3d9f6b and 3bd05dfa), from
+// their contract pages on Stellar Expert. These are the two whose addresses
+// have a source; other Upshift-code vaults are not listed.
+export const UPSHIFT_LISTED: PoolSource[] = [
+  { id: "CCL3WITWFFXIHV2I52ECV5DPIEOFSTU3PBPR53ILPLF2IP5KHECXRUTY", family: "Gami Labs", label: "", source: "stellar.expert" },
+  { id: "CALFCZ4TY2CLHDHNJWCZX6JKYGUPV7P3GNQ3UVABXNE5JCV2E774APUM", family: "DeFi Hub Evergreen", label: "", source: "stellar.expert" },
+];
+
+/**
+ * A vault or pair is listed when it holds at least this much of a deep-market
+ * asset; the rest are counted, not shown. Units are the token's own (7 decimals).
+ */
+export const MATERIAL: Record<string, bigint> = {
+  [MAINNET.USDC]: 1_000n * 10_000_000n,
+  [MAINNET.EURC]: 1_000n * 10_000_000n,
+  [MAINNET.XLM]: 10_000n * 10_000_000n,
+};
+const material = (assets: { asset: string; amount: bigint }[]) =>
+  assets.some((a) => MATERIAL[a.asset] !== undefined && a.amount >= MATERIAL[a.asset]);
 
 export interface PoolSource {
   id: string;
@@ -147,10 +175,107 @@ export interface Snapshot {
   blendErrors: { id: string; family: string; error: string }[];
   aquarius: (AquaReading & { rewarded: true })[];
   aquaErrors: { id: string; error: string }[];
+  upshift?: (UpshiftReading & { family: string })[];
+  defindex?: DfxReading[];
+  defindexCount?: number;
+  soroswap?: PairReading[];
+  soroswapCount?: number;
+  otherErrors?: { id: string; error: string }[];
+  threshold?: string;
+}
+
+/** DeFindex vaults from the factory's own list, kept when they hold material funds. */
+export async function defindexVaults(chain: Chain): Promise<{ ids: string[]; count: number }> {
+  const n = await chain.view<number>(MAINNET.DEFINDEX_FACTORY, "total_vaults");
+  const all = await Promise.all(
+    Array.from({ length: n }, (_, i) => chain.tryView<any>(MAINNET.DEFINDEX_FACTORY, "get_vault_by_index", [u32(i)])),
+  );
+  const ids = all.filter((x) => x !== undefined).map(asAddr);
+  const keep: string[] = [];
+  await Promise.all(
+    ids.map(async (v) => {
+      const f = await dfxFunds(chain, v).catch(() => []);
+      if (material(f.map((x) => ({ asset: x.asset, amount: x.total })))) keep.push(v);
+    }),
+  );
+  return { ids: keep, count: ids.length };
+}
+
+/** Soroswap pairs from the factory's own list, kept when they hold material reserves. */
+export async function soroswapPairs(chain: Chain): Promise<{ pairs: { id: string; tokens: [string, string] }[]; count: number }> {
+  const n = await chain.view<number>(MAINNET.SOROSWAP_FACTORY, "all_pairs_length");
+  const ids = (
+    await Promise.all(Array.from({ length: n }, (_, i) => chain.tryView<any>(MAINNET.SOROSWAP_FACTORY, "all_pairs", [u32(i)])))
+  )
+    .filter((x) => x !== undefined)
+    .map(asAddr);
+  const keep: { id: string; tokens: [string, string] }[] = [];
+  await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const [tokens, r] = await Promise.all([pairTokens(chain, id), pairReserves(chain, id)]);
+        if (material([{ asset: tokens[0], amount: r[0] }, { asset: tokens[1], amount: r[1] }])) keep.push({ id, tokens });
+      } catch {
+        /* unreadable pairs are not listed */
+      }
+    }),
+  );
+  return { pairs: keep, count: ids.length };
+}
+
+/**
+ * Read Upshift, DeFindex and Soroswap. With `known` (the ids a snapshot
+ * listed), only those are read again, which keeps a browser's live read small.
+ */
+export async function scanOthers(
+  chain: Chain,
+  tokens: Record<string, TokenMeta>,
+  known?: { defindex: string[]; defindexCount: number; soroswap: { id: string; tokens: [string, string] }[]; soroswapCount: number },
+  say: (m: string) => void = () => {},
+) {
+  const otherErrors: { id: string; error: string }[] = [];
+  const keep = <T,>(id: string, p: Promise<T>) =>
+    p.catch((e: any) => {
+      otherErrors.push({ id, error: String(e?.message ?? e) });
+      return undefined;
+    });
+
+  say("Reading Upshift vaults");
+  const upshift = (await Promise.all(UPSHIFT_LISTED.map((u) => keep(u.id, readUpshift(chain, u.id).then((r) => ({ ...r, family: u.family }))))))
+    .filter((x) => x !== undefined) as (UpshiftReading & { family: string })[];
+
+  say("Reading DeFindex vaults");
+  const dl = known ? { ids: known.defindex, count: known.defindexCount } : await defindexVaults(chain);
+  const defindex = (await Promise.all(dl.ids.map((v) => keep(v, readDefindex(chain, v))))).filter((x) => x !== undefined) as DfxReading[];
+
+  say("Reading Soroswap pairs");
+  const sl = known ? { pairs: known.soroswap, count: known.soroswapCount } : await soroswapPairs(chain);
+  const soroswap = (await Promise.all(sl.pairs.map((p) => keep(p.id, readPair(chain, p.id, p.tokens))))).filter(
+    (x) => x !== undefined,
+  ) as PairReading[];
+
+  await tokenMeta(
+    chain,
+    [...upshift.map((u) => u.asset), ...defindex.flatMap((d) => d.assets.map((a) => a.asset)), ...soroswap.flatMap((p) => p.tokens)],
+    tokens,
+  );
+  return {
+    upshift,
+    defindex,
+    defindexCount: dl.count,
+    soroswap,
+    soroswapCount: sl.count,
+    otherErrors,
+    threshold: "at least 1,000 USDC, 1,000 EURC or 10,000 XLM",
+  };
 }
 
 /** Read everything the page shows. Runs in the browser and in node. */
-export async function scanMainnet(chain: Chain, onProgress?: (msg: string) => void): Promise<Snapshot> {
+export async function scanMainnet(
+  chain: Chain,
+  onProgress?: (msg: string) => void,
+  known?: Parameters<typeof scanOthers>[2],
+): Promise<Snapshot> {
   const ledger = await chain.latestLedger();
   const tokens: Record<string, TokenMeta> = {};
   const say = (m: string) => onProgress?.(m);
@@ -190,7 +315,9 @@ export async function scanMainnet(chain: Chain, onProgress?: (msg: string) => vo
       }),
     );
   }
+  const others = await scanOthers(chain, tokens, known, say);
   return {
+    ...others,
     takenAt: new Date().toISOString(),
     ledger: ledger.sequence,
     tier: {

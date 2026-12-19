@@ -10,7 +10,9 @@ import { Chain } from "../lib/chain.ts";
 import { CONSERVATIVE, blendPools } from "../lib/mainnet.ts";
 import { readBlend } from "../lib/rules/blend.ts";
 import { Arch, Wordmark, archPath } from "../ui/Mark.tsx";
+import dep from "../../../deployments/testnet.json";
 import { Hero } from "./Hero.tsx";
+import { ThemeToggle } from "../ui/Theme.tsx";
 
 const RISE = [0.16, 1, 0.3, 1] as const;
 const SNAP = [0.7, 0, 0.2, 1] as const;
@@ -20,12 +22,14 @@ export function Landing() {
     <main>
       <header className="top">
         <Wordmark />
+        <ThemeToggle />
       </header>
       <Hero />
       <Before />
       <Shift />
       <After />
       <Proof />
+      <Footer />
     </main>
   );
 }
@@ -53,7 +57,7 @@ function Before() {
       </div>
       <motion.svg
         viewBox="0 0 400 320"
-        className="act-art"
+        className="act-art night"
         style={{ scale }}
         aria-hidden="true"
       >
@@ -62,14 +66,14 @@ function Before() {
           y="20"
           width="360"
           height="300"
-          fill="#16161B"
-          stroke="#2A2A31"
+          fill="var(--paper)"
+          stroke="var(--line)"
           strokeWidth="2"
         />
         <path
           d={archPath(250, 190, 70, 130)}
-          fill="#0A0A0D"
-          stroke="#2A2A31"
+          fill="var(--void)"
+          stroke="var(--line)"
           strokeWidth="2"
         />
         {Array.from({ length: marks }, (_, i) => (
@@ -79,7 +83,7 @@ function Before() {
             x2={60 + (i % 6) * 18 + (i >= 6 ? 6 : 0)}
             y1={70 + Math.floor(i / 6) * 70}
             y2={120 + Math.floor(i / 6) * 70}
-            stroke="#E9B13F"
+            stroke="var(--amber)"
             strokeWidth="5"
             initial={{ scaleY: 0 }}
             animate={{ scaleY: 1 }}
@@ -125,16 +129,16 @@ function Shift() {
             onFocus={() => setHover(i)}
             onBlur={() => setHover(null)}
           >
-            <svg viewBox="0 0 80 110" aria-hidden="true">
+            <svg viewBox="0 0 80 110" className="night" aria-hidden="true">
               <path
                 d={archPath(4, 4, 72, 102)}
-                fill="#0A0A0D"
-                stroke="#2A2A31"
+                fill="var(--void)"
+                stroke="var(--line)"
                 strokeWidth="2"
               />
               <motion.path
                 d={archPath(4, 4, 72, 102)}
-                fill="#E9B13F"
+                fill="var(--amber)"
                 initial={{ clipPath: "inset(100% 0 0 0)" }}
                 animate={
                   seen
@@ -153,7 +157,7 @@ function Shift() {
               <path
                 d={archPath(4, 4, 72, 102)}
                 fill="none"
-                stroke={hover === i ? "#E9B13F" : "#2A2A31"}
+                stroke={hover === i ? "var(--amber)" : "var(--ash)"}
                 strokeWidth="2"
               />
             </svg>
@@ -182,107 +186,109 @@ function After() {
         <p>Whoever opens it earns a capped bounty.</p>
       </div>
       <div className="gate-scene" ref={ref}>
-        <svg viewBox="0 0 520 360" aria-hidden="true">
-          <line
-            x1="0"
-            x2="520"
-            y1="300"
-            y2="300"
-            stroke="#2A2A31"
-            strokeWidth="2"
-          />
-          <rect
-            x="20"
-            y="60"
-            width="220"
-            height="240"
-            fill="#16161B"
-            stroke="#2A2A31"
-            strokeWidth="2"
-          />
-          <path d={archPath(150, 200, 60, 100)} fill="#0A0A0D" />
-          <motion.path
-            d={archPath(150, 200, 60, 100)}
-            fill="#FF4B1F"
-            initial={{ clipPath: "inset(100% 0 0 0)" }}
-            animate={seen ? { clipPath: "inset(0% 0 0 0)" } : {}}
-            transition={T(0.6, { duration: 0.3, ease: SNAP })}
-          />
-          <motion.circle
-            cx="120"
-            cy="278"
-            r="20"
-            fill="#EDE6D6"
-            initial={{ x: 0 }}
-            animate={seen ? { x: [0, 60, 210] } : {}}
-            transition={T(0.95, { duration: 0.8 })}
-          />
-          <motion.g
-            initial={{ clipPath: "inset(0 0 100% 0)" }}
-            animate={seen ? { clipPath: "inset(0 0 0% 0)" } : {}}
-            transition={T(1.7, { duration: 0.8 })}
-          >
-            <path
-              d={archPath(290, 40, 200, 220)}
-              fill="#16161B"
-              stroke="#2A2A31"
+        <div className="night">
+          <svg viewBox="0 0 520 360" aria-hidden="true">
+            <line
+              x1="0"
+              x2="520"
+              y1="300"
+              y2="300"
+              stroke="var(--line)"
               strokeWidth="2"
             />
-            <text
-              x="390"
-              y="128"
-              className="svgmono b"
-              style={{ fontSize: 17 }}
-              fill="#EDE6D6"
-              textAnchor="middle"
+            <rect
+              x="20"
+              y="60"
+              width="220"
+              height="240"
+              fill="var(--paper)"
+              stroke="var(--line)"
+              strokeWidth="2"
+            />
+            <path d={archPath(150, 200, 60, 100)} fill="var(--void)" />
+            <motion.path
+              d={archPath(150, 200, 60, 100)}
+              fill="var(--torch)"
+              initial={{ clipPath: "inset(100% 0 0 0)" }}
+              animate={seen ? { clipPath: "inset(0% 0 0 0)" } : {}}
+              transition={T(0.6, { duration: 0.3, ease: SNAP })}
+            />
+            <motion.circle
+              cx="120"
+              cy="278"
+              r="20"
+              fill="var(--bone)"
+              initial={{ x: 0 }}
+              animate={seen ? { x: [0, 60, 210] } : {}}
+              transition={T(0.95, { duration: 0.8 })}
+            />
+            <motion.g
+              initial={{ clipPath: "inset(0 0 100% 0)" }}
+              animate={seen ? { clipPath: "inset(0 0 0% 0)" } : {}}
+              transition={T(1.7, { duration: 0.8 })}
             >
-              EXIT RECEIPT #0
-            </text>
-            {[
-              ["OUT", "1,000 dUSDC", "#EDE6D6"],
-              ["BOUNTY", "TO CALLER", "#EDE6D6"],
-            ].map(([k, v, c], i) => (
-              <g key={k}>
-                <line
-                  x1="310"
-                  x2="470"
-                  y1={152 + i * 44}
-                  y2={152 + i * 44}
-                  stroke="#2A2A31"
-                />
-                <text
-                  x="310"
-                  y={176 + i * 44}
-                  className="svgmono"
-                  style={{ fontSize: 12 }}
-                  fill="#6F6A62"
-                >
-                  {k}
-                </text>
-                <text
-                  x="470"
-                  y={176 + i * 44}
-                  className="svgmono"
-                  style={{ fontSize: 12 }}
-                  fill={c}
-                  textAnchor="end"
-                >
-                  {v}
-                </text>
-              </g>
-            ))}
-          </motion.g>
-          <motion.path
-            d="M190 160 l22 12 -10 3 -4 10z"
-            fill="#EDE6D6"
-            initial={{ opacity: 0, x: 60, y: -60 }}
-            animate={seen ? { opacity: 1, x: 0, y: 0 } : {}}
-            transition={T(0.1, { duration: 0.5 })}
-          />
-        </svg>
+              <path
+                d={archPath(290, 40, 200, 220)}
+                fill="var(--paper)"
+                stroke="var(--line)"
+                strokeWidth="2"
+              />
+              <text
+                x="390"
+                y="128"
+                className="svgmono b"
+                style={{ fontSize: 17 }}
+                fill="var(--bone)"
+                textAnchor="middle"
+              >
+                EXIT RECEIPT #0
+              </text>
+              {[
+                ["OUT", "1,000 dUSDC", "var(--bone)"],
+                ["BOUNTY", "TO CALLER", "var(--bone)"],
+              ].map(([k, v, c], i) => (
+                <g key={k}>
+                  <line
+                    x1="310"
+                    x2="470"
+                    y1={152 + i * 44}
+                    y2={152 + i * 44}
+                    stroke="var(--line)"
+                  />
+                  <text
+                    x="310"
+                    y={176 + i * 44}
+                    className="svgmono"
+                    style={{ fontSize: 12 }}
+                    fill="var(--ash)"
+                  >
+                    {k}
+                  </text>
+                  <text
+                    x="470"
+                    y={176 + i * 44}
+                    className="svgmono"
+                    style={{ fontSize: 12 }}
+                    fill={c}
+                    textAnchor="end"
+                  >
+                    {v}
+                  </text>
+                </g>
+              ))}
+            </motion.g>
+            <motion.path
+              d="M190 160 l22 12 -10 3 -4 10z"
+              fill="var(--bone)"
+              initial={{ opacity: 0, x: 60, y: -60 }}
+              animate={seen ? { opacity: 1, x: 0, y: 0 } : {}}
+              transition={T(0.1, { duration: 0.5 })}
+            />
+          </svg>
+        </div>
         <a
           className="receipt-src num"
-          href="https://stellar.expert/explorer/testnet/tx/7767289736b1ee336496e720ed971125761daefe6ee230c96ed95d395a375819"
+          href={`https://stellar.expert/explorer/testnet/tx/${dep.key_transactions.poke_2_exit}`}
           target="_blank"
           rel="noreferrer"
         >
@@ -360,13 +366,13 @@ function Proof() {
         </p>
         <h2 className="display">
           {most || pass === null
-            ? "Most Blend pools stay out."
-            : "The screen, live."}
+            ? "Lending pools pass."
+            : "Lending pools pass."}
         </h2>
         <p className="ash">
           {live
-            ? "Read live from Stellar mainnet"
-            : "Last snapshot from Stellar mainnet"}
+            ? "Blend, Templar Precept and BLNT V3 pools, read live from Stellar mainnet"
+            : "Blend, Templar Precept and BLNT V3 pools, from the last Stellar mainnet snapshot"}
           {ledger ? `, ledger ${ledger.toLocaleString("en-US")}.` : "."}
         </p>
         {total !== null && pass !== null && (
@@ -400,5 +406,33 @@ function Proof() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** The wall's foot: where to go next, and what is real. */
+function Footer() {
+  return (
+    <footer className="foot">
+      <div className="foot-mark">
+        <Wordmark />
+        <p>An exit layer for Stellar DeFi.</p>
+      </div>
+      <nav className="foot-links" aria-label="Footer">
+        <a href="./pools.html">Pools</a>
+        <a href="./embed.html">Vault demo</a>
+        <a
+          href={`https://stellar.expert/explorer/testnet/contract/${dep.contracts.vault}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Vault on Stellar Expert ↗
+        </a>
+      </nav>
+      <p className="foot-note">
+        Pool readings come from Stellar mainnet and are read only. The vault
+        runs on Stellar testnet with test tokens. Built for Stellar Hacks: Full
+        Orbit.
+      </p>
+    </footer>
   );
 }

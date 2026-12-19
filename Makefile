@@ -27,7 +27,7 @@ cli:
 testnet: build
 	cd demo/testnet && npm ci --silent && npm run --silent live
 
-## Build the pull map and the widget and serve them on http://localhost:4173
+## Build the web pages and serve them on http://localhost:4173
 web:
 	cd web && npm ci --silent && npm run --silent build && npx vite preview
 

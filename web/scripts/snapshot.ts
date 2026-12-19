@@ -9,4 +9,11 @@ const snap = await scanMainnet(chain, (m) => console.log(m));
 const json = JSON.stringify(snap, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 1);
 writeFileSync(new URL("../public/mainnet-snapshot.json", import.meta.url), json + "\n");
 const pass = snap.blend.filter((b) => b.screen.pass).length;
-console.log(`ledger ${snap.ledger}: ${snap.blend.length} Blend-family pools (${pass} pass), ${snap.aquarius.length} Aquarius pools; errors ${snap.blendErrors.length + snap.aquaErrors.length}`);
+const n = (xs?: { screen: { pass: boolean } }[]) => `${xs?.filter((x) => x.screen.pass).length ?? 0} of ${xs?.length ?? 0} pass`;
+console.log(
+  `ledger ${snap.ledger}: Blend family ${n(snap.blend)}; Aquarius ${snap.aquarius.length} pools; ` +
+    `Upshift ${n(snap.upshift)}; DeFindex ${n(snap.defindex)} (of ${snap.defindexCount} vaults); ` +
+    `Soroswap ${n(snap.soroswap)} (of ${snap.soroswapCount} pairs); ` +
+    `errors ${snap.blendErrors.length + snap.aquaErrors.length + (snap.otherErrors?.length ?? 0)}`,
+);
+for (const e of snap.otherErrors ?? []) console.log("  error", e.id, e.error.slice(0, 160));

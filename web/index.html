@@ -3,7 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0A0A0D" />
+    <meta name="theme-color" content="#0A0A0D" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F2EDE3" media="(prefers-color-scheme: light)" />
+    <script>
+      try { var t = localStorage.getItem("postern.theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="./mark.svg" />
     <meta name="description" content="When a pool's own danger sign holds, Postern walks your deposit out. An on-chain exit layer for Stellar DeFi." />
     <link rel="canonical" href="https://trypostern.vercel.app/" />

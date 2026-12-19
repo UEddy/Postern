@@ -17,7 +17,7 @@
   --line: #2a2a31;
   --bone: #ede6d6;
   --bone-2: #b9b2a3;
-  --ash: #6f6a62;
+  --ash: #8a847a;
   --torch: #ff4b1f;
   --amber: #e9b13f;
 
@@ -27,6 +27,36 @@
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-pull: cubic-bezier(0.7, 0, 0.2, 1);
+  color-scheme: dark;
+}
+
+/* Daylight: the same wall in limestone, ink for text, the gate still lit.
+   Follows the system unless the visitor picked a theme (html[data-theme]). */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --void: #f2ede3;
+    --paper: #fbf8f2;
+    --paper-2: #e9e3d6;
+    --line: #d6cebf;
+    --bone: #17161a;
+    --bone-2: #4b4740;
+    --ash: #6e685e;
+    --torch: #ff4b1f;
+    --amber: #b97f0e;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --void: #f2ede3;
+  --paper: #fbf8f2;
+  --paper-2: #e9e3d6;
+  --line: #d6cebf;
+  --bone: #17161a;
+  --bone-2: #4b4740;
+  --ash: #6e685e;
+  --torch: #ff4b1f;
+  --amber: #b97f0e;
+  color-scheme: light;
 }
 
 * {
@@ -65,7 +95,7 @@ button:disabled {
 }
 ::selection {
   background: var(--torch);
-  color: var(--void);
+  color: #0a0a0d;
 }
 :focus-visible {
   outline: 2px solid var(--torch);
@@ -142,4 +172,31 @@ button:disabled {
     transition: none !important;
     animation: none !important;
   }
+}
+
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px 10px 4px 4px;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--bone);
+}
+.theme-toggle:hover {
+  border-color: var(--bone-2);
+}
+
+/* The wall stays night in both themes: the page flips, the drawing never does. */
+.night {
+  --void: #0a0a0d;
+  --paper: #16161b;
+  --paper-2: #1e1e25;
+  --line: #2a2a31;
+  --bone: #ede6d6;
+  --bone-2: #b9b2a3;
+  --ash: #8a847a;
+  --torch: #ff4b1f;
+  --amber: #e9b13f;
 }

@@ -4,12 +4,24 @@ import { Chain, NETWORKS } from "../lib/chain.ts";
 import { issuerPower, scanMainnet, type Snapshot } from "../lib/mainnet.ts";
 import { BLEND_STATUS } from "../lib/rules/blend.ts";
 import { Arch, Wordmark } from "../ui/Mark.tsx";
+import { ThemeToggle } from "../ui/Theme.tsx";
 import { REASON, SHORT, WARNING } from "../ui/words.ts";
 import { compact, pct, shortId, toNum } from "../ui/format.ts";
 
 type Snap = Snapshot & { live?: boolean };
 type B = Snap["blend"][number];
 type A = Snap["aquarius"][number];
+type U = NonNullable<Snap["upshift"]>[number];
+type D = NonNullable<Snap["defindex"]>[number];
+type P = NonNullable<Snap["soroswap"]>[number];
+type Tab = "blend" | "aqua" | "soroswap" | "defindex" | "upshift";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "blend", label: "Blend family" },
+  { id: "aqua", label: "Aquarius" },
+  { id: "soroswap", label: "Soroswap" },
+  { id: "defindex", label: "DeFindex" },
+  { id: "upshift", label: "Upshift" },
+];
 const plain = (s: Snapshot): Snap =>
   JSON.parse(
     JSON.stringify(s, (_k, v) => (typeof v === "bigint" ? v.toString() : v)),
@@ -27,26 +39,58 @@ const WORST: Record<string, string> = {
   killed: "Switched off",
   empty: "Pool is empty",
   off_peg: "Off peg",
+  paused: "Vault paused",
+  admin_pending: "Admin change pending",
+  strategy_paused: "Strategy paused",
+  no_code: "No contract code",
+  issuer_freeze: "Issuer froze its balance",
 };
 
 export function PullMap() {
   const [snap, setSnap] = useState<Snap | null>(null);
-  const [tab, setTab] = useState<"blend" | "aqua">("blend");
+  const [tab, setTab] = useState<Tab>("blend");
   const [open, setOpen] = useState<
-    { kind: "blend"; b: B } | { kind: "aqua"; a: A } | null
+    | { kind: "blend"; b: B }
+    | { kind: "aqua"; a: A }
+    | { kind: "upshift"; u: U }
+    | { kind: "defindex"; d: D }
+    | { kind: "soroswap"; p: P }
+    | null
   >(null);
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     let stop = false;
+    // Show the committed snapshot first, then read the same pools live. The
+    // snapshot's lists of DeFindex vaults and Soroswap pairs keep the live
+    // read to the ones it shows.
     fetch("./mainnet-snapshot.json")
       .then((r) => (r.ok ? r.json() : null))
-      .then((s) => !stop && s && setSnap((cur) => cur ?? s))
-      .catch(() => {});
-    scanMainnet(
-      new Chain("mainnet", import.meta.env.VITE_MAINNET_RPC_URL || undefined),
-    )
-      .then((s) => !stop && setSnap({ ...plain(s), live: true }))
+      .catch(() => null)
+      .then((s: Snap | null) => {
+        if (stop) return;
+        if (s) setSnap((cur) => cur ?? s);
+        const known =
+          s?.defindex && s.soroswap
+            ? {
+                defindex: s.defindex.map((d) => d.vault),
+                defindexCount: s.defindexCount ?? s.defindex.length,
+                soroswap: s.soroswap.map((p) => ({
+                  id: p.pair,
+                  tokens: p.tokens,
+                })),
+                soroswapCount: s.soroswapCount ?? s.soroswap.length,
+              }
+            : undefined;
+        return scanMainnet(
+          new Chain(
+            "mainnet",
+            import.meta.env.VITE_MAINNET_RPC_URL || undefined,
+          ),
+          undefined,
+          known,
+        ).then((l) => !stop && setSnap({ ...plain(l), live: true }));
+      })
       .catch(() => {});
     return () => {
       stop = true;
@@ -79,8 +123,62 @@ export function PullMap() {
   const unsupported = aquaAll.length - aquaHeld.length;
   const sym = (t: string) => snap?.tokens[t]?.symbol ?? shortId(t);
 
-  const passB = blend.filter((b) => b.screen.pass).length;
-  const passA = aquaHeld.filter((a) => a.screen.pass).length;
+  const byPass = <T extends { screen: { pass: boolean } }>(xs?: T[]) =>
+    [...(xs ?? [])].sort(
+      (x, y) => Number(y.screen.pass) - Number(x.screen.pass),
+    );
+  const upshift = useMemo(() => byPass(snap?.upshift), [snap]);
+  const defindex = useMemo(() => byPass(snap?.defindex), [snap]);
+  const soroswap = useMemo(() => byPass(snap?.soroswap), [snap]);
+  const count = (xs: { screen: { pass: boolean } }[]) => [
+    xs.filter((x) => x.screen.pass).length,
+    xs.length,
+  ];
+  const tabCount = (t: Tab) => {
+    const xs =
+      t === "blend"
+        ? blend
+        : t === "aqua"
+          ? aquaHeld
+          : t === "soroswap"
+            ? soroswap
+            : t === "defindex"
+              ? defindex
+              : upshift;
+    const [p, a] = count(xs);
+    return `${p}/${a}`;
+  };
+  const [nPass, nAll] = count(
+    tab === "blend"
+      ? blend
+      : tab === "aqua"
+        ? aquaHeld
+        : tab === "soroswap"
+          ? soroswap
+          : tab === "defindex"
+            ? defindex
+            : upshift,
+  );
+  const noun = {
+    blend: "lending pools",
+    aqua: "Aquarius pools",
+    soroswap: "Soroswap pairs",
+    defindex: "DeFindex vaults",
+    upshift: "Upshift vaults",
+  }[tab];
+  const big = (d?: { asset: string; amount: bigint | string }) =>
+    d
+      ? `${compact(toNum(d.amount, snap?.tokens[d.asset]?.decimals ?? 7))} ${sym(d.asset)}`
+      : "";
+  const sub = snap
+    ? {
+        blend: "Blend, Templar Precept and BLNT V3 pools.",
+        aqua: "Pairs that earn AQUA rewards.",
+        soroswap: `${snap.soroswap?.length ?? 0} of ${snap.soroswapCount ?? 0} factory pairs hold ${snap.threshold ?? "material funds"}.`,
+        defindex: `${snap.defindex?.length ?? 0} of ${snap.defindexCount ?? 0} factory vaults hold ${snap.threshold ?? "material funds"}.`,
+        upshift: "Gami Labs and DeFi Hub vaults that run Upshift's code.",
+      }[tab]
+    : "";
 
   return (
     <div className="map">
@@ -92,28 +190,27 @@ export function PullMap() {
             ? `${snap.live ? "LIVE" : "SNAPSHOT"} · LEDGER ${snap.ledger.toLocaleString("en-US")}`
             : "READING MAINNET"}
         </span>
+        <ThemeToggle />
       </header>
 
       <section className="lead">
-        <h1 className="display">
-          {snap ? (
-            tab === "blend" ? (
+        <div>
+          <h1 className="display">
+            {snap ? (
               <>
-                <span className="n">{passB}</span> of {blend.length} Blend pools
-                pass.
+                <span className="count">
+                  <span className="n">{nPass}</span> of {nAll}
+                </span>
+                <span className="noun">{noun} pass.</span>
               </>
             ) : (
-              <>
-                <span className="n">{passA}</span> of {aquaHeld.length} Aquarius
-                pools pass.
-              </>
-            )
-          ) : (
-            "Reading mainnet."
-          )}
-        </h1>
+              "Reading mainnet."
+            )}
+          </h1>
+          <p className="lead-sub">{sub}</p>
+        </div>
         <div className="toggle" role="tablist">
-          {(["blend", "aqua"] as const).map((t) => (
+          {TABS.map(({ id: t, label }) => (
             <button
               key={t}
               role="tab"
@@ -121,7 +218,8 @@ export function PullMap() {
               className={tab === t ? "on" : ""}
               onClick={() => setTab(t)}
             >
-              {t === "blend" ? "Blend" : "Aquarius"}
+              {label}
+              {snap && <span className="tab-n num"> {tabCount(t)}</span>}
               {tab === t && (
                 <motion.span
                   layoutId="tabpill"
@@ -141,7 +239,7 @@ export function PullMap() {
                 key={b.pool}
                 i={i}
                 pass={b.screen.pass}
-                name={b.label || shortId(b.pool)}
+                name={blendName(b)}
                 family={b.family}
                 why={
                   b.screen.pass
@@ -153,33 +251,89 @@ export function PullMap() {
                 onOpen={() => setOpen({ kind: "blend", b })}
               />
             ))
-          : (showAll
-              ? [...aquaHeld, ...aquaAll.filter((a) => !a.covered)]
-              : aquaHeld
-            ).map((a, i) => (
-              <Tile
-                key={a.pool}
-                i={i}
-                pass={a.covered && a.screen.pass}
-                muted={!a.covered}
-                name={a.tokens.map(sym).join(" / ")}
-                family={
-                  a.kind === "stable"
-                    ? "Stable pool"
-                    : a.kind === "constant_product"
-                      ? "Standard pool"
-                      : "Concentrated, no adapter yet"
-                }
-                why={
-                  !a.covered
-                    ? "Not supported"
-                    : a.screen.pass
-                      ? "Swaps and deposits on"
-                      : (WORST[a.screen.reasons[0]] ?? a.screen.reasons[0])
-                }
-                onOpen={() => setOpen({ kind: "aqua", a })}
-              />
-            ))}
+          : tab === "upshift"
+            ? upshift.map((u, i) => (
+                <Tile
+                  key={u.vault}
+                  i={i}
+                  pass={u.screen.pass}
+                  name={u.name || shortId(u.vault)}
+                  family={`${u.family} · ${big({ asset: u.asset, amount: u.totalAssets })}`}
+                  why={
+                    u.screen.pass
+                      ? (WARNING[u.screen.warnings[0]] ?? "")
+                      : (WORST[u.screen.reasons[0]] ?? u.screen.reasons[0])
+                  }
+                  onOpen={() => setOpen({ kind: "upshift", u })}
+                />
+              ))
+            : tab === "defindex"
+              ? defindex.map((d, i) => (
+                  <Tile
+                    key={d.vault}
+                    i={i}
+                    pass={d.screen.pass}
+                    name={(d.name || shortId(d.vault)).replace(
+                      /^DeFindex-Vault-/i,
+                      "",
+                    )}
+                    family={d.assets
+                      .map((a) => big({ asset: a.asset, amount: a.total }))
+                      .join(" + ")}
+                    why={
+                      d.screen.pass
+                        ? (WARNING[d.screen.warnings[0]] ?? "")
+                        : (WORST[d.screen.reasons[0]] ?? d.screen.reasons[0])
+                    }
+                    onOpen={() => setOpen({ kind: "defindex", d })}
+                  />
+                ))
+              : tab === "soroswap"
+                ? soroswap.map((p, i) => (
+                    <Tile
+                      key={p.pair}
+                      i={i}
+                      pass={p.screen.pass}
+                      name={p.tokens.map(sym).join(" / ")}
+                      family={p.tokens
+                        .map((t, k) => big({ asset: t, amount: p.reserves[k] }))
+                        .join(" + ")}
+                      why={
+                        p.screen.pass
+                          ? ""
+                          : (WORST[p.screen.reasons[0]] ?? p.screen.reasons[0])
+                      }
+                      onOpen={() => setOpen({ kind: "soroswap", p })}
+                    />
+                  ))
+                : (showAll
+                    ? [...aquaHeld, ...aquaAll.filter((a) => !a.covered)]
+                    : aquaHeld
+                  ).map((a, i) => (
+                    <Tile
+                      key={a.pool}
+                      i={i}
+                      pass={a.covered && a.screen.pass}
+                      muted={!a.covered}
+                      name={a.tokens.map(sym).join(" / ")}
+                      family={
+                        a.kind === "stable"
+                          ? "Stable pool"
+                          : a.kind === "constant_product"
+                            ? "Standard pool"
+                            : "Concentrated, no adapter yet"
+                      }
+                      why={
+                        !a.covered
+                          ? "Not supported"
+                          : a.screen.pass
+                            ? "Swaps and deposits on"
+                            : (WORST[a.screen.reasons[0]] ??
+                              a.screen.reasons[0])
+                      }
+                      onOpen={() => setOpen({ kind: "aqua", a })}
+                    />
+                  ))}
         {tab === "aqua" && unsupported > 0 && (
           <button
             className="textlink more"
@@ -218,8 +372,14 @@ export function PullMap() {
               </button>
               {open.kind === "blend" ? (
                 <BlendSheet b={open.b} snap={snap} />
-              ) : (
+              ) : open.kind === "aqua" ? (
                 <AquaSheet a={open.a} snap={snap} />
+              ) : open.kind === "upshift" ? (
+                <UpshiftSheet u={open.u} snap={snap} />
+              ) : open.kind === "defindex" ? (
+                <DfxSheet d={open.d} snap={snap} />
+              ) : (
+                <PairSheet p={open.p} snap={snap} />
               )}
             </motion.aside>
           </>
@@ -227,6 +387,19 @@ export function PullMap() {
       </AnimatePresence>
     </div>
   );
+}
+
+// "Fixed" alone is ambiguous across forks, so a fork's name leads with its family.
+function blendName(b: B) {
+  const label = (b.label || shortId(b.pool)).replace(/ - /g, " · ");
+  if (
+    b.family.startsWith("Blend") ||
+    b.family
+      .split(" ")
+      .some((w) => label.toLowerCase().includes(w.toLowerCase()))
+  )
+    return label;
+  return `${b.family} ${label}`;
 }
 
 function Tile(p: {
@@ -324,7 +497,7 @@ function BlendSheet({ b, snap }: { b: B; snap: Snap }) {
       </ul>
       {b.screen.warnings.map((w) => (
         <p key={w} className="warn">
-          {WARNING[w] ?? w}
+          Note: {WARNING[w] ?? w}
         </p>
       ))}
       <p className="sub">Backstop queue</p>
@@ -410,6 +583,149 @@ function AquaSheet({ a, snap }: { a: A; snap: Snap }) {
       >
         {shortId(a.pool)} on Stellar Expert
       </a>
+    </div>
+  );
+}
+
+function Holdings({
+  rows,
+  snap,
+}: {
+  rows: { asset: string; amount: bigint | string; note?: string }[];
+  snap: Snap;
+}) {
+  return (
+    <table>
+      <tbody>
+        {rows.map((x, i) => (
+          <tr key={`${x.asset}${i}`}>
+            <td>
+              {snap.tokens[x.asset]?.symbol ?? shortId(x.asset)}
+              <Power t={snap.tokens[x.asset]} />
+            </td>
+            <td className="num r">
+              {compact(toNum(x.amount, snap.tokens[x.asset]?.decimals ?? 7))}
+            </td>
+            <td className="num r ash">{x.note ?? ""}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Explorer({ id }: { id: string }) {
+  return (
+    <a
+      className="textlink addr num"
+      href={`${EXPLORER}/contract/${id}`}
+      target="_blank"
+      rel="noreferrer"
+    >
+      {shortId(id)} on Stellar Expert
+    </a>
+  );
+}
+
+function UpshiftSheet({ u, snap }: { u: U; snap: Snap }) {
+  const r = new Set(u.screen.reasons);
+  return (
+    <div className="sheet-body">
+      <p className="fam">Upshift code · {u.family}</p>
+      <h2 className="display">{u.name || shortId(u.vault)}</h2>
+      <ul className="checks">
+        <Check ok={!r.has("paused")} label="Vault is not paused" />
+        <Check ok={!r.has("admin_pending")} label="No admin change pending" />
+        <Check
+          ok={!r.has("issuer_freeze")}
+          label="Issuer has not frozen the vault"
+        />
+      </ul>
+      {u.screen.warnings.map((w) => (
+        <p key={w} className="warn">
+          Note: {WARNING[w] ?? w}
+        </p>
+      ))}
+      <p className="sub">Holdings</p>
+      <Holdings
+        rows={[
+          { asset: u.asset, amount: u.totalAssets, note: "reported" },
+          { asset: u.asset, amount: u.idle, note: "idle in the vault" },
+        ]}
+        snap={snap}
+      />
+      <p className="ash small">
+        Postern can only exit from the idle part; the rest waits in the vault's
+        queue.
+      </p>
+      <Explorer id={u.vault} />
+    </div>
+  );
+}
+
+function DfxSheet({ d, snap }: { d: D; snap: Snap }) {
+  const r = new Set(d.screen.reasons);
+  return (
+    <div className="sheet-body">
+      <p className="fam">DeFindex vault</p>
+      <h2 className="display">
+        {(d.name || shortId(d.vault)).replace(/^DeFindex-Vault-/i, "")}
+      </h2>
+      <ul className="checks">
+        <Check
+          ok={!r.has("strategy_paused")}
+          label="No strategy is paused"
+          detail={`${d.assets.reduce((n, a) => n + a.strategies.length, 0)} strategies`}
+        />
+        <Check
+          ok={!r.has("issuer_freeze")}
+          label="Issuer has not frozen the vault"
+        />
+      </ul>
+      {d.screen.warnings.map((w) => (
+        <p key={w} className="warn">
+          Note: {WARNING[w] ?? w}
+        </p>
+      ))}
+      <p className="sub">Holdings</p>
+      <Holdings
+        rows={d.assets.map((a) => ({
+          asset: a.asset,
+          amount: a.total,
+          note: `${a.strategies.map((s) => s.name).join(", ")}`,
+        }))}
+        snap={snap}
+      />
+      <Explorer id={d.vault} />
+    </div>
+  );
+}
+
+function PairSheet({ p, snap }: { p: P; snap: Snap }) {
+  const r = new Set(p.screen.reasons);
+  return (
+    <div className="sheet-body">
+      <p className="fam">Soroswap pair</p>
+      <h2 className="display">
+        {p.tokens.map((t) => snap.tokens[t]?.symbol ?? shortId(t)).join(" / ")}
+      </h2>
+      <ul className="checks">
+        <Check ok={!r.has("empty")} label="Pair holds reserves" />
+        <Check
+          ok={!r.has("issuer_freeze")}
+          label="Issuer has not frozen the pair"
+        />
+      </ul>
+      <p className="ash small">
+        Price jumps and fast drains are measured against a reading the adapter
+        stores once it holds the pair.
+      </p>
+      <p className="sub">Reserves</p>
+      <Holdings
+        rows={p.tokens.map((t, k) => ({ asset: t, amount: p.reserves[k] }))}
+        snap={snap}
+      />
+      <Explorer id={p.pair} />
     </div>
   );
 }

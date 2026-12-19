@@ -8,6 +8,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
+}
+.bar .status {
+  margin-left: auto;
 }
 .wordmark {
   display: inline-flex;
@@ -48,9 +52,18 @@
   padding: 72px 0 48px;
 }
 .lead h1 {
-  font-size: clamp(56px, 8vw, 128px);
   margin: 0;
-  max-width: 11ch;
+}
+.lead h1 .count {
+  display: block;
+  font-size: clamp(64px, 7vw, 96px);
+  line-height: 0.95;
+}
+.lead h1 .noun {
+  display: block;
+  font-size: clamp(32px, 4vw, 56px);
+  line-height: 1;
+  margin-top: 6px;
 }
 .lead .n {
   color: var(--bone);
@@ -232,7 +245,7 @@
   color: var(--amber);
 }
 .warn {
-  color: var(--amber);
+  color: var(--bone-2);
   font-size: 14px;
   margin: 16px 0 0;
 }
@@ -268,7 +281,7 @@
 /* Hierarchy: pools that pass lead, wide and lit; the rest sit back as compact rows. */
 .tile.in {
   grid-column: span 2;
-  min-height: 180px;
+  min-height: 136px;
   border-color: var(--bone-2);
 }
 .tile.in .tile-name {
@@ -325,5 +338,49 @@
   .tile.muted .tile-why {
     flex-basis: 100%;
     order: 3;
+  }
+}
+
+.lead-sub {
+  margin: 16px 0 0;
+  color: var(--bone-2);
+  font-size: 17px;
+  max-width: 52ch;
+}
+.toggle {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.toggle button {
+  white-space: nowrap;
+}
+
+/* The tabs sit on their own row, so cards start at the same height on every tab. */
+.lead {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.lead > div:first-child {
+  min-height: 0;
+}
+.tab-n {
+  font-size: 12px;
+  color: var(--ash);
+  margin-left: 4px;
+}
+.toggle .on .tab-n {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.lead-sub {
+  min-height: 3.2em;
+}
+
+@media (max-width: 480px) {
+  .bar .status {
+    display: none;
   }
 }

@@ -8,6 +8,11 @@ export const REASON: Record<string, string> = {
   killed: "Swaps or deposits are switched off in this pool.",
   empty: "The pool holds no reserves.",
   off_peg: "A stable pair quotes more than 3% away from 1:1.",
+  paused: "The vault is paused, so redeeming is blocked.",
+  admin_pending: "A new admin has been proposed for the vault.",
+  strategy_paused: "One of the vault's strategies is paused.",
+  no_code: "The vault has no contract code.",
+  issuer_freeze: "A token's issuer has frozen this contract's balance.",
 };
 
 export const SHORT: Record<string, string> = {
@@ -19,10 +24,17 @@ export const SHORT: Record<string, string> = {
   killed: "switched off",
   empty: "empty",
   off_peg: "off peg",
+  paused: "paused",
+  admin_pending: "admin change pending",
+  strategy_paused: "strategy paused",
+  no_code: "no code",
+  issuer_freeze: "issuer freeze",
 };
 
 export const WARNING: Record<string, string> = {
   single_oracle_source: "One price source behind the oracle",
+  operator_reported_aum: "Part of the money is in operator wallets",
+  withdraw_needs_strategy_unwind: "Withdrawals unwind the vault's strategies",
 };
 
 export const RULE: Record<string, { name: string; unit: "bps" | "raw" | "none"; what: string }> = {

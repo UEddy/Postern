@@ -119,7 +119,7 @@ export function Hero() {
   return (
     <section className="hero" ref={scope}>
       <svg
-        className="scene"
+        className="scene night"
         viewBox="0 0 1200 720"
         onMouseEnter={play}
         role="img"
@@ -135,23 +135,23 @@ export function Hero() {
           x2="1200"
           y1="640"
           y2="640"
-          stroke="#2A2A31"
+          stroke="var(--line)"
           strokeWidth="2"
         />
         <g id="wall" style={{ transformOrigin: "0px 640px" }}>
-          <rect x="120" y="150" width="720" height="490" fill="#16161B" />
+          <rect x="120" y="150" width="720" height="490" fill="var(--paper)" />
           <rect
             x="120"
             y="150"
             width="720"
             height="490"
             fill="none"
-            stroke="#2A2A31"
+            stroke="var(--line)"
             strokeWidth="2"
           />
           {/* gate openings are cut out of the wall */}
-          <path d={main} fill="#0A0A0D" />
-          <path d={back} fill="#0A0A0D" />
+          <path d={main} fill="var(--void)" />
+          <path d={back} fill="var(--void)" />
         </g>
         <g clipPath="url(#mainclip)">
           <rect
@@ -160,7 +160,7 @@ export function Hero() {
             y={MAIN.y}
             width={MAIN.w}
             height={MAIN.h}
-            fill="#E9B13F"
+            fill="var(--amber)"
             opacity="0"
             fillOpacity="0.12"
           />
@@ -170,7 +170,7 @@ export function Hero() {
             y={MAIN.y}
             width={MAIN.w}
             height={MAIN.h}
-            fill="#E9B13F"
+            fill="var(--amber)"
             fillOpacity="0.92"
             style={{ clipPath: "inset(100% 0 0 0)" }}
           />
@@ -179,14 +179,14 @@ export function Hero() {
           className="archline"
           d={main}
           fill="none"
-          stroke="#6F6A62"
+          stroke="var(--ash)"
           strokeWidth="3"
         />
         <path
           className="archline"
           d={back}
           fill="none"
-          stroke="#6F6A62"
+          stroke="var(--ash)"
           strokeWidth="3"
         />
         <g id="tag" className="scene-label" opacity="0">
@@ -195,14 +195,14 @@ export function Hero() {
             x2={MAIN.x + MAIN.w / 2}
             y1="368"
             y2="344"
-            stroke="#E9B13F"
+            stroke="var(--amber)"
             strokeWidth="2"
           />
           <text
             x={MAIN.x + MAIN.w / 2}
             y="332"
             className="svgmono"
-            fill="#E9B13F"
+            fill="var(--amber)"
             textAnchor="middle"
           >
             QUEUE RISING
@@ -217,7 +217,7 @@ export function Hero() {
             x2={180 + i * 22}
             y1="200"
             y2="262"
-            stroke="#E9B13F"
+            stroke="var(--amber)"
             strokeWidth="6"
             style={{ transformOrigin: `0px 262px` }}
           />
@@ -227,13 +227,13 @@ export function Hero() {
           x="180"
           y="300"
           className="svgmono scene-label"
-          fill="#E9B13F"
+          fill="var(--amber)"
           opacity="0"
         >
           HELD 3 LEDGERS
         </text>
         <g id="backlit" style={{ clipPath: "inset(100% 0 0 0)" }}>
-          <path d={back} fill="#FF4B1F" />
+          <path d={back} fill="var(--torch)" />
         </g>
         <rect
           id="spill"
@@ -241,22 +241,22 @@ export function Hero() {
           y="638"
           width="140"
           height="3"
-          fill="#FF4B1F"
+          fill="var(--torch)"
           opacity="0"
         />
-        <circle id="disc" cx={DISC_IN.x} cy={DISC_IN.y} r="26" fill="#EDE6D6" />
+        <circle id="disc" className="disc" cx={DISC_IN.x} cy={DISC_IN.y} r="26" fill="var(--bone)" />
         <g id="receipt" className="scene-label" opacity="0">
           <path
             d={archPath(880, 250, 280, 330)}
-            fill="#16161B"
-            stroke="#2A2A31"
+            fill="var(--paper)"
+            stroke="var(--line)"
             strokeWidth="2"
           />
           <text
             x="1020"
             y="318"
             className="svgmono"
-            fill="#6F6A62"
+            fill="var(--ash)"
             textAnchor="middle"
           >
             EXAMPLE
@@ -265,7 +265,7 @@ export function Hero() {
             x="1020"
             y="352"
             className="svgmono b"
-            fill="#EDE6D6"
+            fill="var(--bone)"
             textAnchor="middle"
           >
             EXIT RECEIPT
@@ -274,15 +274,15 @@ export function Hero() {
             x="1020"
             y="380"
             className="svgmono"
-            fill="#6F6A62"
+            fill="var(--ash)"
             textAnchor="middle"
           >
             ON CHAIN
           </text>
           {[
-            ["RULE", "QUEUE RISING", "#EDE6D6"],
-            ["HELD", "3 LEDGERS", "#EDE6D6"],
-            ["OUT", "100%", "#FF4B1F"],
+            ["RULE", "QUEUE RISING", "var(--bone)"],
+            ["HELD", "3 LEDGERS", "var(--bone)"],
+            ["OUT", "100%", "var(--torch)"],
           ].map(([k, v, c], i) => (
             <g key={k}>
               <line
@@ -290,9 +290,9 @@ export function Hero() {
                 x2="1134"
                 y1={410 + i * 46}
                 y2={410 + i * 46}
-                stroke="#2A2A31"
+                stroke="var(--line)"
               />
-              <text x="906" y={438 + i * 46} className="svgmono" fill="#6F6A62">
+              <text x="906" y={438 + i * 46} className="svgmono" fill="var(--ash)">
                 {k}
               </text>
               <text

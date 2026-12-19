@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import dep from "../../../deployments/testnet.json";
 import "../styles/base.css";
 import "./embed.css";
+import { ThemeToggle } from "../ui/Theme.tsx";
 import { Wordmark } from "../ui/Mark.tsx";
 
 const vault = (dep as any).contracts.vault as string;
@@ -14,9 +15,12 @@ function Embed() {
     <div className="embed">
       <header className="bar">
         <Wordmark />
-        <a className="textlink" href="./pools.html">
-          See every pool
-        </a>
+        <span className="bar-r">
+          <a className="textlink" href="./pools.html">
+            See every pool
+          </a>
+          <ThemeToggle />
+        </span>
       </header>
       <section className="stage">
         <div className="copy">
@@ -25,7 +29,7 @@ function Embed() {
             <br />
             <span>A way out.</span>
           </h1>
-          <p>Drop the vault into any wallet. It runs on testnet now.</p>
+          <p>Embed the vault in your app, on testnet today.</p>
           <button
             className="textlink"
             onClick={() => {
@@ -38,7 +42,10 @@ function Embed() {
           </button>
         </div>
         <div className="phone">
-          <iframe src={`./widget.html?vault=${vault}&bare=1`} title="Postern vault" />
+          <iframe
+            src={`./widget.html?vault=${vault}&bare=1`}
+            title="Postern vault"
+          />
         </div>
       </section>
     </div>
