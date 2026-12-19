@@ -2,7 +2,7 @@
 
 **An exit layer for Stellar DeFi.** Ripcord holds a wallet's or treasury's position in Blend, Upshift, DeFindex, Aquarius or Soroswap, reads each protocol's own on-chain danger signals, and leaves before the damage reaches its depositors: in stages for slow warnings, in full for hard ones. Every exit leaves a receipt on chain.
 
-Built for Stellar Hacks: Full Orbit.
+Built for Stellar Hacks: Full Orbit. The plan it was built from is in [docs/SPEC.md](docs/SPEC.md).
 
 ## Who it is for
 
