@@ -54,6 +54,19 @@ Not reachable by any contract: classic Stellar AMM pools and SDEX offers, permis
 | Second deposit of 500 dUSDC (went to "steady", skipping the exited pool) | [`b72a2fe2...4b59a6cd03`](https://stellar.expert/explorer/testnet/tx/b72a2fe2c706808a68ca88694b7673f1e11b0ffec8bbc928fcbd1f4b59a6cd03) |
 | Demo faucet (1,000 dUSDC once per address) | `CCQ5TOG6WH57KE22ZTOTSKEBIURKL5M6L3HUQW5RDHYH4ROCAOZWGPRO` |
 
+#### Aquarius, on Aquarius' real testnet pools
+
+`npm run aquarius` (in `demo/testnet`) uses Aquarius' testnet router (`CBCFTQSPDBAIZ6R6PJQKSQWKNKWH2QIV3I4J72SHWBIK3ADRRAM5A6GD`, from Aquarius' docs) to create a dUSDC/XLM standard pool, paying Aquarius' 1 testnet AQUA pool fee. A whale and Alice provide liquidity, and Alice puts her LP shares into a Ripcord vault whose Aquarius adapter watches that pool. Recorded in [deployments/aquarius-testnet.json](deployments/aquarius-testnet.json):
+
+| What | ID or hash |
+|---|---|
+| Aquarius pool (real Aquarius pool code, created through the router) | `CDKBFDUFZ7LAVC5RLALREOCKVL4DFGUHLLZEPM7UYLIK2RSFVPRO2JIF` |
+| Ripcord LP vault and Aquarius adapter | `CAEIUVVODVANDCW7HHSQ347RYTRFWTXDP7R6CJKK4L2UXXJSXQDPR2TH`, `CARTH2QIKJ42CFYD3NITGYVWZSWP3IRASQXTGMTRRUIKS3D5YFAKRTTB` |
+| Alice deposits her LP shares into Ripcord | [`3eefa428...6ca760ee5b`](https://stellar.expert/explorer/testnet/tx/3eefa42824c950a3ee4225767b1813fcec121519908820ee0b3c7a6ca760ee5b) |
+| The whale pulls its liquidity: reserves fall 80%, the drain rule fires | [`c0d06c20...63bc381175`](https://stellar.expert/explorer/testnet/tx/c0d06c2057f4b60400821728d3e45fb02c9f9d6d8918426fb9a11e63bc381175) |
+| Second poke: full exit, the adapter burns the LP shares at the pool for both tokens | [`2122bdb4...cfc4d955f8`](https://stellar.expert/explorer/testnet/tx/2122bdb4bc5611ac27f85ae444bf78af8968d2e7e1bb4272445037cfc4d955f8) |
+| Alice claims her dUSDC and XLM from the vault | [`27f39b57...ebca19d080`](https://stellar.expert/explorer/testnet/tx/27f39b576285d4982f203dacfd405d1c585c536d6fed551ad88bc0ebca19d080) |
+
 #### Ripcord as a DeFindex strategy
 
 `contracts/defindex-strategy` implements DeFindex's strategy interface (`DeFindexStrategyTrait`) on top of a Ripcord vault, so any DeFindex vault, and every wallet built on DeFindex, can hold a guarded position. A DeFindex keeper's `harvest` runs Ripcord's checks and receives any exit bounty. On testnet it was run against the vault above through **DeFindex's own testnet factory** (`CDSCWE4GLNBYYTES2OCYDFQA2LLY4RBIAX6ZI32VSUXD7GO6HRPO4A32`, from DeFindex's published testnet contract list):
@@ -141,7 +154,7 @@ Environment variables, all optional, no secrets:
 - **Tokens** on testnet (dUSDC, dBLND, dTHIN) are issued by a throwaway demo account. dUSDC for the widget comes from a demo faucet contract (`contracts/demo-faucet`).
 - **The widget's burner key** is a convenience for trying the testnet demo without a wallet. It lives in the browser tab's session storage and must never hold real funds.
 - **The pull map** cannot show readings that need an adapter's stored state (a falling `b_rate`, a price jump against the stored reference, a swapped oracle) until an adapter holds the pool. Orbit pools are not listed: no source for their addresses was found.
-- **Aquarius** is tested on a model of its documented interface, not its real Wasm: the real pool needs setup contracts that could not be started in the local host. The exit's authorization follows Aquarius' documented auth tree (`pool.withdraw` with a nested `share_token.burn(user, amount)`). A testnet run against Aquarius' own testnet router is not done yet.
+- **Aquarius** unit tests run on a model of its documented interface (the real pool needs setup contracts that could not be started in the local host), and the adapter was then run end to end on a real Aquarius pool on testnet (above). In that run a keeper's first poke after the drain failed once on chain with a stale simulation footprint and succeeded when prepared again; the testnet scripts now prepare once more on such a failure.
 
 ## Honest limits
 

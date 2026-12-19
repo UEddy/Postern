@@ -1,0 +1,94 @@
+{
+  "network": "testnet",
+  "created": "2026-12-19T12:03:16.616Z",
+  "aquarius_router": "CBCFTQSPDBAIZ6R6PJQKSQWKNKWH2QIV3I4J72SHWBIK3ADRRAM5A6GD",
+  "pool": "CDKBFDUFZ7LAVC5RLALREOCKVL4DFGUHLLZEPM7UYLIK2RSFVPRO2JIF",
+  "share_token": "CDAOII7EYYP445NRQMXGKMFS3QY7NF4GBI2QVBET4AIWFZMFZRH2GZIO",
+  "tokens": [
+    "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "CDO4YB6OGIPLIBGGJ7FEQJ23WE234VBQLP6W24TCRWED5777NPNCWYLF"
+  ],
+  "contracts": {
+    "vault": "CAEIUVVODVANDCW7HHSQ347RYTRFWTXDP7R6CJKK4L2UXXJSXQDPR2TH",
+    "aquarius_adapter": "CARTH2QIKJ42CFYD3NITGYVWZSWP3IRASQXTGMTRRUIKS3D5YFAKRTTB"
+  },
+  "key_transactions": {
+    "whale_deposit": "1d418d53cd5897609cd0a509a66c1f3d50ad3f2b8f018c17d21386dbc56c385b",
+    "alice_deposit_pool": "817d63455bf7b6f4aebb07690471b07af8092baf19c0f81e332788d049cd1939",
+    "alice_deposit_ripcord": "3eefa42824c950a3ee4225767b1813fcec121519908820ee0b3c7a6ca760ee5b",
+    "whale_withdraw": "c0d06c2057f4b60400821728d3e45fb02c9f9d6d8918426fb9a11e63bc381175",
+    "poke_1": "45834b0b63cd0bb958d41d495fd0f36d32b79b53d6f13c0e0c0f0a53fbd71e67",
+    "poke_2_exit": "2122bdb4bc5611ac27f85ae444bf78af8968d2e7e1bb4272445037cfc4d955f8",
+    "alice_claim": "27f39b576285d4982f203dacfd405d1c585c536d6fed551ad88bc0ebca19d080"
+  },
+  "transactions": [
+    {
+      "step": "dUSDC trustline",
+      "hash": "bebe57827edc19c174548d21ce262b91ce11be135a83073beea8f8f5a250c2ec"
+    },
+    {
+      "step": "claim 1,000 dUSDC from the demo faucet",
+      "hash": "496bbfeb42b25ae90fa0cdf1cd6c45ab0aa2903444a2a51ac3ff76579f30bd88"
+    },
+    {
+      "step": "dUSDC trustline",
+      "hash": "990f3599d39dbc6a050579ad842d5be891203e9b54c0d418e2a65de3377b386d"
+    },
+    {
+      "step": "claim 1,000 dUSDC from the demo faucet",
+      "hash": "a3efc78ee3658bf808d1ee5449447d15d3d877fdb8ef8caeb8eb2fd541b43e33"
+    },
+    {
+      "step": "buy AQUA for the pool fee",
+      "hash": "fbe286a395a09d21209f504450744aeb29954d0b7ffc46b026af3421db62c647"
+    },
+    {
+      "step": "create Aquarius standard pool",
+      "hash": "9aa0f3ca7bf1fb224b67465b9b71ae83be8b37fc29854252501e5dcbbd338dff"
+    },
+    {
+      "step": "whale provides liquidity",
+      "hash": "1d418d53cd5897609cd0a509a66c1f3d50ad3f2b8f018c17d21386dbc56c385b"
+    },
+    {
+      "step": "Alice provides liquidity",
+      "hash": "817d63455bf7b6f4aebb07690471b07af8092baf19c0f81e332788d049cd1939"
+    },
+    {
+      "step": "upload vault",
+      "hash": "4859cae944b8d35590a9ea9d514912cc78dd1a6e30e1ae6a88816a5029112971"
+    },
+    {
+      "step": "upload Aquarius adapter",
+      "hash": "440e86344040f088244334f921520441574fb5331508c67cdc8970299154a0fa"
+    },
+    {
+      "step": "deploy Aquarius adapter",
+      "hash": "c66916b3fb1c5b2d9a1f7248e8fdea68d27eccf61cfd5a82e7d20cc6251cabcd"
+    },
+    {
+      "step": "deploy Ripcord LP vault",
+      "hash": "c3e4699c758f930527bac410b8a20e59f4f771d4c13b340db8b04e960526a7da"
+    },
+    {
+      "step": "Alice deposits her LP shares",
+      "hash": "3eefa42824c950a3ee4225767b1813fcec121519908820ee0b3c7a6ca760ee5b"
+    },
+    {
+      "step": "whale pulls its liquidity",
+      "hash": "c0d06c2057f4b60400821728d3e45fb02c9f9d6d8918426fb9a11e63bc381175"
+    },
+    {
+      "step": "keeper poke 1",
+      "hash": "45834b0b63cd0bb958d41d495fd0f36d32b79b53d6f13c0e0c0f0a53fbd71e67"
+    },
+    {
+      "step": "keeper poke 2",
+      "hash": "2122bdb4bc5611ac27f85ae444bf78af8968d2e7e1bb4272445037cfc4d955f8"
+    },
+    {
+      "step": "Alice claims XLM and USDC",
+      "hash": "27f39b576285d4982f203dacfd405d1c585c536d6fed551ad88bc0ebca19d080"
+    }
+  ]
+}

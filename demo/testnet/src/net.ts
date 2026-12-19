@@ -47,6 +47,13 @@ async function submit(kp: Keypair, op: xdr.Operation, step: string): Promise<Tx>
     }
     if (sent.status === "ERROR") throw new Error(`${step}: send error ${JSON.stringify(sent.errorResult)}`);
     const got = await server.pollTransaction(sent.hash, { attempts: 30 });
+    if (got.status === "FAILED" && attempt < 2) {
+      // A footprint from simulation can go stale if state moved between
+      // prepare and apply; prepare again once.
+      console.log(`  (${step}: failed on chain, ${sent.hash}; preparing again)`);
+      await sleep(3000);
+      continue;
+    }
     if (got.status !== "SUCCESS") throw new Error(`${step}: ${got.status} ${sent.hash}`);
     const ret = (got as any).returnValue ? scValToNative((got as any).returnValue) : undefined;
     log.push({ step, hash: sent.hash });
@@ -166,3 +173,4 @@ export async function specOf(id: string): Promise<contract.Spec> {
   const c = await contract.Client.from({ contractId: id, networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL });
   return c.spec;
 }
+export const u128 = (n: bigint) => nativeToScVal(n, { type: "u128" });
