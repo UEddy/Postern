@@ -12,7 +12,11 @@
 //! the depositor allowlist are fixed in the constructor. A change means a new
 //! instance.
 #![no_std]
-#![allow(clippy::inconsistent_digit_grouping, clippy::zero_prefixed_literal, clippy::too_many_arguments)]
+#![allow(
+    clippy::inconsistent_digit_grouping,
+    clippy::zero_prefixed_literal,
+    clippy::too_many_arguments
+)]
 
 mod storage;
 mod types;

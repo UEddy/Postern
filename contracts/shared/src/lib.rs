@@ -6,7 +6,11 @@
 //! to report danger signals, and it performs deposits, withdrawals and exits
 //! when its owner asks.
 #![no_std]
-#![allow(clippy::inconsistent_digit_grouping, clippy::zero_prefixed_literal, clippy::too_many_arguments)]
+#![allow(
+    clippy::inconsistent_digit_grouping,
+    clippy::zero_prefixed_literal,
+    clippy::too_many_arguments
+)]
 
 use soroban_sdk::{contractclient, contracttype, Address, Env, Symbol, Vec};
 

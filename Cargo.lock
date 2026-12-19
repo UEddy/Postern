@@ -1425,10 +1425,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "ripcord-adapter-aquarius"
+version = "0.1.0"
+dependencies = [
+ "ripcord-shared",
+ "ripcord-vault",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "ripcord-adapter-blend"
 version = "0.1.0"
 dependencies = [
  "ripcord-demo-oracle",
+ "ripcord-shared",
+ "ripcord-vault",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "ripcord-adapter-soroswap"
+version = "0.1.0"
+dependencies = [
+ "ripcord-shared",
+ "ripcord-vault",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "ripcord-adapter-upshift"
+version = "0.1.0"
+dependencies = [
  "ripcord-shared",
  "ripcord-vault",
  "soroban-sdk",

@@ -1,0 +1,16 @@
+# Protocol Wasm fetched from Stellar mainnet by scripts/fetch-mainnet-wasm.sh.
+# name                        source (contract id or wasm hash)                              sha256
+aquarius_router               id:CBQDHNBFBZYE4MKPWBSJOPIYLW4SFSXAXUTSXJN76GNKYVYPCKWC6QUK    b369fb31aea78d4bae7678405b1b46fe6349ea1b9997cf643fb23ffe72865442
+aquarius_pool_standard        id:CA6PUJLBYKZKUEKLZJMKBZLEKP2OTHANDEOWSFF44FTSYLKQPIICCJBE    ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5
+aquarius_pool_stable          id:CAQXW3WZKODG7DXFDFQ2VRY4EVTBBJLJ4PEQW7DBSZHXEJC7542HIRQH    616d95d8dd8ffde2d9697c930fac25dee9a06aff52dfad1c9411c682c41693ea
+aquarius_share_token          hash                                                           72eb5d52c532e78ccc6c8a7f8523c458e03764074717172f69c2539e754ce624
+aquarius_plane                id:CCABO2IQYDWRGGQ4DYQ73CV3ZFDBRZTEQNDDJMFT7JZO54CLS4RYJROY    bca81fb667f18e8a6dfbb6c247ed6d2e9a723c6af1857c55cd3b202b85711b08
+soroswap_factory              id:CA4HEQTL2WPEUYKYKCDOHCDNIV4QHNJ7EL4J4NQ6VADP7SYHVRYZ7AW2    5db738b05d9148128a240b0e2c1cb935c2805192bf98a579421aacda364c8dae
+soroswap_router               id:CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH    4c3db3ebd2d6a2ab23de1f622eaabb39501539b4611b68622ec4e47f76c4ba07
+soroswap_pair                 hash                                                           18051456816b66f12e773a56f77c5794fac1b1fb7ab6e22d4fad5a412770f73e
+defindex_factory              id:CDKFHFJIET3A73A2YN4KV7NSV32S6YGQMUFH3DNJXLBWL4SKEGVRNFKI    b0fe36b2b294d0af86846ccc4036279418907b60f6f74dae752847ae9d3bca0e
+defindex_vault                hash                                                           ae3409a4090bc087b86b4e9b444d2b8017ccd97b90b069d44d005ab9f8e1468b
+defindex_blend_strategy_fixed21 id:CBOOMLVN6JY5AZT523EBAKLXJBNTZHXXLQEBPOKQEXC7WSC474325NBB  11329c2469455f5a3815af1383c0cdddb69215b1668a17ef097516cde85da988
+upshift_gami                  id:CCL3WITWFFXIHV2I52ECV5DPIEOFSTU3PBPR53ILPLF2IP5KHECXRUTY    4b3d9f6b09f7127b0ce81b0ce9d8428f3f960e4e3ce13c11c1cbb446cccc9e73
+upshift_defihub               id:CALFCZ4TY2CLHDHNJWCZX6JKYGUPV7P3GNQ3UVABXNE5JCV2E774APUM    3bd05dfa2bf65299d359e86a4672a45900e8c5768d9f056ad8da5ccd779bcd12
+blend_fixed_v2_1              id:CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO    a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e

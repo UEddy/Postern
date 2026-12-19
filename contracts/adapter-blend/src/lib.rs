@@ -22,7 +22,11 @@
 //! more than a small share of the pool's borrowable liquidity, or whose status
 //! is not Active.
 #![no_std]
-#![allow(clippy::inconsistent_digit_grouping, clippy::zero_prefixed_literal, clippy::too_many_arguments)]
+#![allow(
+    clippy::inconsistent_digit_grouping,
+    clippy::zero_prefixed_literal,
+    clippy::too_many_arguments
+)]
 
 #[cfg(test)]
 mod test;

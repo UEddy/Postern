@@ -1,0 +1,23 @@
+[package]
+name = "ripcord-adapter-aquarius"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+ripcord-shared = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+ripcord-vault = { path = "../vault" }
+
+[features]
+# Tests against the real Aquarius Wasm fetched from mainnet by
+# scripts/fetch-mainnet-wasm.sh into vendor/mainnet/.
+mainnet-wasm = []
