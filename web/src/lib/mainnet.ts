@@ -81,22 +81,28 @@ export interface TokenMeta {
   issuer?: string;
 }
 
-// Issuer powers, pinned by issuer address, from Horizon's asset records
-// (horizon.stellar.org/assets, read Dec 19, 2026). Matched on the first and
-// last six characters where only those were recorded.
-export const ISSUER_POWERS: { code: string; start: string; end: string; power: "freeze" | "clawback"; who: string }[] = [
-  { code: "USDC", start: "GA5ZSE", end: "4KZVN", power: "freeze", who: "Circle" },
-  { code: "EURC", start: "GDHU6W", end: "TNPP2", power: "freeze", who: "Circle" },
-  { code: "PYUSD", start: "GDQE7I", end: "", power: "clawback", who: "Paxos" },
-  { code: "CETES", start: "GCRYUGD5", end: "ATMYWC", power: "clawback", who: "Etherfuse" },
-  { code: "USTRY", start: "GCRYUGD5", end: "ATMYWC", power: "clawback", who: "Etherfuse" },
-  { code: "TESOURO", start: "GCRYUGD5", end: "ATMYWC", power: "clawback", who: "Etherfuse" },
-  { code: "USDY", start: "GAJMPX5N", end: "TADAZ6", power: "clawback", who: "Ondo" },
+// Issuer powers, pinned by full issuer address (from the tokens' own Stellar
+// Asset Contract names, CODE:ISSUER). Each issuer account's flags were read
+// from mainnet RPC at ledger 66,085,277 (2026-12-19): flag 2 lets the issuer
+// freeze a holder's balance, flag 8 lets it claw one back.
+const CIRCLE_USDC = "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
+const CIRCLE_EURC = "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2";
+const PAXOS = "GDQE7IXJ4HUHV6RQHIUPRJSEZE4DRS5WY577O2FY6YQ5LVWZ7JZTU2V5";
+const ETHERFUSE = "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC";
+const ONDO = "GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6";
+export const ISSUER_POWERS: { code: string; issuer: string; power: "freeze" | "clawback"; who: string }[] = [
+  { code: "USDC", issuer: CIRCLE_USDC, power: "freeze", who: "Circle" },
+  { code: "EURC", issuer: CIRCLE_EURC, power: "freeze", who: "Circle" },
+  { code: "PYUSD", issuer: PAXOS, power: "clawback", who: "Paxos" },
+  { code: "CETES", issuer: ETHERFUSE, power: "clawback", who: "Etherfuse" },
+  { code: "USTRY", issuer: ETHERFUSE, power: "clawback", who: "Etherfuse" },
+  { code: "TESOURO", issuer: ETHERFUSE, power: "clawback", who: "Etherfuse" },
+  { code: "USDY", issuer: ONDO, power: "clawback", who: "Ondo" },
 ];
 
 export function issuerPower(m?: TokenMeta) {
   if (!m?.issuer) return undefined;
-  return ISSUER_POWERS.find((p) => p.code === m.symbol && m.issuer!.startsWith(p.start) && m.issuer!.endsWith(p.end));
+  return ISSUER_POWERS.find((p) => p.code === m.symbol && m.issuer === p.issuer);
 }
 
 export async function tokenMeta(chain: Chain, ids: string[], cache: Record<string, TokenMeta>) {

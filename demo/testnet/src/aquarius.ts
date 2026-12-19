@@ -125,7 +125,7 @@ async function main() {
   }, "deploy Aquarius adapter");
   await N.deploy(keeper, hv, S.vault, {
     underlying: share,
-    tier: { name: "lp", hold_ledgers: 3, max_gap_ledgers: 60, reopen_ledgers: 100, stage_bps: 2_500, stage_interval: 10, bounty_bps: 10, bounty_cap: 0n, fee_bps: 0, move_on_exit: false },
+    tier: { name: "lp", hold_ledgers: 3, max_gap_ledgers: 60, reopen_ledgers: 100, stage_bps: 2_500, stage_interval: 10, bounty_bps: 10, bounty_cap: 25n * ONE, fee_bps: 0, move_on_exit: false },
     adapters: [adapter],
     limits: [BigInt(1e18)],
     maintainer: keeper.publicKey(),
@@ -147,7 +147,7 @@ async function main() {
   const p2 = await N.call(keeper, vaultId, S.vault, "poke", { caller: keeper.publicKey() }, "keeper poke 2");
   const r = await N.view(keeper.publicKey(), vaultId, S.vault, "receipt", { id: 0 });
   say(`poke at ledger ${p1.ledger}: hold starts; poke at ledger ${p2.ledger}: exits ${p2.ret}  (tx ${p2.hash})`);
-  say(`receipt #0: ${r.severity === 2 ? "full" : "staged"} exit on [${r.signals.map((s: any) => s.rule).join(", ")}], LP burned ${r.position_out}, tokens back ${r.amounts.join(" / ")}`);
+  say(`receipt #0: ${r.severity === 2 ? "full" : "staged"} exit on [${r.signals.map((s: any) => s.rule).join(", ")}], LP burned ${r.position_out}, tokens back ${r.amounts.join(" / ")}, keeper bounty ${r.bounty} LP units, paid in both tokens`);
 
   // 4. Alice claims both tokens
   const before = [BigInt(await nat(XLM, "balance", [N.addr(alice.publicKey())])), BigInt(await nat(usdc, "balance", [N.addr(alice.publicKey())]))];

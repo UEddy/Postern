@@ -32,7 +32,7 @@ The vault is a Soroban contract (`contracts/vault`). The calls a wallet needs:
 
 Events, with topics `("postern", name)`: `deposit` (from, amount, shares), `withdraw` (owner, amount, shares), `exit` (adapter, receipt, severity, position out, bounty), `reopen` (adapter, ledger). A wallet can watch `exit` to tell its users their money left a pool and why.
 
-Who calls `poke`: anyone. A wallet can run it on a timer from any funded account; it earns the bounty when an exit fires. `demo/testnet/src/live.ts` shows the calls with `@stellar/stellar-sdk`.
+Who calls `poke`: anyone. A wallet can run it on a timer from any funded account; it earns the bounty when an exit fires. `demo/testnet/src/keeper.ts` (`npm run keeper`) is such a keeper for testnet: it pokes while a rule fires, reopens a pool once it has been quiet long enough and calls `update` hourly.
 
 ## 3. Hold Postern inside a DeFindex vault
 

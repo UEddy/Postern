@@ -32,4 +32,5 @@ Other commands: `make test` (all tests), `make build` (Wasm), `make testnet` (fr
 - `web/`: Vite and React. `src/lib/rules/` ports the adapters' `screen()`; `npm run parity` checks it against testnet; `npm run snapshot` refreshes the mainnet snapshot.
 - `contracts/demo-faucet`: testnet dUSDC faucet for the widget.
 - `contracts/defindex-strategy`: Postern as a DeFindex strategy. `demo/testnet/src/defindex.ts` (`npm run defindex`) runs it through DeFindex's testnet factory.
+- `demo/testnet/src/keeper.ts` (`npm run keeper`): a long-running testnet keeper that pokes, reopens and updates the recorded vaults.
 - `vendor/blend`: Blend v2 Wasm (MIT). `vendor/mainnet.lock`: hashes of the protocol Wasm fetched from mainnet.

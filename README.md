@@ -20,7 +20,7 @@ No partner has agreed to use Postern; these are the integration paths it is buil
 
 ```bash
 make demo      # five scenarios replayed on the real contract code in a local Soroban host
-make test      # 79 tests
+make test      # 84 tests
 make testnet   # fresh deployment on testnet and a live exit
 ```
 
@@ -28,10 +28,11 @@ make testnet   # fresh deployment on testnet and a live exit
 
 | What | Where |
 |---|---|
-| The Postern vault | [`CDHAIPPU...`](https://stellar.expert/explorer/testnet/contract/CDHAIPPUWWAW3P5KQD7VWFHWH5O7FPD5Z6PNQAYHI2TN3CP43YS5L2IY) |
-| A full exit on a rising backstop queue, receipt #0 | [tx `5993e38a`](https://stellar.expert/explorer/testnet/tx/5993e38abca17828768021db6405bae1711f615f08b74e563c3e43da7429151d) |
-| A full exit from a real Aquarius pool on a reserve drain | [tx `48a93b63`](https://stellar.expert/explorer/testnet/tx/48a93b63e20085da7bc1daa87e3d04ec877c477cad7c45aba7b60d9a14d60053) |
-| A DeFindex vault holding Postern as a strategy, created by DeFindex's factory | [tx `c1e2354a`](https://stellar.expert/explorer/testnet/tx/c1e2354aa8feb9ac88b70160d7de965eda04a13d7d9fc64e87db7bfe1af3efa7) |
+| The Postern vault | [`CAS6AJHP...`](https://stellar.expert/explorer/testnet/contract/CAS6AJHPMCCGX3DA6RVPAVWLYNYVSE7EDMWBQF32ER6TQHKYCDX3XG42) |
+| A full exit on a rising backstop queue, made by DeFindex's keeper while DeFindex money sat in the pool, receipt #0 | [tx `502e4bf4`](https://stellar.expert/explorer/testnet/tx/502e4bf4a52e7310ec3a6841868cf8fdc33034107c9126e90a8e7e4eff8c4f97) |
+| The same pool reopened after the queue was cancelled and stayed quiet | [tx `8220303d`](https://stellar.expert/explorer/testnet/tx/8220303d51063adfbf8e1695a7ec8bd12e84f63fed8e2f5629e6977411711b64) |
+| A full exit from a real Aquarius pool on a reserve drain, with the keeper paid in both tokens | [tx `d1cd9598`](https://stellar.expert/explorer/testnet/tx/d1cd9598ac9fea7b35649350986de1ccb7e6aa9f729d76f36244f4ea1970d8e0) |
+| A DeFindex vault holding Postern as a strategy, created by DeFindex's factory | [tx `2184c45d`](https://stellar.expert/explorer/testnet/tx/2184c45d9543701bbde9b6d61794a03864d392f90a36070d1fa45e845738f70e) |
 
 **See it on mainnet (read only):** [the Pools page](https://trypostern.vercel.app/pools.html) runs the entry screen on Blend-family, Aquarius, Soroswap, DeFindex and Upshift contracts from the browser.
 
@@ -71,19 +72,24 @@ Not reachable by any contract: classic Stellar AMM pools and SDEX offers, permis
 
 ### On testnet (live exit)
 
-`make testnet` deploys a fresh Blend v2 (from the vendored Blend Wasm) and a fresh Postern with three Blend adapters, runs a live exit, then runs the DeFindex flow below. The exit run recorded in [deployments/testnet.json](deployments/testnet.json) (114 transactions):
+`make testnet` deploys a fresh Blend v2 (from the vendored Blend Wasm) and a fresh Postern with three Blend adapters, puts both a direct deposit and a DeFindex vault's money into the screened pool, runs a live exit, then a reopen. The run recorded in [deployments/testnet.json](deployments/testnet.json) (146 transactions):
 
 | What | ID or hash |
 |---|---|
-| Postern vault | [`CDHAIPPUWWAW3P5KQD7VWFHWH5O7FPD5Z6PNQAYHI2TN3CP43YS5L2IY`](https://stellar.expert/explorer/testnet/contract/CDHAIPPUWWAW3P5KQD7VWFHWH5O7FPD5Z6PNQAYHI2TN3CP43YS5L2IY) |
-| Pool "Harbor": passed the screen, later exited | `CC3PKFSRTQTLJVQ6V6S6RQATY6UD5TERLCB2LL3VRXNZV3PUDTFDAW54` (adapter `CCL4L3P25SLIIGSPOCPTZUVQKOO5NV4UY2QYJI5NNNILW75OARXN24XS`) |
-| Pool "Shallows": failed the screen (`oracle_no_max_age`, `thin_collateral`) | `CBU5RMWGDGGEITQPYMXYEXNT3QTQLFAUEIRBICFSLMGA4M3D3FZ6WAUW` (adapter `CCNN6BDB35R43WTMDLBCV3A45X4KGXQTE5BS2CR52EMPZDGPGFLW7H4E`) |
-| Pool "Steady": passed the screen, stays open | `CDFETEHSPTLAXFP5WJLMISLHL2LTUUPIB6PC3P34IDSVW27T22XWERJR` (adapter `CBTJQ7NP6HCT27R2TIM36CP4MPPVNNPL5R6GAEJBUAB2AYMDMVXM3KQG`) |
-| Deposit of 1,000 dUSDC (went only to the first screened pool) | [`2bf8ae4e...86136d9f5e`](https://stellar.expert/explorer/testnet/tx/2bf8ae4e7fe7d1061047794177e710143f35688d4090c77b68be5286136d9f5e) |
-| First poke (backstop queue at 30% seen, hold starts, no exit) | [`a1eec42e...46c1671c95`](https://stellar.expert/explorer/testnet/tx/a1eec42e8ac172f4ee5e62cc7ed3e41cafa52d31c1f24a8b957c2046c1671c95) |
-| Second poke: full exit on the backstop queue, receipt #0 | [`5993e38a...da7429151d`](https://stellar.expert/explorer/testnet/tx/5993e38abca17828768021db6405bae1711f615f08b74e563c3e43da7429151d) |
-| Second deposit of 500 dUSDC (went to "Steady", skipping the exited pool) | [`c974a8fe...12afbcc53d`](https://stellar.expert/explorer/testnet/tx/c974a8feca430d8c5d8ad93a32ad3d53d7c7ab20b53a2544e4d63a12afbcc53d) |
-| Demo faucet (1,000 dUSDC once per address) | `CCCS4VXC4RUDUNIHCZSZXLWF2CU5SQLKZXUU55UGKPS5FBCSAUR4SDNM` |
+| Postern vault | [`CAS6AJHPMCCGX3DA6RVPAVWLYNYVSE7EDMWBQF32ER6TQHKYCDX3XG42`](https://stellar.expert/explorer/testnet/contract/CAS6AJHPMCCGX3DA6RVPAVWLYNYVSE7EDMWBQF32ER6TQHKYCDX3XG42) |
+| Pool "Harbor": passed the screen, exited, reopened | `CCIYU7RL3SKH4Q3CQMYM5K4IFG2ZBDPRMTBLVWIIE32YRVYR64J5BBNB` (adapter `CCZHALQQL4O6PYU7E6VBRFYYFOYYYLZPZVBP4J2WLAIVSIFWLBALOQNJ`) |
+| Pool "Shallows": failed the screen (`oracle_no_max_age`, `thin_collateral`) | `CCF7XJJN35MJ5QTYQFEWPU27ESE4KWM72M2LU5LMK7DJI3YEJ2WKGD45` (adapter `CCYAIWLNPU2DIAMPDAVZFUONRXQFIPQXGGYV66P2KAQCU54EX22UJRST`) |
+| Pool "Steady": passed the screen, never used | `CDAMIHOA4UX6NXQU7UTCCQO4W5G4XILBUQNQV4GKWRSOOBWT4KE4HGPU` (adapter `CDAPMJVKZA4HWQA7SE5PPIS2QDBODTRLNUDSYIWWMEMWH5XTTKCHDOM6`) |
+| Alice deposits 1,000 dUSDC (it goes only to the first screened pool) | [`754c2679...d084023342`](https://stellar.expert/explorer/testnet/tx/754c267918405df7f1c658e66637e17e5455bb3f69d0f619c9bebed084023342) |
+| A DeFindex vault invests 900 dUSDC through the Postern strategy (so the pool now holds 1,900 through Postern) | [`835ba83e...3cb887b90f`](https://stellar.expert/explorer/testnet/tx/835ba83e2682d1637c0a70fb0c0be6dcd1865655e4f1e474f057473cb887b90f) |
+| Backstop depositors queue 30% of Harbor's backstop | [`08895d00...43fea6eab8`](https://stellar.expert/explorer/testnet/tx/08895d002d193dfd97412de408421e8c68e50caaf763e220b3874d43fea6eab8) |
+| First poke (the queue rule is seen, the hold starts, no exit) | [`17e0e059...bc4368518d`](https://stellar.expert/explorer/testnet/tx/17e0e059568be245a80f2af7d8fe1e474a3c7d7cab0bb5e3f231f4bc4368518d) |
+| DeFindex's keeper harvests, which pokes Postern: full exit of 1,900 dUSDC, receipt #0, bounty 1.90 | [`502e4bf4...4eff8c4f97`](https://stellar.expert/explorer/testnet/tx/502e4bf4a52e7310ec3a6841868cf8fdc33034107c9126e90a8e7e4eff8c4f97) |
+| A second deposit of 500 dUSDC waits in the vault: the queue is a shared-risk rule, so nothing goes to "Steady" | [`b23e498d...ab9033d8d6`](https://stellar.expert/explorer/testnet/tx/b23e498d7375e7f8a17413418cf9fafeeba6dfe0f596003ecb6028ab9033d8d6) |
+| The DeFindex user withdraws everything, paid from Postern's idle cash: 999.10 dUSDC (the rest was the keeper's bounty share) | [`da76200e...e20f97cb9c`](https://stellar.expert/explorer/testnet/tx/da76200e3d4a48350d8beb0c397afb8c160661ef5bf8882779a104e20f97cb9c) |
+| The backstop cancels its queue | [`41437916...5ae1b86819`](https://stellar.expert/explorer/testnet/tx/41437916163674e52350497ec9ec8caa2e5043b8649f89e86e937e5ae1b86819) |
+| After 100 quiet ledgers anyone reopens Harbor: the 1,499 dUSDC left in the vault goes back to work | [`8220303d...7411711b64`](https://stellar.expert/explorer/testnet/tx/8220303d51063adfbf8e1695a7ec8bd12e84f63fed8e2f5629e6977411711b64) |
+| Demo faucet (1,000 dUSDC once per address) | `CAM33RR6XNX4FHYWF2IQRUVT2R2XG6BHTNJD3YYO5BJFMDOVES4ARUQ7` |
 
 #### Aquarius, on Aquarius' real testnet pools
 
@@ -91,33 +97,31 @@ Not reachable by any contract: classic Stellar AMM pools and SDEX offers, permis
 
 | What | ID or hash |
 |---|---|
-| Aquarius pool (created by Aquarius' testnet router, so it runs Aquarius' testnet build) | `CD2LS53FUZBR3IUFIDCODORF4HONBFWQH4EXRKVTNGGAWIP5PRGW2J57` |
-| Postern LP vault and Aquarius adapter | `CBHBUMS7FYVTT7IQACKBPN4R5P2B7ZTEUKXKP7QUX7QPONBZLY2VFBDE`, `CC4L5JX426GLIGLAFGTMDR74VI24E5PFXGD66X5EDU6VJGGOMLFQTPUV` |
-| Alice deposits her LP shares into Postern | [`3eefa428...6ca760ee5b`](https://stellar.expert/explorer/testnet/tx/3eefa42824c950a3ee4225767b1813fcec121519908820ee0b3c7a6ca760ee5b) |
-| The whale pulls its liquidity: reserves fall 89%, the drain rule fires | [`5dd9caf9...d08a77f2ed`](https://stellar.expert/explorer/testnet/tx/5dd9caf94932b2f734e50703baa1fb9069d361c42973c65f790f34d08a77f2ed) |
-| Second poke: full exit, the adapter burns the LP shares at the pool for both tokens | [`48a93b63...9a14d60053`](https://stellar.expert/explorer/testnet/tx/48a93b63e20085da7bc1daa87e3d04ec877c477cad7c45aba7b60d9a14d60053) |
-| Alice claims her dUSDC and XLM from the vault | [`ce7abf29...ef3c004c63`](https://stellar.expert/explorer/testnet/tx/ce7abf292b58248bba9062fb512d426fe9edbefc061fa25dbc9324ef3c004c63) |
+| Aquarius pool (created by Aquarius' testnet router, so it runs Aquarius' testnet build) | `CBGLZMUD4O3RQARALO4GXNKNWXTN62RL2JOHB6B4OXXXBV744WUNXHO4` |
+| Postern LP vault and Aquarius adapter | `CDMHGQKMA6SFWPXDLHJRVNJS7BHZEAHBBV4C26FNIFMIW4PL576FYHJ5`, `CD73XAKDPQGOMMF7UFEHM7NUFYCQEUC7EFFPUTI5DIBQJ2XJ5W5SRLA4` |
+| Alice deposits her LP shares into Postern | [`8d5fe8f2...a3a47d6d79`](https://stellar.expert/explorer/testnet/tx/8d5fe8f2ca5873a5837e537dfa9dac45e8c3104dd669542f085cdaa3a47d6d79) |
+| The whale pulls its liquidity: reserves fall 89%, the drain rule fires | [`fc085d70...5ac95be2f3`](https://stellar.expert/explorer/testnet/tx/fc085d709277ef406ba831dd780f8d390f166eaf6831c89dbf54505ac95be2f3) |
+| Second poke: full exit, the adapter burns the LP shares at the pool for both tokens; the keeper's 10 bps bounty is paid in both | [`d1cd9598...ea1970d8e0`](https://stellar.expert/explorer/testnet/tx/d1cd9598ac9fea7b35649350986de1ccb7e6aa9f729d76f36244f4ea1970d8e0) |
+| Alice claims her dUSDC and XLM from the vault | [`1e4bb803...9bf204d494`](https://stellar.expert/explorer/testnet/tx/1e4bb80350e7cfed7e85d49924e2679e46573f673cf2ab799b78519bf204d494) |
 
 #### Postern as a DeFindex strategy
 
-`contracts/defindex-strategy` implements DeFindex's strategy interface (`DeFindexStrategyTrait`) on top of a Postern vault, so any DeFindex vault, and every wallet built on DeFindex, can hold a guarded position. A DeFindex keeper's `harvest` runs Postern's checks and receives any exit bounty. On testnet it was run against the vault above through **DeFindex's own testnet factory** (`CDSCWE4GLNBYYTES2OCYDFQA2LLY4RBIAX6ZI32VSUXD7GO6HRPO4A32`, from DeFindex's published testnet contract list):
+`contracts/defindex-strategy` implements DeFindex's strategy interface (`DeFindexStrategyTrait`) on top of a Postern vault, so any DeFindex vault, and every wallet built on DeFindex, can hold a guarded position. A DeFindex keeper's `harvest` runs Postern's checks and receives any exit bounty. In the run above it went through **DeFindex's own testnet factory** (`CDSCWE4GLNBYYTES2OCYDFQA2LLY4RBIAX6ZI32VSUXD7GO6HRPO4A32`, from DeFindex's published testnet contract list), and DeFindex's keeper harvest is the call that made the exit:
 
 | What | ID or hash |
 |---|---|
-| Postern strategy | `CAJWLPOX4QSIHBMSVFOGAIPP47P2S46NB55BYW4XBBR6NRQCITRJ45BP` |
-| DeFindex vault, created by DeFindex's factory | `CB5AMXWUOLNSKJSP2XS2ZQJ5PDCODP3DMTJ5LTVJ6UV4OMPVBFYNMXWL` ([`c1e2354a...fe1af3efa7`](https://stellar.expert/explorer/testnet/tx/c1e2354aa8feb9ac88b70160d7de965eda04a13d7d9fc64e87db7bfe1af3efa7)) |
-| A user deposits 1,000 dUSDC into the DeFindex vault | [`d1ad5f36...674010f044`](https://stellar.expert/explorer/testnet/tx/d1ad5f366ad126ca000b066168884a2b4edb9a2bef21f60070aa70674010f044) |
-| The DeFindex manager invests 900 into the Postern strategy (into Blend, through Postern's screen) | [`4fe0d5b4...7d8baa8908`](https://stellar.expert/explorer/testnet/tx/4fe0d5b4c6e627335ffac7964cb90d150548dbfed977b43ffc56e07d8baa8908) |
-| A keeper harvests: Postern checks its rules | [`ad2222e6...b775b1f17d`](https://stellar.expert/explorer/testnet/tx/ad2222e65322669cb224b0fbe8f5d60ad21f5ee8a3ffad2cf09df5b775b1f17d) |
-| The user withdraws everything: 1,000 dUSDC back | [`1a8bbe8d...89dba093eb`](https://stellar.expert/explorer/testnet/tx/1a8bbe8dc965e7e76c9a24bd831a0120a014592a8815ed716c708e89dba093eb) |
+| Postern strategy | `CAP4U6KHNNMIZNPKFNT732CI5URV7GA2LQYEAZF6HCWULGML26LRNF4P` |
+| DeFindex vault, created by DeFindex's factory | `CBBY47WQ5PQAVIUANVGDYDAJVK7QYZGHD2CP6Y42BBS7NCAR3WQHLALL` ([`2184c45d...845738f70e`](https://stellar.expert/explorer/testnet/tx/2184c45d9543701bbde9b6d61794a03864d392f90a36070d1fa45e845738f70e)) |
+| A user deposits 1,000 dUSDC into the DeFindex vault | [`ff5a0b8e...5b18ed6889`](https://stellar.expert/explorer/testnet/tx/ff5a0b8e243ff430217fd306d81733e5732ca2642802abb2f260a85b18ed6889) |
+| The DeFindex manager invests 900 into the Postern strategy (into Blend, through Postern's screen) | [`835ba83e...3cb887b90f`](https://stellar.expert/explorer/testnet/tx/835ba83e2682d1637c0a70fb0c0be6dcd1865655e4f1e474f057473cb887b90f) |
+| DeFindex's keeper harvests during the backstop run: Postern exits the pool | [`502e4bf4...4eff8c4f97`](https://stellar.expert/explorer/testnet/tx/502e4bf4a52e7310ec3a6841868cf8fdc33034107c9126e90a8e7e4eff8c4f97) |
+| The user withdraws everything from the DeFindex vault | [`da76200e...e20f97cb9c`](https://stellar.expert/explorer/testnet/tx/da76200e3d4a48350d8beb0c397afb8c160661ef5bf8882779a104e20f97cb9c) |
 
-The exit itself under a DeFindex vault (a backstop run while DeFindex's money sits in Blend through Postern, then a full DeFindex withdrawal from Postern's idle cash) is covered by a test on DeFindex's real mainnet vault Wasm.
-
-The same deployment is what the widget below talks to. Its deposit and withdraw, and a keeper's `poke`, were run end to end from a headless browser with a burner key.
+The same deployment is what the widget below talks to. Its deposit, withdraw and receipts were run end to end from a headless browser with a burner key. `npm run keeper` (in `demo/testnet`) is a long-running keeper for the testnet vaults: it pokes while a rule fires, reopens a pool once it has been quiet long enough, and calls `update` hourly.
 
 ### On mainnet (read only): the Pools page
 
-The Pools page (`pools.html`, served by `make web`) reads Stellar mainnet from the browser and shows, for every protocol Postern has an adapter for, what its Conservative tier would do: every Blend-family pool, every Aquarius pair that earns AQUA rewards, the Soroswap pairs and DeFindex vaults (from each factory's own list) that hold at least 1,000 USDC, 1,000 EURC or 10,000 XLM, and the two Upshift-code vaults whose addresses have a source. The rules are a port of the adapters' `screen()`, plus the issuer-freeze signal, which needs no stored state; `npm run parity` (in `web/`) checks the port against the deployed adapters on testnet, and both pools match. What it found at ledger 66,077,555 (2026-12-19):
+The Pools page (`pools.html`, served by `make web`) reads Stellar mainnet from the browser and shows, for every protocol Postern has an adapter for, what its Conservative tier would do: every Blend-family pool, every Aquarius pair that earns AQUA rewards, the Soroswap pairs and DeFindex vaults (from each factory's own list) that hold at least 1,000 USDC, 1,000 EURC or 10,000 XLM, and the two Upshift-code vaults whose addresses have a source. The rules are a port of the adapters' `screen()`, plus the issuer-freeze signal, which needs no stored state; `npm run parity` (in `web/`) checks the ports against deployed adapters on testnet: three Blend pools, the Aquarius pool, a Soroswap pair and the DeFindex vault, and all six match. Upshift has no testnet deployment to check against. What it found at ledger 66,077,555 (2026-12-19):
 
 - **Blend Fixed v2.1** passes, with one warning: its oracle has a single price source.
 - **BLNT V3 Fixed** passes. **BLNT V3 YieldBlent** fails `thin_collateral`: AQUA, USDGLO, USTRY, CETES, PYUSD, USDT0 and SolvBTC together back more than 5% of what can be borrowed.
@@ -145,17 +149,17 @@ The page loads the committed snapshot (`web/public/mainnet-snapshot.json`, refre
 
 ### Tests
 
-79 tests: `make test`. CI runs them on every push, with `cargo fmt --check`, clippy with warnings as errors, `make demo` and the web build. Protocol code is real wherever it can be:
+84 tests: `make test`. CI runs them on every push, with `cargo fmt --check`, clippy with warnings as errors, `make demo` and the web build. Protocol code is real wherever it can be:
 
 | Component | Tested against |
 |---|---|
-| Core vault (22 tests) | a scriptable mock adapter: deposits, withdrawals, pro-rata accounting, fee on yield and high water mark, inflation attack, donation, allowlist, position limits, hold rule, max gap reset, staged and full exits, bounty cap, shared-risk no-move, unreadable protocol, exit token claims, reopen, TTL archive and restore |
+| Core vault (24 tests) | a scriptable mock adapter: deposits, withdrawals, pro-rata accounting, fee on yield and high water mark, inflation attack, donation, allowlist, position limits, hold rule, max gap reset, staged and full exits, bounty cap and bounty legs in every returned token, a bounty leg the caller cannot take, shared-risk no-move and deposit hold, unreadable protocol and `withdraw_now`, exit token claims, reopen, TTL archive and restore |
 | Blend adapter (14) | the vendored Blend v2 Wasm (pool, backstop, emitter, Comet, factory); `vendor/blend/pool.wasm` has the same SHA-256 as mainnet Fixed v2.1's pool (`a41fc53d...4ec1350e`) |
 | Upshift adapter (8 + 2) | a model, then Gami Labs' and Stellar DeFi Hub's real mainnet builds |
 | DeFindex adapter (4) | DeFindex's real mainnet vault and Blend strategy Wasm, on the Blend v2 Wasm |
-| Soroswap adapter (4) | Soroswap's real mainnet factory and pair Wasm |
-| Aquarius adapter (7 + 1) | a model of the documented pool interface; then Aquarius' real mainnet pool, plane and share token Wasm through a reserve drain and a full exit |
-| Shared math (3) | rounding, price deviation, overflow |
+| Soroswap adapter (5) | Soroswap's real mainnet factory and pair Wasm, including an update right after a drain |
+| Aquarius adapter (8 + 1) | a model of the documented pool interface, including an update right after a drain; then Aquarius' real mainnet pool, plane and share token Wasm through a reserve drain and a full exit |
+| Shared math (4) | rounding, price deviation, overflow, slow-falling readings |
 | Demo oracle and faucet (5) | staleness, `restamp`, one claim per address |
 | DeFindex strategy (8 + 1) | Postern on the Blend v2 Wasm: deposits, per-depositor balances, partial and full withdrawals, harvest-triggered exit and bounty, payouts while exited; then DeFindex's real mainnet vault Wasm investing through it and withdrawing after an exit |
 
@@ -170,14 +174,17 @@ make demo      # fetch protocol Wasm from mainnet, then replay the five attacks 
 make test      # every test
 make testnet   # build, deploy a fresh Blend v2 and Postern to testnet, run a live exit
 make web       # build the landing page, the Pools page and the widget, serve them at http://localhost:4173
+cd demo/testnet && npm run keeper   # a keeper for the testnet vaults: poke, reopen, update
 ```
 
-Environment variables, all optional, no secrets:
+Environment variables, all optional:
 
 | Variable | Default | Used by |
 |---|---|---|
 | `MAINNET_RPC_URL` | `https://mainnet.sorobanrpc.com` | `make fetch` (read only) |
 | `TESTNET_RPC_URL` | `https://soroban-testnet.stellar.org` | `make testnet`, `npm run parity` |
+| `POSTERN_KEEPER_SECRET` | a fresh friendbot key | `npm run keeper` (a testnet key, kept in memory; never commit one) |
+| `POSTERN_VAULTS`, `POSTERN_KEEPER_SECONDS`, `POSTERN_KEEPER_ROUNDS` | the recorded vaults, 30, run until stopped | `npm run keeper` |
 | `VITE_MAINNET_RPC_URL` | `https://mainnet.sorobanrpc.com` | the landing and Pools pages (set at build time) |
 | `VITE_TESTNET_RPC_URL` | `https://soroban-testnet.stellar.org` | the widget (set at build time) |
 
