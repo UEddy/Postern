@@ -3,13 +3,18 @@
 import { readFileSync } from "node:fs";
 import { Chain, asAddr, big } from "../src/lib/chain.ts";
 import { readBlend } from "../src/lib/rules/blend.ts";
+import { keepDemoPricesFresh } from "../src/lib/vault.ts";
 
 const dep = JSON.parse(readFileSync(new URL("../../deployments/testnet.json", import.meta.url), "utf8"));
 const chain = new Chain("testnet", process.env.TESTNET_RPC_URL);
+// The demo oracle's prices go stale after 15 minutes; restamp them first (same
+// prices, current time), as the widget does, so both sides read live prices.
+await keepDemoPricesFresh(chain, dep, (m) => console.log(m));
 let failed = 0;
 for (const [adapterKey, poolKey] of [
   ["adapter_safe", "blend_pool_safe"],
   ["adapter_risky", "blend_pool_risky"],
+  ["adapter_steady", "blend_pool_steady"],
 ]) {
   const adapter = dep.contracts[adapterKey];
   const pool = dep.contracts[poolKey];

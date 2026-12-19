@@ -4,9 +4,38 @@
 
 Site: [trypostern.vercel.app](https://trypostern.vercel.app). Built for Stellar Hacks: Full Orbit. The plan it was built from is in [docs/SPEC.md](docs/SPEC.md).
 
-## Who it is for
+## Who it's for
 
-Wallets and treasury apps that park their users' USDC in Stellar DeFi and cannot watch every pool around the clock: for example Meru, a non-custodial USDC wallet for small businesses and remote workers in Latin America that has Blend integrated (SDF case study), and wallets that build on DeFindex vaults. A second group is liquidity providers in Aquarius and Soroswap pools. No partner has agreed to use Postern; these are the integration paths it is built for.
+- **Wallets and treasury apps** that park their users' USDC in Stellar DeFi and cannot watch every pool around the clock. For example Meru, a non-custodial USDC wallet for small businesses and remote workers in Latin America that has Blend integrated (SDF case study), and wallets built on DeFindex vaults. They embed the vault or call it from their app ([docs/INTEGRATE.md](docs/INTEGRATE.md)).
+- **Their users**, who hold the deposit: they see where their money sits and get a receipt when it leaves a pool.
+- **Liquidity providers** in Aquarius and Soroswap pools, through an LP instance of the vault.
+
+No partner has agreed to use Postern; these are the integration paths it is built for.
+
+## For the judges
+
+**Try it without a wallet (2 minutes, testnet):** open [trypostern.vercel.app/embed.html](https://trypostern.vercel.app/embed.html), choose **Use a test key** (a throwaway key in that browser tab), then **Get 1,000 test dUSDC**, then deposit. The bar shows which pools hold the money. With Freighter on testnet, **Connect wallet** works the same way.
+
+**Run it locally:**
+
+```bash
+make demo      # five scenarios replayed on the real contract code in a local Soroban host
+make test      # 79 tests
+make testnet   # fresh deployment on testnet and a live exit
+```
+
+**Check it on chain (testnet):**
+
+| What | Where |
+|---|---|
+| The Postern vault | [`CDHAIPPU...`](https://stellar.expert/explorer/testnet/contract/CDHAIPPUWWAW3P5KQD7VWFHWH5O7FPD5Z6PNQAYHI2TN3CP43YS5L2IY) |
+| A full exit on a rising backstop queue, receipt #0 | [tx `5993e38a`](https://stellar.expert/explorer/testnet/tx/5993e38abca17828768021db6405bae1711f615f08b74e563c3e43da7429151d) |
+| A full exit from a real Aquarius pool on a reserve drain | [tx `48a93b63`](https://stellar.expert/explorer/testnet/tx/48a93b63e20085da7bc1daa87e3d04ec877c477cad7c45aba7b60d9a14d60053) |
+| A DeFindex vault holding Postern as a strategy, created by DeFindex's factory | [tx `c1e2354a`](https://stellar.expert/explorer/testnet/tx/c1e2354aa8feb9ac88b70160d7de965eda04a13d7d9fc64e87db7bfe1af3efa7) |
+
+**See it on mainnet (read only):** [the Pools page](https://trypostern.vercel.app/pools.html) runs the entry screen on Blend-family, Aquarius, Soroswap, DeFindex and Upshift contracts from the browser.
+
+**What is not real yet:** the demo oracle and test tokens, and the limits listed under [What is mocked or unfinished](#what-is-mocked-or-unfinished). Postern is unaudited and has no mainnet deployment.
 
 ## What it does
 
@@ -42,7 +71,7 @@ Not reachable by any contract: classic Stellar AMM pools and SDEX offers, permis
 
 ### On testnet (live exit)
 
-`make testnet` deploys a fresh Blend v2 (from the vendored Blend Wasm) and a fresh Postern with three Blend adapters, runs a live exit, then runs the DeFindex flow below. The exit run recorded in [deployments/testnet.json](deployments/testnet.json) (100 transactions):
+`make testnet` deploys a fresh Blend v2 (from the vendored Blend Wasm) and a fresh Postern with three Blend adapters, runs a live exit, then runs the DeFindex flow below. The exit run recorded in [deployments/testnet.json](deployments/testnet.json) (114 transactions):
 
 | What | ID or hash |
 |---|---|
@@ -62,7 +91,7 @@ Not reachable by any contract: classic Stellar AMM pools and SDEX offers, permis
 
 | What | ID or hash |
 |---|---|
-| Aquarius pool (real Aquarius pool code, created through the router) | `CD2LS53FUZBR3IUFIDCODORF4HONBFWQH4EXRKVTNGGAWIP5PRGW2J57` |
+| Aquarius pool (created by Aquarius' testnet router, so it runs Aquarius' testnet build) | `CD2LS53FUZBR3IUFIDCODORF4HONBFWQH4EXRKVTNGGAWIP5PRGW2J57` |
 | Postern LP vault and Aquarius adapter | `CBHBUMS7FYVTT7IQACKBPN4R5P2B7ZTEUKXKP7QUX7QPONBZLY2VFBDE`, `CC4L5JX426GLIGLAFGTMDR74VI24E5PFXGD66X5EDU6VJGGOMLFQTPUV` |
 | Alice deposits her LP shares into Postern | [`3eefa428...6ca760ee5b`](https://stellar.expert/explorer/testnet/tx/3eefa42824c950a3ee4225767b1813fcec121519908820ee0b3c7a6ca760ee5b) |
 | The whale pulls its liquidity: reserves fall 89%, the drain rule fires | [`5dd9caf9...d08a77f2ed`](https://stellar.expert/explorer/testnet/tx/5dd9caf94932b2f734e50703baa1fb9069d361c42973c65f790f34d08a77f2ed) |
@@ -116,16 +145,17 @@ The page loads the committed snapshot (`web/public/mainnet-snapshot.json`, refre
 
 ### Tests
 
-78 tests: `make test`. Protocol code is real wherever it can be:
+79 tests: `make test`. CI runs them on every push, with `cargo fmt --check`, clippy with warnings as errors, `make demo` and the web build. Protocol code is real wherever it can be:
 
 | Component | Tested against |
 |---|---|
 | Core vault (22 tests) | a scriptable mock adapter: deposits, withdrawals, pro-rata accounting, fee on yield and high water mark, inflation attack, donation, allowlist, position limits, hold rule, max gap reset, staged and full exits, bounty cap, shared-risk no-move, unreadable protocol, exit token claims, reopen, TTL archive and restore |
-| Blend adapter (13) | the vendored Blend v2 Wasm (pool, backstop, emitter, Comet, factory); `vendor/blend/pool.wasm` has the same SHA-256 as mainnet Fixed v2.1's pool (`a41fc53d...4ec1350e`) |
+| Blend adapter (14) | the vendored Blend v2 Wasm (pool, backstop, emitter, Comet, factory); `vendor/blend/pool.wasm` has the same SHA-256 as mainnet Fixed v2.1's pool (`a41fc53d...4ec1350e`) |
 | Upshift adapter (8 + 2) | a model, then Gami Labs' and Stellar DeFi Hub's real mainnet builds |
 | DeFindex adapter (4) | DeFindex's real mainnet vault and Blend strategy Wasm, on the Blend v2 Wasm |
 | Soroswap adapter (4) | Soroswap's real mainnet factory and pair Wasm |
-| Aquarius adapter (6) | a model of the documented pool interface |
+| Aquarius adapter (7 + 1) | a model of the documented pool interface; then Aquarius' real mainnet pool, plane and share token Wasm through a reserve drain and a full exit |
+| Shared math (3) | rounding, price deviation, overflow |
 | Demo oracle and faucet (5) | staleness, `restamp`, one claim per address |
 | DeFindex strategy (8 + 1) | Postern on the Blend v2 Wasm: deposits, per-depositor balances, partial and full withdrawals, harvest-triggered exit and bounty, payouts while exited; then DeFindex's real mainnet vault Wasm investing through it and withdrawing after an exit |
 
@@ -162,7 +192,7 @@ The site deploys to Vercel as a static build: root directory `web`, install `npm
 - **The widget's burner key** is a convenience for trying the testnet demo without a wallet. It lives in the browser tab's session storage and must never hold real funds.
 - **The Pools page** cannot show readings that need an adapter's stored state (a falling `b_rate`, a price jump against the stored reference, a swapped oracle) until an adapter holds the pool. Orbit pools are not listed: no source for their addresses was found.
 - **BLNT V3** adds admin `clawback` and `force_withdrawal` calls. The spec planned signals for them, but they leave no state a contract can read before they run, so they are not built; Postern covers BLNT V3 pools with the Blend rules.
-- **Aquarius** unit tests run on a model of its documented interface (the real pool needs setup contracts that could not be started in the local host), and the adapter was then run end to end on a real Aquarius pool on testnet (above). In that run a keeper's first poke after the drain failed once on chain with a stale simulation footprint and succeeded when prepared again; the testnet scripts now prepare once more on such a failure.
+- **Aquarius** unit tests run on a model of its documented interface. One more test runs Aquarius' real mainnet pool, plane and share token Wasm; two setup contracts the pool reads are stand-ins (its emergency-mode config, which reports off, and its reward boost feed, which reports zero). The testnet pool above was created by Aquarius' own testnet router, so it runs Aquarius' testnet build; that build's code hash is not the mainnet pool's, which is why the real-Wasm test uses the mainnet build. The adapter was then run end to end on that testnet pool. In that run a keeper's first poke after the drain failed once on chain with a stale simulation footprint and succeeded when prepared again; the testnet scripts now prepare once more on such a failure.
 
 ## Honest limits
 

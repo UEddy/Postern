@@ -83,7 +83,7 @@ fn world<'a>() -> W<'a> {
         pool.into_val(&env),
         blend.blnd.into_val(&env),
         router.into_val(&env),
-        (1 * ONE).into_val(&env),
+        ONE.into_val(&env),
         admin.into_val(&env),
     ];
     let strategy = env.register(STRATEGY, (usdc.clone(), init));

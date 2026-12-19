@@ -5,7 +5,7 @@
 
 ## Replay the attacks on the real contract code in a local Soroban host.
 demo: fetch
-	cargo run --release -q -p postern-demo
+	cargo run --profile demo -q -p postern-demo
 
 ## Every test, including those against protocol Wasm fetched from mainnet.
 test: fetch

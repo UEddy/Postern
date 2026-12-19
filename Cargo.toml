@@ -25,3 +25,9 @@ lto = true
 [profile.release-with-logs]
 inherits = "release"
 debug-assertions = true
+
+# The native demo catches contract panics (a contract's try_ calls), which
+# needs unwinding; contracts keep `panic = "abort"` from the release profile.
+[profile.demo]
+inherits = "release"
+panic = "unwind"

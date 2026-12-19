@@ -89,6 +89,17 @@ export function Widget() {
     return () => clearInterval(t);
   }, [refresh]);
 
+  // Testnet demo only: the demo oracle's prices go stale after 15 minutes, and
+  // a stale price is itself a danger sign. On open, re-publish the same prices
+  // at the current time from a throwaway keeper key, so the vault reads as it
+  // would with a live oracle. A real deployment reads a real oracle.
+  useEffect(() => {
+    keepDemoPricesFresh(chain, dep, () => {})
+      .then(refresh)
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chain]);
+
   useEffect(() => {
     if (!v) return;
     const missing = v.adapters.map((a) => a.target).filter((t) => !names[t]);

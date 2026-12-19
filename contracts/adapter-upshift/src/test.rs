@@ -113,7 +113,7 @@ impl ModelVault {
         let shares = Self::convert_to_shares(env.clone(), assets);
         TokenClient::new(&env, &Self::query_asset(env.clone())).transfer(
             &from,
-            &env.current_contract_address(),
+            env.current_contract_address(),
             &assets,
         );
         let b = Self::balance(env.clone(), receiver.clone());

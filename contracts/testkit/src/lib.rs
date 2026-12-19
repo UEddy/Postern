@@ -1,7 +1,12 @@
 //! Test fixtures: a full Blend v2 deployment (backstop, Comet backstop token,
 //! emitter, pool factory) from the vendored Blend Wasm, and pool helpers.
 //! Port of blend-contract-sdk 2.25.0's BlendFixture to soroban-sdk 30.
-#![allow(clippy::inconsistent_digit_grouping, clippy::zero_prefixed_literal)]
+// The imported Blend interfaces have functions with many arguments.
+#![allow(
+    clippy::inconsistent_digit_grouping,
+    clippy::zero_prefixed_literal,
+    clippy::too_many_arguments
+)]
 
 use postern_demo_oracle::{DemoOracle, DemoOracleClient};
 use soroban_sdk::{

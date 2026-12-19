@@ -22,13 +22,19 @@ export function Landing() {
     <main>
       <header className="top">
         <Wordmark />
-        <ThemeToggle />
+        <span className="top-r">
+          <a className="textlink" href="./embed.html">
+            Try the vault
+          </a>
+          <ThemeToggle />
+        </span>
       </header>
       <Hero />
       <Before />
       <Shift />
       <After />
       <Proof />
+      <Judges />
       <Footer />
     </main>
   );
@@ -406,6 +412,50 @@ function Proof() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** For the judges: three things to check, each one click away. */
+function Judges() {
+  const ax = (dep as any).key_transactions?.poke_2_exit as string;
+  return (
+    <section className="judges" aria-labelledby="judges-h">
+      <h2 id="judges-h" className="display">
+        For the judges
+      </h2>
+      <ol>
+        <li>
+          <a href="./embed.html">Try the vault</a>
+          <span>
+            No wallet needed: choose Use a test key, get 1,000 test dUSDC,
+            deposit.
+          </span>
+        </li>
+        <li>
+          <a
+            href={`https://stellar.expert/explorer/testnet/tx/${ax}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            See the live exit ↗
+          </a>
+          <span>
+            Receipt #0 on testnet: a full exit when the backstop queue rose past
+            its limit.
+          </span>
+        </li>
+        <li>
+          <a href="./pools.html">Read mainnet</a>
+          <span>
+            The entry screen run on Blend-family, Aquarius, Soroswap, DeFindex
+            and Upshift contracts.
+          </span>
+        </li>
+      </ol>
+      <p className="ash">
+        Testnet only, with a demo oracle and test tokens. Unaudited.
+      </p>
+    </section>
   );
 }
 

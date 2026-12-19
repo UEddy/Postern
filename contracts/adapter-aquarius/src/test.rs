@@ -213,7 +213,7 @@ fn reading_is_rate_limited() {
     w.adapter.update();
     assert_eq!(w.adapter.last_reading(), r0);
     w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
-    provider(&w, 1 * ONE);
+    provider(&w, ONE);
     w.adapter.update();
     assert!(w.adapter.last_reading().time > r0.time);
 }
@@ -231,7 +231,7 @@ fn swap_and_swap_back_in_one_ledger_never_pays() {
     let s = w.env.ledger().sequence();
     w.env.ledger().set_sequence_number(s + 2);
     assert_eq!(w.vault.poke(&w.keeper), 0);
-    assert_eq!(w.adapter.position_value() > 0, true);
+    assert!(w.adapter.position_value() > 0);
 }
 
 #[test]

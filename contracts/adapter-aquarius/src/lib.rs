@@ -22,6 +22,7 @@
 
 #[cfg(test)]
 mod test;
+mod test_real;
 
 use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FULL, SEV_SLOW};
 use soroban_sdk::{

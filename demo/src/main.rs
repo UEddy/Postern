@@ -17,7 +17,7 @@ use postern_demo_oracle::{DemoOracle, DemoOracleClient};
 use postern_shared::Signal;
 use postern_testkit::pool;
 use postern_testkit::{self as kit, aquarius_model::ModelPoolClient, ONE};
-use postern_vault::{Receipt, PosternVault, PosternVaultClient, Tier};
+use postern_vault::{PosternVault, PosternVaultClient, Receipt, Tier};
 use soroban_sdk::{
     contractclient,
     testutils::{Address as _, Ledger as _},
@@ -577,7 +577,7 @@ fn scene_farming_and_reopen() {
     let b = kit::deploy_blend(&env, &admin, &usdc);
     let o = kit::oracle(&env, &admin, &usdc, &xlm);
     let p1 = kit::usdc_xlm_pool(&env, &b, &admin, &o.address, &usdc, &xlm);
-    let v = guarded_blend(&env, &b, &[p1.clone()], &usdc, &xlm, &admin, false);
+    let v = guarded_blend(&env, &b, std::slice::from_ref(&p1), &usdc, &xlm, &admin, false);
     let keeper = Address::generate(&env);
     let erin = Address::generate(&env);
     mint(&env, &usdc, &erin, 5_000 * ONE);

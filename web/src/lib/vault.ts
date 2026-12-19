@@ -177,10 +177,12 @@ export async function keepDemoPricesFresh(chain: Chain, dep: Deployment, step: (
 
 function keeperKey(): Keypair {
   const K = "postern.keeper.testnet";
-  let s = sessionStorage.getItem(K);
+  // In node (the parity script) there is no sessionStorage: use a fresh key.
+  const store = typeof sessionStorage === "undefined" ? null : sessionStorage;
+  let s = store?.getItem(K) ?? null;
   if (!s) {
     s = Keypair.random().secret();
-    sessionStorage.setItem(K, s);
+    store?.setItem(K, s);
   }
   return Keypair.fromSecret(s);
 }

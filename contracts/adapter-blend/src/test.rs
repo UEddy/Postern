@@ -716,7 +716,7 @@ fn only_owner_moves_funds() {
 fn issuer_freeze_is_a_full_signal_and_a_stuck_exit_does_not_block_poke() {
     let w = world();
     let p1 = new_pool(&w, &w.oracle.address, false);
-    let g = guarded(&w, &[p1.clone()], false);
+    let g = guarded(&w, std::slice::from_ref(&p1), false);
     let keeper = Address::generate(&w.env);
     let u = user(&w, 1_000 * ONE);
     g.vault.deposit(&u, &(1_000 * ONE));
