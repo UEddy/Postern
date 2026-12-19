@@ -3,6 +3,10 @@
 //! The admin pushes prices. It can be deployed with or without a `max_age`
 //! getter, so the demo can show one pool whose oracle enforces a maximum
 //! price age (like Blend's oracle aggregator) and one whose oracle does not.
+//!
+//! `restamp` lets anyone re-publish the admin's last price at the current
+//! time, so a public testnet demo keeps working after its deploy keys are
+//! gone. It never changes a price. A real oracle has no such function.
 #![no_std]
 
 use soroban_sdk::{contract, contracterror, contractimpl, contracttype, panic_with_error, Address, Env, Symbol};
@@ -68,6 +72,23 @@ impl DemoOracle {
         env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
     }
 
+    /// Demo only: re-publish the last admin price for `asset` with the
+    /// current timestamp. Anyone may call it; the price stays the same.
+    pub fn restamp(env: Env, asset: Address) -> PriceData {
+        let key = Key::Last(Asset::Stellar(asset));
+        let mut p: PriceData = env
+            .storage()
+            .persistent()
+            .get(&key)
+            .unwrap_or_else(|| panic_with_error!(&env, OracleError::BadPrice));
+        p.timestamp = env.ledger().timestamp();
+        env.storage().persistent().set(&key, &p);
+        env.storage().persistent().extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND);
+        env.storage().instance().set(&Key::LastTs, &p.timestamp);
+        env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
+        p
+    }
+
     pub fn decimals(env: Env) -> u32 {
         env.storage().instance().get(&Key::Decimals).unwrap()
     }
@@ -97,5 +118,42 @@ impl DemoOracle {
             Some(p) if age > 0 && env.ledger().timestamp() > p.timestamp + age => None,
             other => other,
         }
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use soroban_sdk::testutils::{Address as _, Ledger};
+
+    #[test]
+    fn stale_price_reads_none_and_restamp_keeps_the_price() {
+        let env = Env::default();
+        env.mock_all_auths();
+        let admin = Address::generate(&env);
+        let asset = Address::generate(&env);
+        let id = env.register(DemoOracle, (admin, 7u32, 900u64));
+        let o = DemoOracleClient::new(&env, &id);
+        o.set_price(&asset, &12_345);
+        env.ledger().with_mut(|l| l.timestamp += 901);
+        assert_eq!(o.lastprice(&Asset::Stellar(asset.clone())), None);
+        let p = o.restamp(&asset);
+        assert_eq!(p.price, 12_345);
+        assert_eq!(o.lastprice(&Asset::Stellar(asset.clone())).unwrap().price, 12_345);
+    }
+
+    #[test]
+    fn restamp_needs_an_admin_price_first() {
+        let env = Env::default();
+        let id = env.register(DemoOracle, (Address::generate(&env), 7u32, 900u64));
+        let o = DemoOracleClient::new(&env, &id);
+        assert!(o.try_restamp(&Address::generate(&env)).is_err());
+    }
+
+    #[test]
+    fn no_max_age_oracle_panics_on_max_age() {
+        let env = Env::default();
+        let id = env.register(DemoOracle, (Address::generate(&env), 7u32, 0u64));
+        assert!(DemoOracleClient::new(&env, &id).try_max_age().is_err());
     }
 }

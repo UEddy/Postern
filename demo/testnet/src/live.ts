@@ -6,11 +6,14 @@
 //      has no max age and whose collateral includes a thin asset;
 //   2. backstop depositors queue 30% for withdrawal on the safe pool;
 //   3. a keeper pokes, waits out the hold, pokes again: Ripcord leaves the
-//      pool and records an exit receipt on chain.
+//      pool and records an exit receipt on chain;
+//   4. a third, healthy pool stays open, so new deposits from the widget
+//      still go to work.
 //
 // Demo tokens (dUSDC, dBLND, dTHIN) are issued by a throwaway testnet
 // account; prices come from Ripcord's demo oracle (a mock). Keys are created
-// for this run and never saved.
+// for this run and never saved. A demo faucet hands out dUSDC so anyone can
+// try the widget, and anyone may restamp the demo oracle's last prices.
 import { Asset, Keypair, Operation, contract } from "@stellar/stellar-sdk/axios";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -31,6 +34,7 @@ const W = {
   vault: wasm("target/wasm32v1-none/release/ripcord_vault.wasm"),
   blendAdapter: wasm("target/wasm32v1-none/release/ripcord_adapter_blend.wasm"),
   oracle: wasm("target/wasm32v1-none/release/ripcord_demo_oracle.wasm"),
+  faucet: wasm("target/wasm32v1-none/release/ripcord_demo_faucet.wasm"),
 };
 const S = Object.fromEntries(Object.entries(W).map(([k, v]) => [k, contract.Spec.fromWasm(v)])) as Record<keyof typeof W, contract.Spec>;
 
@@ -62,7 +66,7 @@ async function main() {
 
   // ---- Blend v2 from the vendored Wasm ----
   const h: Record<string, Buffer> = {};
-  for (const k of ["pool", "backstop", "emitter", "comet", "factory", "vault", "blendAdapter", "oracle"] as const) {
+  for (const k of ["pool", "backstop", "emitter", "comet", "factory", "vault", "blendAdapter", "oracle", "faucet"] as const) {
     h[k] = await N.upload(admin, W[k], `upload ${k}`);
   }
   const emitter = await N.deploy(admin, h.emitter, null, null, "deploy emitter");
@@ -132,12 +136,13 @@ async function main() {
   }
   const safe = await newPool("safe", oracle, false);
   const risky = await newPool("risky", badOracle, true);
-  say(`pools: safe ${safe}, risky ${risky}`);
+  const steady = await newPool("steady", oracle, false);
+  say(`pools: safe ${safe}, risky ${risky}, steady ${steady}`);
 
   // liquidity from a market maker, and thin collateral in the risky pool
   await N.callRaw(admin, usdc, "mint", [N.addr(mm.publicKey()), N.i128(200_000n * ONE)], "mint dUSDC to market maker");
   await N.callRaw(admin, thin, "mint", [N.addr(mm.publicKey()), N.i128(100_000n * ONE)], "mint dTHIN to market maker");
-  for (const p of [safe, risky]) {
+  for (const p of [safe, risky, steady]) {
     await N.call(mm, p, S.pool, "submit", {
       from: mm.publicKey(), spender: mm.publicKey(), to: mm.publicKey(),
       requests: [{ address: usdc, amount: 50_000n * ONE, request_type: 0 }, { address: xlm, amount: 2_000n * ONE, request_type: 2 }],
@@ -158,11 +163,12 @@ async function main() {
   };
   const aRisky = await N.deploy(admin, h.blendAdapter, S.blendAdapter, { owner: vaultId, pool: risky, asset: usdc, backstop: backstopId, params }, "deploy adapter (risky)");
   const aSafe = await N.deploy(admin, h.blendAdapter, S.blendAdapter, { owner: vaultId, pool: safe, asset: usdc, backstop: backstopId, params }, "deploy adapter (safe)");
+  const aSteady = await N.deploy(admin, h.blendAdapter, S.blendAdapter, { owner: vaultId, pool: steady, asset: usdc, backstop: backstopId, params }, "deploy adapter (steady)");
   await N.deploy(admin, h.vault, S.vault, {
     underlying: usdc,
     tier: { name: "conservative", hold_ledgers: 3, max_gap_ledgers: 60, reopen_ledgers: 100, stage_bps: 2_500, stage_interval: 10, bounty_bps: 10, bounty_cap: 25n * ONE, fee_bps: 1_000, move_on_exit: true },
-    adapters: [aRisky, aSafe],
-    limits: [1_000_000n * ONE, 1_000_000n * ONE],
+    adapters: [aRisky, aSafe, aSteady],
+    limits: [1_000_000n * ONE, 1_000_000n * ONE, 1_000_000n * ONE],
     maintainer: admin.publicKey(),
     allowlist: [],
   }, "deploy Ripcord vault", vSalt);
@@ -196,12 +202,29 @@ async function main() {
   }
   say(`vault idle after the exit: ${fmt(await N.view(admin.publicKey(), vaultId, S.vault, "idle"))} dUSDC`);
 
+  // ---- the healthy pool still takes new money ----
+  await prices();
+  await N.callRaw(admin, usdc, "mint", [N.addr(keeper.publicKey()), N.i128(500n * ONE)], "mint dUSDC to a second depositor");
+  const dep2 = await N.call(keeper, vaultId, S.vault, "deposit", { from: keeper.publicKey(), amount: 500n * ONE }, "second depositor deposits 500 dUSDC");
+  const after = await N.view(admin.publicKey(), vaultId, S.vault, "adapters");
+  say(`a second depositor adds 500 dUSDC: it goes to the steady pool (${fmt(after[2].value)})  (tx ${dep2.hash})`);
+
+  // ---- a faucet so anyone can try the widget ----
+  const faucet = await N.deploy(admin, h.faucet, S.faucet, { token: usdc, amount: 1_000n * ONE }, "deploy demo faucet");
+  await N.callRaw(admin, usdc, "mint", [N.addr(faucet), N.i128(1_000_000n * ONE)], "fund demo faucet");
+  say(`demo faucet ${faucet}: 1,000 dUSDC once per address`);
+
   const out = {
     network: "testnet",
     created: new Date().toISOString(),
-    contracts: { vault: vaultId, adapter_risky: aRisky, adapter_safe: aSafe, blend_pool_safe: safe, blend_pool_risky: risky, blend_backstop: backstopId, blend_pool_factory: factoryId, oracle, oracle_no_max_age: badOracle, dUSDC: usdc },
-    wasm_hashes: Object.fromEntries(Object.entries(h).map(([k, v]) => [k, v.toString("hex")])),
-    key_transactions: { alice_deposit: dep.hash, poke_1: p1.hash, poke_2_exit: p2.hash },
+    contracts: {
+      vault: vaultId, adapter_risky: aRisky, adapter_safe: aSafe, adapter_steady: aSteady,
+      blend_pool_safe: safe, blend_pool_risky: risky, blend_pool_steady: steady, blend_backstop: backstopId, blend_pool_factory: factoryId,
+      oracle, oracle_no_max_age: badOracle, dUSDC: usdc, faucet, xlm,
+    },
+    assets: { dUSDC: { code: "dUSDC", issuer: admin.publicKey() } },
+    wasm_hashes: Object.fromEntries(Object.entries(h).map(([k, v]) => [k, Buffer.from(v).toString("hex")])),
+    key_transactions: { alice_deposit: dep.hash, poke_1: p1.hash, poke_2_exit: p2.hash, second_deposit: dep2.hash },
     transactions: N.log,
   };
   const dir = join(ROOT, "demo", "out");

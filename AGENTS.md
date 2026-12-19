@@ -16,16 +16,19 @@ make demo
 
 It fetches the protocols' mainnet Wasm (read only, checked against `vendor/mainnet.lock`) and replays five attack scenarios on the real contract code in a local Soroban host.
 
-Other commands: `make test` (all tests), `make build` (Wasm), `make testnet` (fresh testnet deployment and a live exit).
+Other commands: `make test` (all tests), `make build` (Wasm), `make testnet` (fresh testnet deployment and a live exit), `make web` (the mainnet pull map and the deposit widget on http://localhost:4173).
 
 ## Environment variables (optional, no secrets)
 
 - `MAINNET_RPC_URL`: RPC for fetching mainnet Wasm. Default `https://mainnet.sorobanrpc.com`.
 - `TESTNET_RPC_URL`: RPC for `make testnet`. Default `https://soroban-testnet.stellar.org`.
+- `VITE_MAINNET_RPC_URL`, `VITE_TESTNET_RPC_URL`: RPCs the web pages use, set at build time. Same defaults.
 
 ## Layout
 
 - `contracts/vault`: the core vault. `contracts/adapter-*`: one adapter per protocol. `contracts/shared`: the adapter interface and checked math.
 - `contracts/demo-oracle`: mock SEP-40 oracle for the demo and tests. `contracts/testkit`: Blend fixture and an Aquarius model pool for tests.
 - `demo/src/main.rs`: `make demo`. `demo/testnet`: `make testnet`.
+- `web/`: Vite and React. `src/lib/rules/` ports the adapters' `screen()`; `npm run parity` checks it against testnet; `npm run snapshot` refreshes the mainnet snapshot.
+- `contracts/demo-faucet`: testnet dUSDC faucet for the widget.
 - `vendor/blend`: Blend v2 Wasm (MIT). `vendor/mainnet.lock`: hashes of the protocol Wasm fetched from mainnet.

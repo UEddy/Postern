@@ -1,349 +1,445 @@
 {
   "network": "testnet",
-  "created": "2026-12-19T11:09:32.353Z",
+  "created": "2026-12-19T11:30:56.186Z",
   "contracts": {
-    "vault": "CCPJNFHJR5TEUZQT3OZJZVBU2C3RGIJNBYGDHFVBPWMUTJF34G2IAFSC",
-    "adapter_risky": "CALSGDCG7P3MZG7AXVUA536X2MAJ5JAHHRFK2NKY7DT6PS2PCMFNQFQ4",
-    "adapter_safe": "CA2DN3EXQO7GW6P6KWH3PA6WG2M5CEYL6W63BMHRPO7TBYE26RSHG5RN",
-    "blend_pool_safe": "CCN3YUBAWYHEL6K2IDV43N5CEVA4DQISFTF3GRYGVSFDDM4XLI7TCS25",
-    "blend_pool_risky": "CAN4SN7DDZLR6FW4ESOI674VIUTSEW3NANCXY6VHRIYHNB35C262GYP4",
-    "blend_backstop": "CCFFJYEALA57WSMXWPE6XX3WZJTAE7XMWHCRR6Y5TXTYVEOFNSYFI56T",
-    "blend_pool_factory": "CC4THHWDEY77IDKEBKA3KZANZHPHR5V5OG5F5VTUXGES7JZCXUGUPZ4D",
-    "oracle": "CDCMLR22HULVTVXFAGWMBAD7QO6X6VTRLMGXEZWKF4FKRIXQPGYL36X4",
-    "oracle_no_max_age": "CBB2VZNPTQ63WS2CK4ZNNHBWGGUUXK6A4QRX76UNPUS6LF7E3F73UWD5",
-    "dUSDC": "CDAQGXPRW7TDCGOXAWOUR5546NLBGMTIB3G2A6RGZBADJSCXZAWWEBG2"
+    "vault": "CCH5LFTDNJ2KLK5N7ITUQMAJDZF6CII36YCZA6MXPIJTOI6ODUDOFIXA",
+    "adapter_risky": "CCN3CYXUP3QSPPUN64ASHKTSJ67N4PL7CRUBVDN7KR7JQ3DDWIF57HWR",
+    "adapter_safe": "CABVNXY7EKOUVU5ZOG6OZJMOH7JE427LIJMBD5V4Y4W24S3FRJ3EJHQV",
+    "adapter_steady": "CAPQ44EATODRALANCKLCHZRV7D4IM7JHQIM6MSYWMVM36F667JFAVQYL",
+    "blend_pool_safe": "CAPEBPOBNLTPYT7XJCDWDZ2KYIKL6LWVRZXCZ2YAAUITDOQX6VBQLQYS",
+    "blend_pool_risky": "CAQ5IB75W56N35DI4RBVHMGZVLZAKGIZJKNEYZNTO7RG2JFCLGRE2L6N",
+    "blend_pool_steady": "CC7TLHIZKTV6CNESEA36HBG22REGOJGRSFCVX2HDZGIMSBJDKETPFLIO",
+    "blend_backstop": "CBPHNACFFDZM6NFTH36RQIF6R3PVMXJ46DWK4WEN6DVYXDVL7OWMFHUZ",
+    "blend_pool_factory": "CAFPT6FJMLPZB47SOWNJQCC4DETEKITAF2BPAQMN7PE4UKBNQE4DY2FD",
+    "oracle": "CD7FYYVAQUO7YE7JKZC27GMWEBQ3X4YTG2B75LLF7US5DCUHDSBN3ZHY",
+    "oracle_no_max_age": "CCQ5V3I6FKK5RHY3Z24E5AKEJRRACSLEXELP72YAZIQGZABNFKNGIARK",
+    "dUSDC": "CDO4YB6OGIPLIBGGJ7FEQJ23WE234VBQLP6W24TCRWED5777NPNCWYLF",
+    "faucet": "CCQ5TOG6WH57KE22ZTOTSKEBIURKL5M6L3HUQW5RDHYH4ROCAOZWGPRO",
+    "xlm": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+  },
+  "assets": {
+    "dUSDC": {
+      "code": "dUSDC",
+      "issuer": "GDRTORDW6PJ7BQNYQNQJBCI2FVYIS7NVOE3N5TTIM5GR3OMFA6YZUELH"
+    }
   },
   "wasm_hashes": {
-    "pool": "164,31,197,61,103,83,182,192,78,177,91,2,28,85,5,35,102,164,200,224,226,27,199,39,0,244,97,38,78,193,53,14",
-    "backstop": "193,244,80,42,117,126,37,198,17,245,161,89,188,26,176,238,246,64,133,173,172,108,104,18,61,202,102,232,127,175,251,194",
-    "emitter": "67,138,85,40,207,241,126,222,111,229,21,240,149,196,60,95,21,114,122,241,125,0,105,113,72,94,82,70,46,126,123,137",
-    "comet": "93,114,31,165,128,113,66,145,246,132,111,192,23,56,232,109,112,172,180,126,68,158,167,83,18,226,114,160,247,67,109,216",
-    "factory": "49,50,128,80,84,136,49,246,61,43,114,227,123,207,208,187,115,113,183,144,113,53,117,93,190,9,237,67,77,117,92,169",
-    "vault": "252,91,245,103,194,195,9,192,134,227,235,222,149,145,13,20,30,12,14,177,158,172,8,226,85,223,95,57,123,45,157,224",
-    "blendAdapter": "36,125,41,54,120,82,202,113,248,207,52,187,136,42,240,66,72,123,102,194,13,35,21,79,42,174,45,92,121,31,3,6",
-    "oracle": "87,242,40,198,47,67,84,135,220,198,70,165,229,232,40,65,1,87,50,91,29,254,18,143,4,4,163,131,71,170,37,202"
+    "pool": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+    "backstop": "c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2",
+    "emitter": "438a5528cff17ede6fe515f095c43c5f15727af17d006971485e52462e7e7b89",
+    "comet": "5d721fa580714291f6846fc01738e86d70acb47e449ea75312e272a0f7436dd8",
+    "factory": "31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9",
+    "vault": "fc5bf567c2c309c086e3ebde95910d141e0c0eb19eac08e255df5f397b2d9de0",
+    "blendAdapter": "247d29367852ca71f8cf34bb882af042487b66c20d23154f2aae2d5c791f0306",
+    "oracle": "717828af6417fb9beccef05842991c1a9c457c807651ebe5a8c81193807cf669",
+    "faucet": "65ee38d04bc02bbf6fb4cc8981aa10809e7f682e396f7ea261c35654a1d6a34e"
   },
   "key_transactions": {
-    "alice_deposit": "8219b4b3f251b82749abcb4fc6e7332a74404063059c117f040f6d1821a8b165",
-    "poke_1": "527da5885700956cd0fa81ce10e16976e79d4d6e183f135d800ca85421f9fc28",
-    "poke_2_exit": "ffdda285fda652d4954a14a89f4fe81f5a42894214fb88a6ce7de5e6c6865b2e"
+    "alice_deposit": "04a379c35f8439bbfbbe43e3c19228fe12fa3b31a1716eac5a872e8f3f4003ca",
+    "poke_1": "26a8be972e4f9c567fd3baf4d72fa554daaf7031aea25a0f72039550386a679c",
+    "poke_2_exit": "7767289736b1ee336496e720ed971125761daefe6ee230c96ed95d395a375819",
+    "second_deposit": "b72a2fe2c706808a68ca88694b7673f1e11b0ffec8bbc928fcbd1f4b59a6cd03"
   },
   "transactions": [
     {
-      "step": "trustlines GA7JG2",
-      "hash": "27896ff87b638d8dd7ef1532aecd26e7ab4dde6e8bceb4345bbe52ec1b357333"
+      "step": "trustlines GBEUVV",
+      "hash": "0948c383a63c6d8194a5e810c8de727008e68bd3f9979489d2a02e08b9bc48bd"
     },
     {
-      "step": "trustlines GBL7KV",
-      "hash": "1d03437274041d8f5c0f49b5dadc2ca8fa73b0b959d4f0a2dd62047f1b70b577"
+      "step": "trustlines GCINGJ",
+      "hash": "d71b6d47c30b582d5bbf5b4c399a0f238c58ad3f7784061c84e50a0cf8e3b266"
     },
     {
-      "step": "trustlines GDD5MW",
-      "hash": "8fdea4439a1880e8322daca8670df62cb02094b83ed914138466f7a4942b9cf9"
+      "step": "trustlines GBOFQM",
+      "hash": "2556fd0fa223b265f3ffe2bd326b8c5153deaba020fc7cab679c240242204298"
     },
     {
       "step": "dUSDC contract",
-      "hash": "aedb37e4325fd3171f7a0cb1a8cada68c3d43fca9980a8ffc4a0a190d0b7e681"
+      "hash": "e8c40c84f0c82d1f60df5323f9c6385e8af4dc04d53d7f7ee780a20b611849a5"
     },
     {
       "step": "dBLND contract",
-      "hash": "2b5a4a5bc7511dbc11e01eef267e06f5afbafe28d111b7a10a347a2314589889"
+      "hash": "4679be7b54ea5ec58a3be305057d79487ae6ad480ab2e50298f83a3aec13be73"
     },
     {
       "step": "dTHIN contract",
-      "hash": "2122c02dee2188e2d2240afc67776e9cea8feab8cc62d56baf4c6d607beb2886"
+      "hash": "65b2d4a2a41cd02800431f5ba9015875ef2f34890ca1fb9dc72d778241bc81a7"
     },
     {
       "step": "upload pool",
-      "hash": "e8faa2408b3bebc4f4e81608e4d9a85daf790b37c20196b0d9f1c6cbcd665b3c"
+      "hash": "8cf4603db91509ce5ad5465d95f5c4276f5053ffed99f18c406ba6e7d245dc5f"
     },
     {
       "step": "upload backstop",
-      "hash": "74ddd4a03e345f702a3d51e834b6cd5dcab0723679f8e5665917ed05dfc4d615"
+      "hash": "850cab39c7ec784c896c3778e40ab4a5fcda1eb0650b0975036ead37fa128c9c"
     },
     {
       "step": "upload emitter",
-      "hash": "d9c6ee8d0b711af459063c5aa2a50ddeba6edb3171637787d0d1352080fd60bd"
+      "hash": "3b8e3fa28f6a3aff9de0323eb3940bf180446c6d212afa0d7cec5eca263b2af1"
     },
     {
       "step": "upload comet",
-      "hash": "9dad3950b1bc77f82c8ee591f6817c4696051c0bb22efbbc2335dc00c7a96234"
+      "hash": "8e80c7bd34a7f5a05cb45957a420c686fbbfe359ecd1ebca7b376d201d86cafc"
     },
     {
       "step": "upload factory",
-      "hash": "b5414757cadac1141caf2c725e49bbedef89d712570e202a073187a70bda2c75"
+      "hash": "0ac94effe488ced7131693a86be5c30458a42699b5f3f298b38196e8b6c5ce02"
     },
     {
       "step": "upload vault",
-      "hash": "87178976f430d7c23738de4ff2b3325f186ca92139dc844f0f00e425a94e5248"
+      "hash": "fecf9c395f82c336de582f1871b294c07f8ea446c18188846ec84661d52257db"
     },
     {
       "step": "upload blendAdapter",
-      "hash": "8c375b3da766632447099e05b6fdcaa6274bf87eee3583264df652f79f28ee34"
+      "hash": "4f7ae83e8e3db8b08c8e3d9b8b89523fd58c59730bc28b96c4111d367afdef7f"
     },
     {
       "step": "upload oracle",
-      "hash": "872c1c0f49420f66828976de6a25d9c4f07e643d132f26df2e0b502426d4533c"
+      "hash": "6c5e248eace563b42c651ca34a7c9605fa15a3307709a82376a30ce62314fdb9"
+    },
+    {
+      "step": "upload faucet",
+      "hash": "8b5858a167c7826597a460a3f7ed4b162aabc280ef27cd83dd473dafd31c3831"
     },
     {
       "step": "deploy emitter",
-      "hash": "9d7b1d4fdb781f4d732099931f6cd24b0d7e4b368a19565ee784bc00301648bd"
+      "hash": "e064350f91a49c59764f9c72e9eb5c9ecca35774fe8b1e7dbdaa38ae03f6784b"
     },
     {
       "step": "deploy comet",
-      "hash": "6bb9f1134234b4e0ba8654b5a6508febe1d5664faf025b56a5945946dc5715a4"
+      "hash": "0b193a034714cfb3dd315ec87bf79cc98c3dd7535700e31a804af19dbeaa696e"
     },
     {
       "step": "comet init",
-      "hash": "3ad34d5efbb6c361ad9342754589d5daa91569ed4be2aee0bfe806113a2d3f2f"
+      "hash": "90e9cb1b966d59b60c87ff87c6e0ef94bd1dd29a0a465c790f73e11a2ef24666"
     },
     {
       "step": "comet join",
-      "hash": "ff5bcabe4ceb777a10c0bc4194be71abef38c986806e7714e44eedceba856b69"
+      "hash": "95b2ea18265f1ba97b8a07859289ef7f95ed82d9ac33fafd295b7945f0a1e168"
     },
     {
       "step": "dBLND admin to emitter",
-      "hash": "f4837bed09683b2525b9bd19918c938c581bbac27b8aefc5b4a6b9bdbcef1856"
+      "hash": "b8859397006a0957ebd516e0c74438528bc42dd7581e55cd0027bdccb4dde9e5"
     },
     {
       "step": "emitter init",
-      "hash": "dca5f7af485b981a2c8bd89d8d07fd0475b5f4bc26280e16d85387f709a89e12"
+      "hash": "4aceeebf591886cc52d18a3916924954caa72a7513e84682d21290f33f66965c"
     },
     {
       "step": "deploy backstop",
-      "hash": "3847e9d51cc98a10cabf21d247b5275901db3e4ba16f8a5c47ddd7e80b52c9cb"
+      "hash": "10922a49fe16f343d37f90a497ed895d4c67cbb20418111ab75ca74d484abe4d"
     },
     {
       "step": "deploy pool factory",
-      "hash": "1d536b1d3e2e55022ddc69eeb274aa4a261399528f41589d35f8c56e4fa6c219"
+      "hash": "db1eefd72bfe1993de5c778dad29a9b8f95dffbb1b5dcc67470c6ae6dc7c1450"
     },
     {
       "step": "deploy oracle (max age)",
-      "hash": "91edf0b75e4af359a822dc32e09c050b33eadac0085e286e3c8b247c33caf00a"
+      "hash": "ac4e41b061194e9300b3f533e67f037a8ffdc0aad2d032e8ecdd80e7a4cfb915"
     },
     {
       "step": "deploy oracle (no max age)",
-      "hash": "8a9b8f7c3c44dc33cc742a9756113faea1a4cf712364dec80cf456d9687df118"
+      "hash": "b76c4c5abf75e09ccaa00f351e31a4ea156f81f025d902b2c0d653c5406518d3"
     },
     {
       "step": "oracle price round",
-      "hash": "7a446f411fd17713c82ba28327416eb51a79f1ca93bea217f112ed2262de891e"
+      "hash": "ed63848ceb1b6446af5a587b0c8c37890d3abe6ed0db3151c531c3dd20fc488c"
     },
     {
       "step": "oracle price round",
-      "hash": "06ed2b8c69c4d392cbea61955604da195068378d88120ab3ed2d169e0ae53a6a"
+      "hash": "2b6b3a1c0bdf6a22ba74d556491fc57fd683c41fa4b63d4746d3d60d704fbf12"
     },
     {
       "step": "oracle price round",
-      "hash": "dd3b86029cd9b3849348b1d43e5ec78a95444f2cb59fd5419d37086e26a128c5"
+      "hash": "72d17fb7a3060d294ccb46fdbb782e79b1537df6daddb1ee828c2e7a667c9075"
     },
     {
       "step": "oracle price round",
-      "hash": "cd583d4047ad2ec674d462fd18ae38110829463549b8549da2e32e6c46ef9137"
+      "hash": "b264454481b115e2218482f1be5806a2b18dccd1931b9fd396ddc21d9b260eb5"
     },
     {
       "step": "oracle price round",
-      "hash": "ecbd5cf6dbad82d7bd0ca5d59167cd06e8f66ac07058018bb78ef0a04d385ed7"
+      "hash": "9d9d1fd035a57c3319738780a2ec69a8560e02898b8a57585ab84cea53800922"
     },
     {
       "step": "oracle price round",
-      "hash": "9b5384bf2eb38e6dcf165117c12c8c2bfe8fa183f05b310d6e315b2bafb82b14"
+      "hash": "481803d1154ccefd087b8af56c94bca51fbc07b86666ddda0ac33ca0632d3b0d"
     },
     {
       "step": "deploy pool safe",
-      "hash": "3b96ff00991204fb35ba982d29932fa434e36158f465386b06672d3a495212b6"
+      "hash": "2dc50618b455de6e601ab21c7eb4689c0849ba8b1f8ef396b8a8a21dc98b5cca"
     },
     {
       "step": "safe queue reserve",
-      "hash": "452527138ad76cbad3e03206d167ece1da00de97ce97e5ec8230867e3f5ba2b2"
+      "hash": "14e6e6203dc8089cd54f1b50bcf9d24e037a6fa78e3d3349d04804dccff73513"
     },
     {
       "step": "safe set reserve",
-      "hash": "d4e46a41cba111562460c26e4e651df8f6e75f9b73c04c73e73c7cb1e3937ed4"
+      "hash": "b0227e30801d5787509671d8fbf0713e0249fb61ac920d5bd76f2cf2b310266e"
     },
     {
       "step": "safe queue reserve",
-      "hash": "97b52f114cebf2db7241cdd4048c0f74382227dfffdea247b5e1453a87256ce6"
+      "hash": "ce84175bed8ce6e405fdec7b5b4769892bb9693ca5d5829f06e0b07813db7a79"
     },
     {
       "step": "safe set reserve",
-      "hash": "5a9a32ef64e4371274e2099d8135403cefc7ad787f0f754e379dd4729cd34c89"
+      "hash": "c831537ac1036ed31e57b56321049d9f4bcfa4aaf6f1e84e4477b47f395a8baa"
     },
     {
       "step": "safe backstop deposit",
-      "hash": "fcd82cb7ba0175d61634f241535b9140e6ab1babc48b75ee5e7924eb7956161b"
+      "hash": "c6dc679808ca46ad1ed0a8e7820b2c57f994c83efce915cdabf1404a9b8a5d69"
     },
     {
       "step": "safe set status",
-      "hash": "8cbc0ac81587be88ef75741c0be5a72f8d9b80ce688fc1ac020f7ec5dc63de76"
+      "hash": "83d2178e43470bf2fb50fb12bdea7dbb21f6d1b29591cba7e7b351cfeb334c65"
     },
     {
       "step": "safe update status",
-      "hash": "17edf358c55ff3120e644cf3e640e25bfde930877f05ecdef9acdb28dc64ae01"
+      "hash": "43d93b9cca1bcc65bb28fe23b64eac841013f426f20dd042528206d24afe0080"
     },
     {
       "step": "deploy pool risky",
-      "hash": "693976b7c535a2be361e0e9aebbe33df11520ce1ae352cb344b8b1486fb44ad0"
+      "hash": "2fc23fa0d86ecfe6c18f8dfaacb5c74cc3f28702a2b2706265370ff3e6b5d4eb"
     },
     {
       "step": "risky queue reserve",
-      "hash": "03ba2c5e938188162207b15b2a90e6932285e8f187dd3e50ccb110e3b24503f0"
+      "hash": "ad3fe6bc853f41b44594f7ddfa641ca281b3661eed22608a44eabace6abaed17"
     },
     {
       "step": "risky set reserve",
-      "hash": "fb1e252bcc182a21964c1888dd928fc01d29ff85c0fd714484811d94435b3614"
+      "hash": "f6c3f84b12f3786a0ce33c50888eaa8809996d9fd24f7c2614d9d1a2e6ceff03"
     },
     {
       "step": "risky queue reserve",
-      "hash": "ea3189c76f66fd3cc35e61464421fe918cc7a4d4faa04b78ad4c6de3304db141"
+      "hash": "2c7e60e3766aacb576211863d8e08d0c5f36f93c6d228705bb24333d293bc0a9"
     },
     {
       "step": "risky set reserve",
-      "hash": "ccc0ca05bbd4304f5eaf41ed1cfb3392dbc4af800532545f4ad7f10d978024c6"
+      "hash": "ad0e7726a7e9688e58dfa40480e19cdc13242b1944b2cf3e70436c12c7fb5850"
     },
     {
       "step": "risky queue reserve",
-      "hash": "ce320134cc7aa43ed6b0772669f95a7756451360564129ae050428c824b669ac"
+      "hash": "6147d9270639eff717e6c10ab227184453be555813b1dec140bedece89aeb19f"
     },
     {
       "step": "risky set reserve",
-      "hash": "96263d84dfbb3a099f5f94b00a2dacd9e11b91d10d61d0cd73f2ca0eb6442a9c"
+      "hash": "2def38ee9ca25fef1fdc6db17287f3ab14d0fb559fa73afb9d73d146fb0f4295"
     },
     {
       "step": "risky backstop deposit",
-      "hash": "82e91399091665b4db017077412c32a6c11504aa28c454c50f1116ef49fa47ca"
+      "hash": "d857cb4077f5108277001705574d2732319ba1c5f32b09667f8bcdf0a4939a0f"
     },
     {
       "step": "risky set status",
-      "hash": "0c67f00b616f7bf8ca870b22d183171e0121d11647127aa127bca3307c088a6c"
+      "hash": "330d096c0a60c5ffaaeec5d0822b8ee73626e6033c28f3da29e9a80a73e5604c"
     },
     {
       "step": "risky update status",
-      "hash": "d27408f22cb2ee70b97c4d27ad1438996c241d9b2d8910016733f60143df1946"
+      "hash": "050b26c807e31456f54c998a526454a8f5257487295382c374de30a371063122"
+    },
+    {
+      "step": "deploy pool steady",
+      "hash": "52add3325a1253723729c704356755e28f43e0ba62e22ca3727827e9d5d62782"
+    },
+    {
+      "step": "steady queue reserve",
+      "hash": "d87b767c85fa834d7c53bdcab46418bba446b747329498696d8ea5546f08cca2"
+    },
+    {
+      "step": "steady set reserve",
+      "hash": "8b2e1bba857d453b4db536d926a6ca4bb8567934f06e26940ee71ff9658af136"
+    },
+    {
+      "step": "steady queue reserve",
+      "hash": "903e1b0af011dc94a9e4ed2974e8f053dd8cf700b24807bf7f56564034a29939"
+    },
+    {
+      "step": "steady set reserve",
+      "hash": "3c67fc18dc15135b05b2472df36e8b54c390fbc4d30b1ed60efc8d0a0336f62d"
+    },
+    {
+      "step": "steady backstop deposit",
+      "hash": "138c377ca4d218f0950b9ad731504407f6fa723311a6839954a4199bac3a220d"
+    },
+    {
+      "step": "steady set status",
+      "hash": "f1fb79d961d7c701feee9c5dfe1db161869fb17b47b9ed4a3a17e4f0ea07e44c"
+    },
+    {
+      "step": "steady update status",
+      "hash": "3c0cd44555807aa3a5b2a97b27c351d226a1cb226d98bc62ea2d5c840125d091"
     },
     {
       "step": "mint dUSDC to market maker",
-      "hash": "01d5a32f85e1b48e123ded3c361f8e9ca4ffbe75b4d0607251dce7c843e600f2"
+      "hash": "8bef8eabbd680828c9d26f0bdb9b9c9aa790113351765a8482e664587ca07096"
     },
     {
       "step": "mint dTHIN to market maker",
-      "hash": "4b0a478a8bbc623aa7e870ed47f5fc772822d762c5d48bb384f01ebe2f9c944d"
+      "hash": "2c109f0dd35257b278319be5e09f12f8c2c414c1e27ec1cdf62edfcbd176a833"
     },
     {
       "step": "market maker supply",
-      "hash": "1edfc36b382ca4bb21593a5f776e2ce3599c2cac3c266c681541f78189ca27fa"
+      "hash": "67b7297950a5a218f4d8b629d9936989080c214bc7e88b07bcccda2df7d59178"
     },
     {
       "step": "market maker supply",
-      "hash": "6fd23ab42023bcb4d38e38c321fab21ccae610ed6c7496bdd000fed8d5c21760"
+      "hash": "aa30ec457a4b42f42a00390422cda1b121b1d8c640fb5f3ad633b1290f4c77c4"
+    },
+    {
+      "step": "market maker supply",
+      "hash": "71fd0d2cd3cead587ad3723020ff5b145cea17fdc6c6c0783493ff5d1561c9cd"
     },
     {
       "step": "thin collateral in risky pool",
-      "hash": "31f4dc059afc1c272f72101b620623f18a0e7a4e59372c3d5b3882616f6c49e4"
+      "hash": "018b9367def675aafa6415834a63a34ee8d79a751fe2d323bac4f2375d43f270"
     },
     {
       "step": "oracle price round",
-      "hash": "bba01b348db11cd96503aaf5a71d10dec9cbf9e9f6638dc14565cfee3a897604"
+      "hash": "6b7b33ceda52514f28ad3a2f9eabdb9e711f6f2f2cb62619036e8c5ab3268e29"
     },
     {
       "step": "oracle price round",
-      "hash": "9cb616bc7cc0248195260bd3d25a42c412b061503caf80cdfe109c3f5df6b5ab"
+      "hash": "65071a1505c5673beca13366a81df5ad6291f42590062a011e4e87bc7f95e2b5"
     },
     {
       "step": "oracle price round",
-      "hash": "0f9a76b434bda0dabf03c41705f74e9550337d90f40ff02057c5d6dc0779d686"
+      "hash": "9432f14244c37a87b58ba40eface8823419fc7daf425e3c191b47b769d6235c1"
     },
     {
       "step": "oracle price round",
-      "hash": "b7915c5f00d6cedc42ff87ea52c60afa65e5555a83fffb651b62581372ce601a"
+      "hash": "02d637652fc7c70d1d8994f5a2d4bb16a4faa225ac3b9c5e619c6a6aca363ef0"
     },
     {
       "step": "oracle price round",
-      "hash": "540950648bc02804a84cad48cba84b661f933f8f376e4fd4e5d3cf03b3a9c0ef"
+      "hash": "c2c5af64f13559303c0d1e58e004047599f3b2ed5a23b220e9b8d980a2120ee6"
     },
     {
       "step": "oracle price round",
-      "hash": "0612cf4df53c286a458132bcb528616342a9bfd8bb82cc40864e3145e1d3255c"
+      "hash": "2ae1ad991b58f029d0bf31a007f9d6058376b6cb3d6f071eed76bbcb7db0d3b8"
     },
     {
       "step": "deploy adapter (risky)",
-      "hash": "3d96ded0d353bcbe0a85dce6df00a2360776a0a53da155f92ab0677c9addbc25"
+      "hash": "52e2cc04242cedfdb4ecf217b0d00bb54b2f5422e74685842e3c6bd02312b2e8"
     },
     {
       "step": "deploy adapter (safe)",
-      "hash": "ffee5a196f0961697b12d2f848a716cc2ee50d138d7c7d44634c2e23205312cf"
+      "hash": "bf2e802d938c58313666649864b6e65dad1c1c9400da15e7519181071597bbae"
+    },
+    {
+      "step": "deploy adapter (steady)",
+      "hash": "1644d5106dc9c2c9ba203fb0c0973986b0f52cdb9122a0fcd516808fa34e4c58"
     },
     {
       "step": "deploy Ripcord vault",
-      "hash": "ab17a7a9c3be5e8fe60d7b228ae7b712a86151c3850ba0c3dddca7e8155d61b6"
+      "hash": "b1c9cb3ae40d3ccfd4f81e6648f2f64f723b35d9df2cac6c621c55908e9c5793"
     },
     {
       "step": "oracle price round",
-      "hash": "7da22cf9aa199d713785fb3d9dc2a816fc26d8af5ec0835cdd77d0153e4bc2ce"
+      "hash": "7e241505b328088e1e7d7d4699cc876497cc63fd40efef0e9b3a33716db220ae"
     },
     {
       "step": "oracle price round",
-      "hash": "6f3c64e928c165214d8adab7e751e0de68af7e8f4f395b4bc12a481dda2f3133"
+      "hash": "e8af65b3cf0f6274fd28c6deb60699b14d5ad89288b54058fb6e93c270f6e2de"
     },
     {
       "step": "oracle price round",
-      "hash": "9876c75acf54dbe35de45b29b8aedad3d5b7e55d356edbf1ad5dbce6b2136051"
+      "hash": "ec456e81478abe536e4ce972f3d4ed17d7f231d1b57dbd5372babdf99919fadd"
     },
     {
       "step": "oracle price round",
-      "hash": "efd4a7e156b3250ae24348aa2b87b4546c05365ebc7735d0237dc454ba486fbe"
+      "hash": "1f5180e1c4f1d8849db29184695454b2d3775c51dae1876192ed93e5d50378e3"
     },
     {
       "step": "oracle price round",
-      "hash": "92adb2f5605902536f240f9fc1dd9acb37dfa179f622162eff87330304e9b760"
+      "hash": "8201e48df670cba40fec83ca80d6ff2fe51d19a8637538c8f6417d5e31fa51af"
     },
     {
       "step": "oracle price round",
-      "hash": "b52260659ecfce0cfce559e9d901b9a493ec1a9b514e4749b8db81cdf8a39f94"
+      "hash": "4c54837a1ba555054a3ca2d08fc52c0da3afbe5f00ef1d8ea1e41dbd0b1401f7"
     },
     {
       "step": "mint dUSDC to Alice",
-      "hash": "1b75234a03a9d99734041bcf3bbd7b8cde79de0091f8981864ab59ba36a8e8b3"
+      "hash": "f70acf5986d979c2c53eb9e9ca1cd074e64e9c1c6867b1af670d82efc096612c"
     },
     {
       "step": "Alice deposits 1,000 dUSDC",
-      "hash": "8219b4b3f251b82749abcb4fc6e7332a74404063059c117f040f6d1821a8b165"
+      "hash": "04a379c35f8439bbfbbe43e3c19228fe12fa3b31a1716eac5a872e8f3f4003ca"
     },
     {
       "step": "oracle price round",
-      "hash": "fb064a4e487080cc879479b1024afbcfd2cfe7e51b214d00e3afcce1f3043aab"
+      "hash": "9093d3bd18f3455718800ddbb5c66e8798d7429a3bc89e213af619de3b3ac9d8"
     },
     {
       "step": "oracle price round",
-      "hash": "2e220613ad889f7b4bc5913e5d286567b84d280efcd89c7a843ddc841393f56d"
+      "hash": "3218e7d2b20f0f2be2f83cb8778b1589b7847078bbcac1f359ed50bbac4027dc"
     },
     {
       "step": "oracle price round",
-      "hash": "ab70a944074f00bc31fb66d1a7ee6db0c5f68109a2b15ecc67cf03bba7f738e2"
+      "hash": "c98c0c56c6ee7713ce7dea8a9c012066e6f631d1e2c2a15e9c929bcae2a5f5e7"
     },
     {
       "step": "oracle price round",
-      "hash": "f984563c73d65e7dbd794ed098dc5e4c2a530ce1dd3730787a10eba21d4de5ea"
+      "hash": "06966e88c6a9ef3616c0797002318aa40b22f4143a2d8203c9134ff3263de64f"
     },
     {
       "step": "oracle price round",
-      "hash": "27b8181b6dfce5a756ad90fd3433a6a4a54140883f00d9ea31d3e96a35f368ec"
+      "hash": "1eab54dc19f2a6fdb44e2c27d8329457f90df6edaab0f6aa4452e94e2ff82913"
     },
     {
       "step": "oracle price round",
-      "hash": "f462f092cafc2f35f7ced474aa9c158f2c318d71f22e78d371427c25449ddf10"
+      "hash": "cec7f592de42ddccc22a502aff1e5feec6445135e0809380d360d07a7166f2f5"
     },
     {
       "step": "backstop queues 30%",
-      "hash": "f8e8223d2af77fb487f37d032d623e3bcaf64b0dcf3c8c255bfd7cbe1ce17841"
+      "hash": "b098b284e2ef40acff1e6fe3704639cb082f8fe7ea77cfdf829989c5b6fdc5de"
     },
     {
       "step": "keeper poke 1",
-      "hash": "527da5885700956cd0fa81ce10e16976e79d4d6e183f135d800ca85421f9fc28"
+      "hash": "26a8be972e4f9c567fd3baf4d72fa554daaf7031aea25a0f72039550386a679c"
     },
     {
       "step": "keeper poke 2",
-      "hash": "ffdda285fda652d4954a14a89f4fe81f5a42894214fb88a6ce7de5e6c6865b2e"
+      "hash": "7767289736b1ee336496e720ed971125761daefe6ee230c96ed95d395a375819"
+    },
+    {
+      "step": "oracle price round",
+      "hash": "f845ea10784804d946f1b8538ffb8551be16c75c14043cc60556f615a26553c7"
+    },
+    {
+      "step": "oracle price round",
+      "hash": "cabc446b8e6fd499d9cf7f6867fd66fb1e0985ffbb704155a9186ff77555f292"
+    },
+    {
+      "step": "oracle price round",
+      "hash": "257611f548cac228832501b86054eeff7737039d048699882e4ff8b2140f1f76"
+    },
+    {
+      "step": "oracle price round",
+      "hash": "9d110ee572221a8e2e982b95ce73f0ec647cddd9de9f80a1bf64dff3c0c13faf"
+    },
+    {
+      "step": "oracle price round",
+      "hash": "9dda4fc35bf35619e168397ef112d25fe3b23db1920716a51ceec7db8d864b0b"
+    },
+    {
+      "step": "oracle price round",
+      "hash": "6dc2628d0dae1be9ee717866917a37075f56bf4cd0e52443324ecf74f3896c38"
+    },
+    {
+      "step": "mint dUSDC to a second depositor",
+      "hash": "e7b1be2b0aa390e1834743cb70536d422f48dadacaa3a3cfbbbc2c86cdcf1b41"
+    },
+    {
+      "step": "second depositor deposits 500 dUSDC",
+      "hash": "b72a2fe2c706808a68ca88694b7673f1e11b0ffec8bbc928fcbd1f4b59a6cd03"
+    },
+    {
+      "step": "deploy demo faucet",
+      "hash": "2e976d8ceba766156f7d9d94991b634ff3fabfedf70281baaf43a4f02a00d65b"
+    },
+    {
+      "step": "fund demo faucet",
+      "hash": "2321b3882c8a52a9115ccca1eeb3d340643dc414d1053ea50e03dd31fafd8645"
     }
   ]
 }

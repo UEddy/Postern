@@ -38,17 +38,36 @@ Not reachable by any contract: classic Stellar AMM pools and SDEX offers, permis
 
 ### On testnet (live exit)
 
-`make testnet` deploys a fresh Blend v2 (from the vendored Blend Wasm) and a fresh Ripcord, then runs a live exit. The run recorded in [deployments/testnet.json](deployments/testnet.json):
+`make testnet` deploys a fresh Blend v2 (from the vendored Blend Wasm) and a fresh Ripcord with three Blend adapters, then runs a live exit. The run recorded in [deployments/testnet.json](deployments/testnet.json) (100 transactions):
 
 | What | ID or hash |
 |---|---|
-| Ripcord vault | [`CCPJNFHJR5TEUZQT3OZJZVBU2C3RGIJNBYGDHFVBPWMUTJF34G2IAFSC`](https://stellar.expert/explorer/testnet/contract/CCPJNFHJR5TEUZQT3OZJZVBU2C3RGIJNBYGDHFVBPWMUTJF34G2IAFSC) |
-| Blend adapter (safe pool) | `CA2DN3EXQO7GW6P6KWH3PA6WG2M5CEYL6W63BMHRPO7TBYE26RSHG5RN` |
-| Blend pool that passed the screen | `CCN3YUBAWYHEL6K2IDV43N5CEVA4DQISFTF3GRYGVSFDDM4XLI7TCS25` |
-| Blend pool that failed it (`oracle_no_max_age`, `thin_collateral`) | `CAN4SN7DDZLR6FW4ESOI674VIUTSEW3NANCXY6VHRIYHNB35C262GYP4` |
-| Deposit (went only to the screened pool) | [`8219b4b3...1821a8b165`](https://stellar.expert/explorer/testnet/tx/8219b4b3f251b82749abcb4fc6e7332a74404063059c117f040f6d1821a8b165) |
-| First poke (rule seen, hold starts, no exit) | [`527da588...5421f9fc28`](https://stellar.expert/explorer/testnet/tx/527da5885700956cd0fa81ce10e16976e79d4d6e183f135d800ca85421f9fc28) |
-| Second poke: full exit on the backstop queue | [`ffdda285...6c6865b2e`](https://stellar.expert/explorer/testnet/tx/ffdda285fda652d4954a14a89f4fe81f5a42894214fb88a6ce7de5e6c6865b2e) |
+| Ripcord vault | [`CCH5LFTDNJ2KLK5N7ITUQMAJDZF6CII36YCZA6MXPIJTOI6ODUDOFIXA`](https://stellar.expert/explorer/testnet/contract/CCH5LFTDNJ2KLK5N7ITUQMAJDZF6CII36YCZA6MXPIJTOI6ODUDOFIXA) |
+| Pool "safe": passed the screen, later exited | `CAPEBPOBNLTPYT7XJCDWDZ2KYIKL6LWVRZXCZ2YAAUITDOQX6VBQLQYS` (adapter `CABVNXY7EKOUVU5ZOG6OZJMOH7JE427LIJMBD5V4Y4W24S3FRJ3EJHQV`) |
+| Pool "risky": failed the screen (`oracle_no_max_age`, `thin_collateral`) | `CAQ5IB75W56N35DI4RBVHMGZVLZAKGIZJKNEYZNTO7RG2JFCLGRE2L6N` (adapter `CCN3CYXUP3QSPPUN64ASHKTSJ67N4PL7CRUBVDN7KR7JQ3DDWIF57HWR`) |
+| Pool "steady": passed the screen, stays open | `CC7TLHIZKTV6CNESEA36HBG22REGOJGRSFCVX2HDZGIMSBJDKETPFLIO` (adapter `CAPQ44EATODRALANCKLCHZRV7D4IM7JHQIM6MSYWMVM36F667JFAVQYL`) |
+| Deposit of 1,000 dUSDC (went only to the first screened pool) | [`04a379c3...8f3f4003ca`](https://stellar.expert/explorer/testnet/tx/04a379c35f8439bbfbbe43e3c19228fe12fa3b31a1716eac5a872e8f3f4003ca) |
+| First poke (backstop queue at 30% seen, hold starts, no exit) | [`26a8be97...50386a679c`](https://stellar.expert/explorer/testnet/tx/26a8be972e4f9c567fd3baf4d72fa554daaf7031aea25a0f72039550386a679c) |
+| Second poke: full exit on the backstop queue, receipt #0 | [`77672897...395a375819`](https://stellar.expert/explorer/testnet/tx/7767289736b1ee336496e720ed971125761daefe6ee230c96ed95d395a375819) |
+| Second deposit of 500 dUSDC (went to "steady", skipping the exited pool) | [`b72a2fe2...4b59a6cd03`](https://stellar.expert/explorer/testnet/tx/b72a2fe2c706808a68ca88694b7673f1e11b0ffec8bbc928fcbd1f4b59a6cd03) |
+| Demo faucet (1,000 dUSDC once per address) | `CCQ5TOG6WH57KE22ZTOTSKEBIURKL5M6L3HUQW5RDHYH4ROCAOZWGPRO` |
+
+The same deployment is what the widget below talks to. Its deposit, withdraw and "Check now" (`poke`) were run end to end from a headless browser with a burner key.
+
+### On mainnet (read only): the pull map
+
+`make web` serves a page that reads Stellar mainnet from the browser and shows, for every Blend-family pool and every Aquarius pair that earns AQUA rewards, what Ripcord's Conservative tier would do. The rules are a port of the adapters' `screen()`; `npm run parity` (in `web/`) checks the port against the deployed adapters on testnet, and both pools match. What it found at ledger 66,077,555 (2026-12-19):
+
+- **Blend Fixed v2.1** passes, with one warning: its oracle has a single price source.
+- **BLNT V3 Fixed** passes. **BLNT V3 YieldBlent** fails `thin_collateral`: AQUA, USDGLO, USTRY, CETES, PYUSD, USDT0 and SolvBTC together back more than 5% of what can be borrowed.
+- **Blend v2 Fixed and YieldBlox** are on ice. **All five Templar Precept pools** fail `oracle_no_max_age` (their oracle exposes no `max_age`), and two also fail `thin_collateral`.
+- **Aquarius:** 46 pools in 19 rewarded pairs; 28 are standard or stable pools the adapter can hold, and 26 of those pass. Two stable pools are empty, and one of those also has deposits switched off.
+
+The page loads the committed snapshot (`web/public/mainnet-snapshot.json`, refreshed with `npm run snapshot`) and replaces it with a live read.
+
+### The widget
+
+`web/widget.html` is the embeddable deposit widget: tier, where the money is, live signals with their hold progress, exit status, receipts, and a CSV statement export. `web/embed.html` shows it inside a wallet page with the one-line iframe to copy. It signs with Freighter (set to Testnet) or with a burner testnet key created in the browser tab; "Get 1,000 test dUSDC" funds the account with friendbot, adds the trustline and claims from the demo faucet.
 
 ### Locally (replay of the attacks)
 
@@ -62,7 +81,7 @@ Not reachable by any contract: classic Stellar AMM pools and SDEX offers, permis
 
 ### Tests
 
-62 tests: `make test`. Protocol code is real wherever it can be:
+67 tests: `make test`. Protocol code is real wherever it can be:
 
 | Component | Tested against |
 |---|---|
@@ -72,17 +91,19 @@ Not reachable by any contract: classic Stellar AMM pools and SDEX offers, permis
 | DeFindex adapter (4) | DeFindex's real mainnet vault and Blend strategy Wasm, on the Blend v2 Wasm |
 | Soroswap adapter (4) | Soroswap's real mainnet factory and pair Wasm |
 | Aquarius adapter (6) | a model of the documented pool interface |
+| Demo oracle and faucet (5) | staleness, `restamp`, one claim per address |
 
 The protocols' mainnet Wasm is fetched from mainnet by `scripts/fetch-mainnet-wasm.sh` into `vendor/mainnet/` (not committed) and checked against [vendor/mainnet.lock](vendor/mainnet.lock).
 
 ## How to run
 
-Requirements: Rust (the pinned toolchain in `rust-toolchain.toml` installs itself through rustup), stellar-cli 30.1.0 (`make cli` installs it on Linux x86_64; on macOS `brew install stellar-cli`), and Node 22.12 or newer for the testnet demo.
+Requirements: Rust (the pinned toolchain in `rust-toolchain.toml` installs itself through rustup), stellar-cli 30.1.0 (`make cli` installs it on Linux x86_64; on macOS `brew install stellar-cli`), and Node 22.12 or newer for the testnet demo and the web pages.
 
 ```bash
 make demo      # fetch protocol Wasm from mainnet, then replay the five attacks locally
 make test      # every test
 make testnet   # build, deploy a fresh Blend v2 and Ripcord to testnet, run a live exit
+make web       # build the pull map and the widget, serve them at http://localhost:4173
 ```
 
 Environment variables, all optional, no secrets:
@@ -90,16 +111,20 @@ Environment variables, all optional, no secrets:
 | Variable | Default | Used by |
 |---|---|---|
 | `MAINNET_RPC_URL` | `https://mainnet.sorobanrpc.com` | `make fetch` (read only) |
-| `TESTNET_RPC_URL` | `https://soroban-testnet.stellar.org` | `make testnet` |
+| `TESTNET_RPC_URL` | `https://soroban-testnet.stellar.org` | `make testnet`, `npm run parity` |
+| `VITE_MAINNET_RPC_URL` | `https://mainnet.sorobanrpc.com` | the pull map (set at build time) |
+| `VITE_TESTNET_RPC_URL` | `https://soroban-testnet.stellar.org` | the widget (set at build time) |
 
 `make testnet` creates throwaway testnet accounts and funds them with friendbot. Keys live in memory for the run and are never written to disk.
 
 ## What is mocked or unfinished
 
-- **Prices** in the demo and on testnet come from Ripcord's demo oracle (`contracts/demo-oracle`), a mock SEP-40 oracle the demo admin sets. It can be deployed with or without a max age check, to show both sides of the screen.
-- **Tokens** on testnet (dUSDC, dBLND, dTHIN) are issued by a throwaway demo account.
+- **Prices** in the demo and on testnet come from Ripcord's demo oracle (`contracts/demo-oracle`), a mock SEP-40 oracle the demo admin sets. It can be deployed with or without a max age check, to show both sides of the screen. Its prices go stale after 15 minutes, so it has a demo-only `restamp` that lets anyone re-publish the admin's last price at the current time (the price never changes); the widget calls it from a throwaway key before a step that reads prices. A real oracle has no such function.
+- **Tokens** on testnet (dUSDC, dBLND, dTHIN) are issued by a throwaway demo account. dUSDC for the widget comes from a demo faucet contract (`contracts/demo-faucet`).
+- **The widget's burner key** is a convenience for trying the testnet demo without a wallet. It lives in the browser tab's session storage and must never hold real funds.
+- **The pull map** cannot show readings that need an adapter's stored state (a falling `b_rate`, a price jump against the stored reference, a swapped oracle) until an adapter holds the pool. Orbit pools are not listed: no source for their addresses was found.
 - **Aquarius** is tested on a model of its documented interface, not its real Wasm: the real pool needs setup contracts that could not be started in the local host. The exit's authorization follows Aquarius' documented auth tree (`pool.withdraw` with a nested `share_token.burn(user, amount)`). A testnet run against Aquarius' own testnet router is not done yet.
-- **Not built yet:** the embeddable deposit widget, the read-only mainnet status page, and the DeFindex strategy wrapper (Ripcord as a DeFindex strategy).
+- **Not built yet:** the DeFindex strategy wrapper (Ripcord as a DeFindex strategy).
 
 ## Honest limits
 
