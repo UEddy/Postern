@@ -58,15 +58,16 @@ main {
   padding-bottom: 6vh;
 }
 .hero h1 {
-  font-size: clamp(64px, 10vw, 168px);
+  font-size: clamp(60px, 8.4vw, 150px);
   margin: 0 0 24px;
 }
 .hw {
   display: inline-block;
+  margin-right: 0.2em;
 }
-.hw:nth-child(3),
-.hw:nth-child(4) {
-  color: var(--cord);
+.hw:nth-child(4),
+.hw:nth-child(5) {
+  color: var(--torch);
 }
 .hero-copy p {
   font-size: 19px;
@@ -83,7 +84,6 @@ main {
   align-items: center;
   gap: 48px;
   padding: 0 clamp(20px, 4vw, 48px);
-  border-top: 1px solid var(--line);
 }
 .act h2 {
   font-size: clamp(52px, 7vw, 112px);
@@ -104,117 +104,56 @@ main {
   order: -1;
 }
 
-.signs {
-  position: relative;
-  padding: 24px 0 24px 56px;
+.torch {
+  color: var(--torch);
+}
+.hovered {
+  margin-top: 18px !important;
+  color: var(--amber) !important;
+  min-height: 1.5em;
+}
+.windows {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px 20px;
+  justify-self: center;
+  width: min(100%, 560px);
+}
+.window {
   display: flex;
   flex-direction: column;
-  gap: 34px;
-}
-.signs-cord {
-  position: absolute;
-  left: 20px;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  background: var(--cord);
-  transform-origin: top;
-}
-.sign {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: baseline;
-  gap: 4px 18px;
-  text-align: left;
-  border: 0;
+  align-items: center;
+  gap: 12px;
   background: none;
+  border: 0;
   padding: 0;
 }
-.sign .notch {
-  position: absolute;
-  left: -48px;
-  top: 50%;
-  width: 28px;
-  height: 4px;
-  margin-top: -2px;
-  background: var(--amber);
+.window svg {
+  width: 72%;
+  transition: transform 0.25s var(--ease-out);
 }
-.sign-name {
+.window:hover svg {
+  transform: translateY(-4px);
+}
+.window span {
   font-family: var(--display);
   font-weight: 800;
-  font-size: clamp(28px, 3vw, 44px);
-  letter-spacing: 0.01em;
-  color: var(--amber);
+  font-size: clamp(16px, 1.6vw, 22px);
+  letter-spacing: 0.02em;
+  text-align: center;
 }
-.sign-what {
-  grid-column: 1 / -1;
-  color: var(--bone-2);
-  font-size: 15px;
-  max-height: 0;
-  opacity: 0;
-  overflow: hidden;
-  transition: opacity 0.2s, max-height 0.3s var(--ease-out);
-}
-.sign-what.on {
-  max-height: 40px;
-  opacity: 1;
-}
-
-.receipt-wrap {
-  position: relative;
+.gate-scene {
   justify-self: center;
+  width: min(100%, 560px);
 }
-.receipt {
-  width: 320px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  padding: 0 28px 24px;
-  font-family: var(--mono);
-  font-size: 14px;
-  letter-spacing: 0.06em;
-}
-.receipt-top {
-  height: 6px;
-  background: var(--cord);
-  margin: 0 -28px 24px;
-}
-.receipt dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 12px 16px;
-  margin: 24px 0;
-}
-.receipt dt {
-  color: var(--ash);
-}
-.receipt dd {
-  margin: 0;
-  text-align: right;
-}
-.receipt .cord {
-  color: var(--cord);
+.gate-scene svg {
+  width: 100%;
+  overflow: visible;
 }
 .receipt-src {
   font-size: 12px;
   color: var(--ash);
 }
-.coin {
-  position: absolute;
-  right: 40px;
-  bottom: 70px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--cord);
-}
-.cursor {
-  position: absolute;
-  right: -150px;
-  bottom: 40px;
-  width: 34px;
-}
-
 .proof {
   display: flex;
   flex-direction: column;
@@ -223,15 +162,19 @@ main {
   gap: 0;
 }
 .figure {
-  font-size: clamp(120px, 20vw, 300px);
-  line-height: 0.9;
+  font-size: clamp(140px, 22vw, 340px);
+  line-height: 0.85;
   margin: 0;
-  letter-spacing: -0.06em;
 }
 .figure .of {
   color: var(--ash);
 }
 .proof .ash {
+  margin: 0 0 28px;
+}
+.gates {
+  display: flex;
+  gap: 6px;
   margin: 0 0 40px;
 }
 .proof-actions {
@@ -256,7 +199,21 @@ main {
   .before .act-copy {
     order: 0;
   }
-  .cursor {
-    right: -40px;
+  .windows {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.proof {
+  clip-path: inset(30% 38% 0% 38% round 400px 400px 0px 0px);
+  transition: clip-path 1.1s var(--ease-out);
+}
+.proof.open {
+  clip-path: inset(0% 0% 0% 0% round 0px 0px 0px 0px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .proof {
+    clip-path: none;
+    transition: none;
   }
 }

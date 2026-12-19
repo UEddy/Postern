@@ -14,8 +14,8 @@ function Embed() {
     <div className="embed">
       <header className="bar">
         <Wordmark />
-        <a className="textlink" href="./map.html">
-          Pull map
+        <a className="textlink" href="./pools.html">
+          See every pool
         </a>
       </header>
       <section className="stage">

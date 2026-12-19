@@ -1,39 +1,44 @@
-/** Postern's mark: a bowl, a cord, and the money above it. */
+/** An arch: a rectangle with a semicircle on top. */
+export function archPath(x: number, y: number, w: number, h: number): string {
+  const r = w / 2;
+  return `M${x} ${y + h} V${y + r} A${r} ${r} 0 0 1 ${x + w} ${y + r} V${y + h} Z`;
+}
+
+/** Postern's mark: a wall with one lit back gate, low and to the right. */
 export function Mark({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M6 22a10 10 0 0 0 20 0z" fill="var(--bone)" />
-      <line x1="16" y1="2" x2="16" y2="13" stroke="var(--cord)" strokeWidth="2.5" />
-      <circle cx="16" cy="15" r="3.5" fill="var(--bone)" />
+      <rect x="4" y="4" width="24" height="24" fill="var(--bone)" />
+      <path d="M17 28 V21 A4 4 0 0 1 25 21 V28 Z" fill="var(--torch)" />
     </svg>
   );
 }
 
-export function Wordmark() {
+export function Wordmark({ href = "./index.html" }: { href?: string }) {
   return (
-    <a className="wordmark" href="./index.html" aria-label="Postern home">
+    <a className="wordmark" href={href} aria-label="Postern home">
       <Mark />
       <span>POSTERN</span>
     </a>
   );
 }
 
-/** A pool's state as a cord: taut (in), cut (out), trembling (holding), pulled (exited). */
-export function CordGlyph({ state, size = 22 }: { state: "in" | "out" | "holding" | "exited"; size?: number }) {
-  const c = state === "in" ? "var(--bone)" : state === "holding" ? "var(--amber)" : state === "exited" ? "var(--cord)" : "var(--ash)";
+/** A verdict as an arch: open (enter), bricked up (stay out), lit (exited), amber (danger holding). */
+export function Arch({ state, size = 22 }: { state: "open" | "bricked" | "exited" | "holding"; size?: number }) {
+  const d = archPath(5, 2, 14, 20);
+  if (state === "bricked")
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+        <path d={d} fill="none" stroke="var(--ash)" strokeWidth="1.6" />
+        {[9, 13.5, 18].map((y) => (
+          <line key={y} x1="6" x2="18" y1={y} y2={y} stroke="var(--ash)" strokeWidth="1.6" />
+        ))}
+      </svg>
+    );
+  const c = state === "exited" ? "var(--torch)" : state === "holding" ? "var(--amber)" : "var(--bone)";
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      {state === "out" ? (
-        <>
-          <line x1="12" y1="1" x2="12" y2="8" stroke={c} strokeWidth="2" />
-          <line x1="12" y1="12" x2="12" y2="16" stroke={c} strokeWidth="2" />
-        </>
-      ) : state === "exited" ? (
-        <line x1="12" y1="1" x2="12" y2="6" stroke={c} strokeWidth="2.5" />
-      ) : (
-        <line x1="12" y1="1" x2="12" y2="16" stroke={c} strokeWidth="2" />
-      )}
-      <circle cx="12" cy={state === "exited" ? 8 : 19} r="3.5" fill={state === "exited" ? "var(--cord)" : c} />
+      <path d={d} fill={state === "open" ? "none" : c} stroke={c} strokeWidth="1.6" />
     </svg>
   );
 }

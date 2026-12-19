@@ -2,7 +2,7 @@
 
 **An exit layer for Stellar DeFi.** Postern holds a wallet's or treasury's position in Blend, Upshift, DeFindex, Aquarius or Soroswap, reads each protocol's own on-chain danger signals, and leaves before the damage reaches its depositors: in stages for slow warnings, in full for hard ones. Every exit leaves a receipt on chain.
 
-Built for Stellar Hacks: Full Orbit. The plan it was built from is in [docs/SPEC.md](docs/SPEC.md).
+Site: [trypostern.vercel.app](https://trypostern.vercel.app). Built for Stellar Hacks: Full Orbit. The plan it was built from is in [docs/SPEC.md](docs/SPEC.md).
 
 ## Who it is for
 
@@ -84,11 +84,11 @@ Not reachable by any contract: classic Stellar AMM pools and SDEX offers, permis
 
 The exit itself under a DeFindex vault (a backstop run while DeFindex's money sits in Blend through Postern, then a full DeFindex withdrawal from Postern's idle cash) is covered by a test on DeFindex's real mainnet vault Wasm.
 
-The same deployment is what the widget below talks to. Its deposit, withdraw and "Check now" (`poke`) were run end to end from a headless browser with a burner key.
+The same deployment is what the widget below talks to. Its deposit and withdraw, and a keeper's `poke`, were run end to end from a headless browser with a burner key.
 
-### On mainnet (read only): the pull map
+### On mainnet (read only): the Pools page
 
-`make web` serves a page that reads Stellar mainnet from the browser and shows, for every Blend-family pool and every Aquarius pair that earns AQUA rewards, what Postern's Conservative tier would do. The rules are a port of the adapters' `screen()`; `npm run parity` (in `web/`) checks the port against the deployed adapters on testnet, and both pools match. What it found at ledger 66,077,555 (2026-12-19):
+The Pools page (`pools.html`, served by `make web`) reads Stellar mainnet from the browser and shows, for every Blend-family pool and every Aquarius pair that earns AQUA rewards, what Postern's Conservative tier would do. The rules are a port of the adapters' `screen()`; `npm run parity` (in `web/`) checks the port against the deployed adapters on testnet, and both pools match. What it found at ledger 66,077,555 (2026-12-19):
 
 - **Blend Fixed v2.1** passes, with one warning: its oracle has a single price source.
 - **BLNT V3 Fixed** passes. **BLNT V3 YieldBlent** fails `thin_collateral`: AQUA, USDGLO, USTRY, CETES, PYUSD, USDT0 and SolvBTC together back more than 5% of what can be borrowed.
@@ -136,7 +136,7 @@ Requirements: Rust (the pinned toolchain in `rust-toolchain.toml` installs itsel
 make demo      # fetch protocol Wasm from mainnet, then replay the five attacks locally
 make test      # every test
 make testnet   # build, deploy a fresh Blend v2 and Postern to testnet, run a live exit
-make web       # build the pull map and the widget, serve them at http://localhost:4173
+make web       # build the landing page, the Pools page and the widget, serve them at http://localhost:4173
 ```
 
 Environment variables, all optional, no secrets:
@@ -145,8 +145,10 @@ Environment variables, all optional, no secrets:
 |---|---|---|
 | `MAINNET_RPC_URL` | `https://mainnet.sorobanrpc.com` | `make fetch` (read only) |
 | `TESTNET_RPC_URL` | `https://soroban-testnet.stellar.org` | `make testnet`, `npm run parity` |
-| `VITE_MAINNET_RPC_URL` | `https://mainnet.sorobanrpc.com` | the pull map (set at build time) |
+| `VITE_MAINNET_RPC_URL` | `https://mainnet.sorobanrpc.com` | the landing and Pools pages (set at build time) |
 | `VITE_TESTNET_RPC_URL` | `https://soroban-testnet.stellar.org` | the widget (set at build time) |
+
+The site deploys to Vercel as a static build: root directory `web`, install `npm ci`, build `npm run build`, output `dist` (also pinned in `web/vercel.json`), Node 22. It needs no environment variables and holds no keys; the widget runs on testnet only.
 
 `make testnet` creates throwaway testnet accounts and funds them with friendbot. Keys live in memory for the run and are never written to disk.
 
@@ -155,7 +157,7 @@ Environment variables, all optional, no secrets:
 - **Prices** in the demo and on testnet come from Postern's demo oracle (`contracts/demo-oracle`), a mock SEP-40 oracle the demo admin sets. It can be deployed with or without a max age check, to show both sides of the screen. Its prices go stale after 15 minutes, so it has a demo-only `restamp` that lets anyone re-publish the admin's last price at the current time (the price never changes); the widget calls it from a throwaway key before a step that reads prices. A real oracle has no such function.
 - **Tokens** on testnet (dUSDC, dBLND, dTHIN) are issued by a throwaway demo account. dUSDC for the widget comes from a demo faucet contract (`contracts/demo-faucet`).
 - **The widget's burner key** is a convenience for trying the testnet demo without a wallet. It lives in the browser tab's session storage and must never hold real funds.
-- **The pull map** cannot show readings that need an adapter's stored state (a falling `b_rate`, a price jump against the stored reference, a swapped oracle) until an adapter holds the pool. Orbit pools are not listed: no source for their addresses was found.
+- **The Pools page** cannot show readings that need an adapter's stored state (a falling `b_rate`, a price jump against the stored reference, a swapped oracle) until an adapter holds the pool. Orbit pools are not listed: no source for their addresses was found.
 - **Aquarius** unit tests run on a model of its documented interface (the real pool needs setup contracts that could not be started in the local host), and the adapter was then run end to end on a real Aquarius pool on testnet (above). In that run a keeper's first poke after the drain failed once on chain with a stale simulation footprint and succeeded when prepared again; the testnet scripts now prepare once more on such a failure.
 
 ## Honest limits

@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { animate, motion, useInView, useScroll, useTransform } from "motion/react";
+import {
+  animate,
+  motion,
+  useInView,
+  useScroll,
+  useTransform,
+} from "motion/react";
 import { Chain } from "../lib/chain.ts";
 import { CONSERVATIVE, blendPools } from "../lib/mainnet.ts";
 import { readBlend } from "../lib/rules/blend.ts";
-import { Wordmark } from "../ui/Mark.tsx";
+import { Arch, Wordmark, archPath } from "../ui/Mark.tsx";
 import { Hero } from "./Hero.tsx";
 
-const DRAW = [0.16, 1, 0.3, 1] as const;
+const RISE = [0.16, 1, 0.3, 1] as const;
+const SNAP = [0.7, 0, 0.2, 1] as const;
 
 export function Landing() {
   return (
@@ -23,111 +30,264 @@ export function Landing() {
   );
 }
 
-/** S2: someone has to be awake. The money sinks as you scroll. */
+/** S2: the dark back gate, nobody answering. */
 function Before() {
   const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const sink = useTransform(scrollYProgress, [0.2, 0.65], [-30, 70]);
-  const fill = useTransform(scrollYProgress, [0.3, 0.55], ["#EDE6D6", "#E9B13F"]);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start end", "end start"],
+  });
+  const scale = useTransform(scrollYProgress, [0.1, 0.55], [1.4, 1]);
+  const seen = useInView(ref, { amount: 0.4 });
+  const [marks, setMarks] = useState(0);
+  useEffect(() => {
+    if (!seen) return;
+    const t = setInterval(() => setMarks((m) => (m >= 11 ? m : m + 1)), 1200);
+    return () => clearInterval(t);
+  }, [seen]);
   return (
     <section className="act before" ref={ref}>
-      <svg viewBox="0 0 300 220" className="act-art" aria-hidden="true">
-        <motion.path d="M30 110 A120 120 0 0 0 270 110 Z" style={{ fill }} />
-        <motion.circle cx="150" cy="100" r="22" fill="#EDE6D6" style={{ y: sink }} />
-      </svg>
       <div className="act-copy">
         <h2 className="display">Someone has to be awake.</h2>
         <p>Today, an exit depends on who is watching.</p>
       </div>
+      <motion.svg
+        viewBox="0 0 400 320"
+        className="act-art"
+        style={{ scale }}
+        aria-hidden="true"
+      >
+        <rect
+          x="20"
+          y="20"
+          width="360"
+          height="300"
+          fill="#16161B"
+          stroke="#2A2A31"
+          strokeWidth="2"
+        />
+        <path
+          d={archPath(250, 190, 70, 130)}
+          fill="#0A0A0D"
+          stroke="#2A2A31"
+          strokeWidth="2"
+        />
+        {Array.from({ length: marks }, (_, i) => (
+          <motion.line
+            key={i}
+            x1={60 + (i % 6) * 18 + (i >= 6 ? 6 : 0)}
+            x2={60 + (i % 6) * 18 + (i >= 6 ? 6 : 0)}
+            y1={70 + Math.floor(i / 6) * 70}
+            y2={120 + Math.floor(i / 6) * 70}
+            stroke="#E9B13F"
+            strokeWidth="5"
+            initial={{ scaleY: 0 }}
+            animate={{ scaleY: 1 }}
+            transition={{ duration: 0.12 }}
+            style={{ transformOrigin: `0px ${120 + Math.floor(i / 6) * 70}px` }}
+          />
+        ))}
+      </motion.svg>
     </section>
   );
 }
 
 const SIGNS = [
-  ["FROZEN", "The pool stops taking new money or lending."],
-  ["QUEUE RISING", "The people who back the pool are lining up to leave."],
-  ["STALE ORACLE", "Prices with no age limit can be poisoned."],
+  ["FROZEN", "The pool stops lending."],
+  ["QUEUE RISING", "The pool's backers line up to leave."],
+  ["NO PRICE AGE LIMIT", "Old prices can be passed off as new."],
   ["THIN COLLATERAL", "Loans backed by assets nobody can sell."],
   ["DEPEG", "A stable pair stops trading at one to one."],
+  ["ISSUER FREEZE", "The token's issuer locks the pool's balance."],
 ];
 
-/** S3: the pool tells on itself. Five signs light up on the cord. */
+/** S3: six arched windows, read from the protocols' own contracts. */
 function Shift() {
   const ref = useRef<HTMLDivElement>(null);
-  const seen = useInView(ref, { once: true, amount: 0.5 });
+  const seen = useInView(ref, { once: true, amount: 0.4 });
   const [hover, setHover] = useState<number | null>(null);
   return (
     <section className="act shift">
       <div className="act-copy">
-        <h2 className="display">The pool tells on itself.</h2>
-        <p>When a sign holds a few ledgers, anyone can pull.</p>
+        <h2 className="display">
+          Danger holds. <span className="torch">Money leaves.</span>
+        </h2>
+        <p>Each sign is read from the protocol's own contracts.</p>
+        <p className="hovered">{hover === null ? "\u00a0" : SIGNS[hover][1]}</p>
       </div>
-      <div className="signs" ref={ref}>
-        <motion.span className="signs-cord" initial={{ scaleY: 0 }} animate={seen ? { scaleY: 1 } : {}} transition={{ duration: 0.9, ease: DRAW }} />
-        {SIGNS.map(([name, what], i) => (
-          <motion.button
+      <div className="windows" ref={ref}>
+        {SIGNS.map(([name], i) => (
+          <button
             key={name}
-            className="sign"
-            initial={{ opacity: 0.15 }}
-            animate={seen ? { opacity: 1 } : {}}
-            transition={{ delay: 0.6 + i * 0.15, duration: 0.2 }}
+            className="window"
             onMouseEnter={() => setHover(i)}
             onMouseLeave={() => setHover(null)}
             onFocus={() => setHover(i)}
             onBlur={() => setHover(null)}
           >
-            <span className="notch" />
-            <span className="sign-name">{name}</span>
-            <span className={`sign-what ${hover === i ? "on" : ""}`}>{what}</span>
-          </motion.button>
+            <svg viewBox="0 0 80 110" aria-hidden="true">
+              <path
+                d={archPath(4, 4, 72, 102)}
+                fill="#0A0A0D"
+                stroke="#2A2A31"
+                strokeWidth="2"
+              />
+              <motion.path
+                d={archPath(4, 4, 72, 102)}
+                fill="#E9B13F"
+                initial={{ clipPath: "inset(100% 0 0 0)" }}
+                animate={
+                  seen
+                    ? {
+                        clipPath:
+                          hover === i ? "inset(0% 0 0 0)" : "inset(62% 0 0 0)",
+                      }
+                    : {}
+                }
+                transition={{
+                  delay: hover === null ? 0.3 + i * 0.15 : 0,
+                  duration: 0.35,
+                  ease: SNAP,
+                }}
+              />
+              <path
+                d={archPath(4, 4, 72, 102)}
+                fill="none"
+                stroke={hover === i ? "#E9B13F" : "#2A2A31"}
+                strokeWidth="2"
+              />
+            </svg>
+            <span>{name}</span>
+          </button>
         ))}
       </div>
     </section>
   );
 }
 
-/** S4: anyone pulls, a receipt stays. */
+/** S4: anyone can open the gate. */
 function After() {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, { once: true, amount: 0.6 });
+  const T = (d: number, extra: object = {}) => ({
+    delay: d,
+    duration: 0.4,
+    ease: RISE,
+    ...extra,
+  });
   return (
     <section className="act after">
       <div className="act-copy">
-        <h2 className="display">Anyone pulls. A receipt stays.</h2>
-        <p>The caller earns a capped bounty.</p>
+        <h2 className="display">Anyone can open the gate.</h2>
+        <p>The caller earns a capped bounty. The exit is written on chain.</p>
       </div>
-      <div className="receipt-wrap" ref={ref}>
-        <motion.div
-          className="receipt"
-          initial={{ clipPath: "inset(0 0 100% 0)" }}
-          animate={seen ? { clipPath: "inset(0 0 0% 0)" } : {}}
-          transition={{ duration: 0.8, ease: DRAW }}
+      <div className="gate-scene" ref={ref}>
+        <svg viewBox="0 0 520 360" aria-hidden="true">
+          <line
+            x1="0"
+            x2="520"
+            y1="300"
+            y2="300"
+            stroke="#2A2A31"
+            strokeWidth="2"
+          />
+          <rect
+            x="20"
+            y="60"
+            width="220"
+            height="240"
+            fill="#16161B"
+            stroke="#2A2A31"
+            strokeWidth="2"
+          />
+          <path d={archPath(150, 200, 60, 100)} fill="#0A0A0D" />
+          <motion.path
+            d={archPath(150, 200, 60, 100)}
+            fill="#FF4B1F"
+            initial={{ clipPath: "inset(100% 0 0 0)" }}
+            animate={seen ? { clipPath: "inset(0% 0 0 0)" } : {}}
+            transition={T(0.6, { duration: 0.3, ease: SNAP })}
+          />
+          <motion.circle
+            cx="120"
+            cy="278"
+            r="20"
+            fill="#EDE6D6"
+            initial={{ x: 0 }}
+            animate={seen ? { x: [0, 60, 210] } : {}}
+            transition={T(0.95, { duration: 0.8 })}
+          />
+          <motion.g
+            initial={{ clipPath: "inset(0 0 100% 0)" }}
+            animate={seen ? { clipPath: "inset(0 0 0% 0)" } : {}}
+            transition={T(1.7, { duration: 0.8 })}
+          >
+            <path
+              d={archPath(290, 40, 200, 220)}
+              fill="#16161B"
+              stroke="#2A2A31"
+              strokeWidth="2"
+            />
+            <text
+              x="390"
+              y="128"
+              className="svgmono b"
+              style={{ fontSize: 17 }}
+              fill="#EDE6D6"
+              textAnchor="middle"
+            >
+              EXIT RECEIPT #0
+            </text>
+            {[
+              ["OUT", "1,000 dUSDC", "#EDE6D6"],
+              ["BOUNTY", "TO CALLER", "#FF4B1F"],
+            ].map(([k, v, c], i) => (
+              <g key={k}>
+                <line
+                  x1="310"
+                  x2="470"
+                  y1={152 + i * 44}
+                  y2={152 + i * 44}
+                  stroke="#2A2A31"
+                />
+                <text
+                  x="310"
+                  y={176 + i * 44}
+                  className="svgmono"
+                  style={{ fontSize: 12 }}
+                  fill="#6F6A62"
+                >
+                  {k}
+                </text>
+                <text
+                  x="470"
+                  y={176 + i * 44}
+                  className="svgmono"
+                  style={{ fontSize: 12 }}
+                  fill={c}
+                  textAnchor="end"
+                >
+                  {v}
+                </text>
+              </g>
+            ))}
+          </motion.g>
+          <motion.path
+            d="M190 160 l22 12 -10 3 -4 10z"
+            fill="#EDE6D6"
+            initial={{ opacity: 0, x: 60, y: -60 }}
+            animate={seen ? { opacity: 1, x: 0, y: 0 } : {}}
+            transition={T(0.1, { duration: 0.5 })}
+          />
+        </svg>
+        <a
+          className="receipt-src num"
+          href="https://stellar.expert/explorer/testnet/tx/7767289736b1ee336496e720ed971125761daefe6ee230c96ed95d395a375819"
+          target="_blank"
+          rel="noreferrer"
         >
-          <div className="receipt-top" />
-          <b>EXIT RECEIPT #0</b>
-          <dl>
-            <dt>RULE</dt>
-            <dd>BACKSTOP QUEUE 30%</dd>
-            <dt>HELD</dt>
-            <dd>3 LEDGERS</dd>
-            <dt>OUT</dt>
-            <dd>1,000 dUSDC</dd>
-            <dt>BOUNTY</dt>
-            <dd className="cord">1.00</dd>
-          </dl>
-          <a className="receipt-src num" href="https://stellar.expert/explorer/testnet/tx/7767289736b1ee336496e720ed971125761daefe6ee230c96ed95d395a375819" target="_blank" rel="noreferrer">
-            testnet tx 77672897
-          </a>
-        </motion.div>
-        <motion.span
-          className="coin"
-          initial={{ opacity: 0, x: 0, y: 0 }}
-          animate={seen ? { opacity: [0, 1, 1], x: [0, 90, 150], y: [0, -70, 10] } : {}}
-          transition={{ delay: 0.9, duration: 0.6, ease: "easeOut" }}
-        />
-        <motion.svg className="cursor" viewBox="0 0 24 24" initial={{ opacity: 0 }} animate={seen ? { opacity: 1 } : {}} transition={{ delay: 0.7 }}>
-          <path d="M4 2l16 9-7 2-3 7z" fill="#EDE6D6" />
-        </motion.svg>
+          Receipt #0 on testnet, tx 77672897
+        </a>
       </div>
     </section>
   );
@@ -140,26 +300,33 @@ function Proof() {
   const [ledger, setLedger] = useState<number | null>(null);
   const [live, setLive] = useState(false);
   const shown = useRef<HTMLSpanElement>(null);
-  const ref = useRef<HTMLElement>(null);
-  const seen = useInView(ref, { once: true, amount: 0.4 });
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useInView(ref, { once: true, amount: 0.35 });
 
   useEffect(() => {
     let stop = false;
     fetch("./mainnet-snapshot.json")
       .then((r) => r.json())
       .then((s) => {
-        if (stop || live) return;
-        setPass(s.blend.filter((b: any) => b.screen.pass).length);
-        setTotal(s.blend.length);
-        setLedger(s.ledger);
+        if (stop) return;
+        setPass((p) => p ?? s.blend.filter((b: any) => b.screen.pass).length);
+        setTotal((t) => t ?? s.blend.length);
+        setLedger((l) => l ?? s.ledger);
       })
       .catch(() => {});
     (async () => {
-      const chain = new Chain("mainnet", import.meta.env.VITE_MAINNET_RPC_URL || undefined);
+      const chain = new Chain(
+        "mainnet",
+        import.meta.env.VITE_MAINNET_RPC_URL || undefined,
+      );
       const pools = await blendPools(chain);
-      const reads = await Promise.allSettled(pools.map((p) => readBlend(chain, p.id, CONSERVATIVE)));
-      const ok = reads.filter((r) => r.status === "fulfilled").map((r) => (r as PromiseFulfilledResult<any>).value);
-      if (stop || ok.length === 0) return;
+      const reads = await Promise.allSettled(
+        pools.map((p) => readBlend(chain, p.id, CONSERVATIVE)),
+      );
+      const ok = reads
+        .filter((r) => r.status === "fulfilled")
+        .map((r) => (r as PromiseFulfilledResult<any>).value);
+      if (stop || ok.length < pools.length) return;
       setPass(ok.filter((b) => b.screen.pass).length);
       setTotal(ok.length);
       setLedger(Math.max(...ok.map((b) => b.readAt)));
@@ -168,35 +335,70 @@ function Proof() {
     return () => {
       stop = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (!seen || pass === null || !shown.current) return;
-    const c = animate(0, pass, { duration: 0.8, ease: DRAW, onUpdate: (v) => shown.current && (shown.current.textContent = String(Math.round(v))) });
+    const c = animate(0, pass, {
+      duration: 0.8,
+      ease: RISE,
+      onUpdate: (v) =>
+        shown.current && (shown.current.textContent = String(Math.round(v))),
+    });
     return () => c.stop();
   }, [seen, pass]);
 
   const most = pass !== null && total !== null && pass * 2 < total;
   return (
-    <section className="act proof" ref={ref}>
-      <p className="figure num">
-        <span ref={shown}>0</span>
-        <span className="of"> of {total ?? "…"}</span>
-      </p>
-      <h2 className="display">{most || pass === null ? "Most Blend pools stay out." : "The screen, live."}</h2>
-      <p className="ash">
-        {live ? "Read live from Stellar mainnet" : "Last snapshot from Stellar mainnet"}
-        {ledger ? `, ledger ${ledger.toLocaleString("en-US")}.` : "."}
-      </p>
-      <div className="proof-actions">
-        <a className="primary" href="./map.html">
-          Open the pull map
-        </a>
-        <a className="textlink" href="./embed.html">
-          Try the vault
-        </a>
-      </div>
-    </section>
+    // The observer watches an unclipped wrapper: Chrome counts clip-path when it
+    // measures what is in view, so the clipped section would never count as seen.
+    <div ref={ref}>
+      <section className={seen ? "act proof open" : "act proof"}>
+        <p className="figure display">
+          <span ref={shown}>0</span>
+          <span className="of"> of {total ?? ""}</span>
+        </p>
+        <h2 className="display">
+          {most || pass === null
+            ? "Most Blend pools stay out."
+            : "The screen, live."}
+        </h2>
+        <p className="ash">
+          {live
+            ? "Read live from Stellar mainnet"
+            : "Last snapshot from Stellar mainnet"}
+          {ledger ? `, ledger ${ledger.toLocaleString("en-US")}.` : "."}
+        </p>
+        {total !== null && pass !== null && (
+          <div
+            className="gates"
+            aria-label={`${pass} of ${total} pools pass the entry screen`}
+          >
+            {Array.from({ length: total }, (_, i) => (
+              <motion.span
+                key={i}
+                initial={{ opacity: 0, y: 8 }}
+                animate={seen ? { opacity: 1, y: 0 } : {}}
+                transition={{
+                  delay: 0.9 + i * 0.05,
+                  duration: 0.4,
+                  ease: RISE,
+                }}
+              >
+                <Arch state={i < pass ? "open" : "bricked"} size={36} />
+              </motion.span>
+            ))}
+          </div>
+        )}
+        <div className="proof-actions">
+          <a className="primary" href="./pools.html">
+            See every pool
+          </a>
+          <a className="textlink" href="./embed.html">
+            Try the vault
+          </a>
+        </div>
+      </section>
+    </div>
   );
 }

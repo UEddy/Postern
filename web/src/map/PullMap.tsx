@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Chain, NETWORKS } from "../lib/chain.ts";
 import { issuerPower, scanMainnet, type Snapshot } from "../lib/mainnet.ts";
 import { BLEND_STATUS } from "../lib/rules/blend.ts";
-import { CordGlyph, Wordmark } from "../ui/Mark.tsx";
+import { Arch, Wordmark } from "../ui/Mark.tsx";
 import { REASON, SHORT, WARNING } from "../ui/words.ts";
 import { compact, pct, shortId, toNum } from "../ui/format.ts";
 
@@ -167,7 +167,7 @@ function Tile(p: { i: number; pass: boolean; muted?: boolean; name: string; fami
       transition={{ delay: Math.min(p.i, 12) * 0.04, duration: 0.5, ease: DRAW }}
     >
       <span className="tile-top">
-        <CordGlyph state={p.pass ? "in" : "out"} />
+        <Arch state={p.pass ? "open" : "bricked"} />
         <span className="verdict">{p.muted ? "NO ADAPTER" : p.pass ? "ENTER" : "STAY OUT"}</span>
       </span>
       <span className="tile-name">{p.name}</span>

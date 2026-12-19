@@ -16,7 +16,7 @@ make demo
 
 It fetches the protocols' mainnet Wasm (read only, checked against `vendor/mainnet.lock`) and replays five attack scenarios on the real contract code in a local Soroban host.
 
-Other commands: `make test` (all tests), `make build` (Wasm), `make testnet` (fresh testnet deployment and a live exit), `make web` (the mainnet pull map and the deposit widget on http://localhost:4173).
+Other commands: `make test` (all tests), `make build` (Wasm), `make testnet` (fresh testnet deployment and a live exit), `make web` (the landing page, the mainnet Pools page and the testnet deposit widget on http://localhost:4173).
 
 ## Environment variables (optional, no secrets)
 

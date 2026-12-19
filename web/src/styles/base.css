@@ -7,8 +7,8 @@
 @import "@fontsource/geist-mono/400.css";
 @import "@fontsource/geist-mono/500.css";
 
-/* THE CORD. Night, bone and one line of orange.
-   Cord is only for the cord, exits and the one primary action.
+/* POSTERN. A dark wall and one lit back gate.
+   Torch is only for the lit gate, exits and the one primary action.
    Amber is only for danger that is holding. */
 :root {
   --void: #0a0a0d;
@@ -18,7 +18,7 @@
   --bone: #ede6d6;
   --bone-2: #b9b2a3;
   --ash: #6f6a62;
-  --cord: #ff4b1f;
+  --torch: #ff4b1f;
   --amber: #e9b13f;
 
   --display: "Big Shoulders Display", ui-sans-serif, system-ui, sans-serif;
@@ -64,11 +64,11 @@ button:disabled {
   cursor: not-allowed;
 }
 ::selection {
-  background: var(--cord);
+  background: var(--torch);
   color: var(--void);
 }
 :focus-visible {
-  outline: 2px solid var(--cord);
+  outline: 2px solid var(--torch);
   outline-offset: 3px;
 }
 
@@ -87,7 +87,7 @@ button:disabled {
   color: var(--ash);
 }
 
-/* One primary per screen: the only cord-coloured fill. */
+/* One primary per screen: the only torch-coloured fill. */
 .primary {
   display: inline-flex;
   align-items: center;
@@ -97,7 +97,7 @@ button:disabled {
   padding: 0 26px;
   border: 0;
   border-radius: 999px;
-  background: var(--cord);
+  background: var(--torch);
   color: var(--void);
   font-weight: 600;
   font-size: 16px;

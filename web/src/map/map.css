@@ -31,7 +31,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--cord);
+  background: var(--torch);
   animation: blink 1.6s infinite;
 }
 @keyframes blink {
@@ -53,7 +53,7 @@
   max-width: 11ch;
 }
 .lead .n {
-  color: var(--cord);
+  color: var(--torch);
 }
 .toggle {
   display: inline-flex;
@@ -263,4 +263,37 @@
   display: block;
   font-size: 12px;
   color: var(--ash);
+}
+
+/* Hierarchy: pools that pass lead, wide and lit; the rest sit back as compact rows. */
+.tile.in {
+  grid-column: span 2;
+  min-height: 236px;
+  border-color: var(--bone-2);
+}
+.tile.in .tile-name {
+  font-size: 48px;
+}
+.tile.out,
+.tile.muted {
+  min-height: 0;
+  background: transparent;
+  padding: 14px 18px;
+}
+.tile.out .tile-top,
+.tile.muted .tile-top {
+  margin-bottom: 8px;
+}
+.tile.out .tile-name,
+.tile.muted .tile-name {
+  font-size: 22px;
+}
+.tile.out .tile-fam,
+.tile.muted .tile-fam {
+  padding-top: 6px;
+}
+@media (max-width: 640px) {
+  .tile.in {
+    grid-column: auto;
+  }
 }

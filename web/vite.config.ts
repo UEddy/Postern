@@ -12,7 +12,7 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         index: resolve(import.meta.dirname, "index.html"),
-        map: resolve(import.meta.dirname, "map.html"),
+        pools: resolve(import.meta.dirname, "pools.html"),
         widget: resolve(import.meta.dirname, "widget.html"),
         embed: resolve(import.meta.dirname, "embed.html"),
       },

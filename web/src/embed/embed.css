@@ -32,7 +32,7 @@
   margin: 0 0 24px;
 }
 .copy h1 span {
-  color: var(--cord);
+  color: var(--torch);
 }
 .copy p {
   font-size: 19px;

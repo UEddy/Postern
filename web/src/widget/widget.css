@@ -118,7 +118,7 @@ body::after {
 .w-chip .tick {
   width: 3px;
   height: 12px;
-  background: var(--cord);
+  background: var(--torch);
 }
 .w-act {
   display: flex;
