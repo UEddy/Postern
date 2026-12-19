@@ -125,7 +125,12 @@ fn world<'a>() -> World<'a> {
     env.ledger().set_timestamp(1_700_000_000);
     let admin = Address::generate(&env);
     let blnd = env.register_stellar_asset_contract_v2(admin.clone()).address();
-    let usdc = env.register_stellar_asset_contract_v2(admin.clone()).address();
+    // USDC's issuer can freeze balances (revocable), as Circle's can
+    let usdc_sac = env.register_stellar_asset_contract_v2(admin.clone());
+    usdc_sac
+        .issuer()
+        .set_flag(soroban_sdk::testutils::IssuerFlags::RevocableFlag);
+    let usdc = usdc_sac.address();
     let xlm = env.register_stellar_asset_contract_v2(admin.clone()).address();
     let thin = env.register_stellar_asset_contract_v2(admin.clone()).address();
     let blend = deploy_blend(&env, &admin, &blnd, &usdc);
@@ -705,4 +710,31 @@ fn only_owner_moves_funds() {
     assert!(a.try_exit(&10_000).is_err());
     assert!(a.try_withdraw(&1).is_err());
     let _ = w.blend.comet.address.clone();
+}
+
+#[test]
+fn issuer_freeze_is_a_full_signal_and_a_stuck_exit_does_not_block_poke() {
+    let w = world();
+    let p1 = new_pool(&w, &w.oracle.address, false);
+    let g = guarded(&w, &[p1.clone()], false);
+    let keeper = Address::generate(&w.env);
+    let u = user(&w, 1_000 * ONE);
+    g.vault.deposit(&u, &(1_000 * ONE));
+    assert!(adapter(&w, &g, 0).read_signals().is_empty());
+
+    // the issuer freezes the pool's USDC balance
+    StellarAssetClient::new(&w.env, &w.usdc).set_authorized(&p1, &false);
+    let s = adapter(&w, &g, 0).read_signals();
+    let f = s
+        .iter()
+        .find(|x| x.rule == Symbol::new(&w.env, "issuer_freeze"))
+        .expect("signal");
+    assert_eq!(f.severity, SEV_FULL);
+    // the pool cannot pay out the frozen asset: the exit fails, poke does not
+    assert_eq!(confirm(&w, &g, &keeper), 0);
+    assert_eq!(g.vault.receipt_count(), 0);
+
+    // once the issuer lifts the freeze, the confirmed rule is gone too
+    StellarAssetClient::new(&w.env, &w.usdc).set_authorized(&p1, &true);
+    assert!(adapter(&w, &g, 0).read_signals().is_empty());
 }

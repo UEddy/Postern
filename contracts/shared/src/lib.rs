@@ -95,3 +95,33 @@ pub trait Adapter {
     /// protocol will release now). Every returned token goes to the owner.
     fn exit(env: Env, share_bps: u32) -> ExitOut;
 }
+
+/// Issuer-freeze check. For each token, asks the token contract whether each
+/// holder is still authorized (`authorized(id)`, which Stellar Asset
+/// Contracts expose). A `false` means the issuer has frozen that balance.
+/// Tokens without the function are skipped. Returns a full-exit signal
+/// `issuer_freeze` whose value is the number of frozen balances found.
+pub fn issuer_freeze(env: &Env, tokens: &Vec<Address>, holders: &Vec<Address>) -> Option<Signal> {
+    use soroban_sdk::{IntoVal, Val};
+    let f = Symbol::new(env, "authorized");
+    let mut frozen: i128 = 0;
+    for t in tokens.iter() {
+        for h in holders.iter() {
+            let args: Vec<Val> = Vec::from_array(env, [h.into_val(env)]);
+            if let Ok(Ok(false)) = env.try_invoke_contract::<bool, soroban_sdk::Error>(&t, &f, args) {
+                frozen += 1;
+            }
+        }
+    }
+    if frozen > 0 {
+        Some(Signal {
+            rule: Symbol::new(env, "issuer_freeze"),
+            severity: SEV_FULL,
+            value: frozen,
+            limit: 0,
+            shared_risk: false,
+        })
+    } else {
+        None
+    }
+}

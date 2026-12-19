@@ -264,6 +264,12 @@ impl AquariusAdapter {
         if wasm_hash(&env, &pool) != h {
             out.push_back(sig(&env, "wasm", SEV_FULL, 0, 0));
         }
+        // the issuer of either token froze the pool's or the owner's balance
+        let tokens: Vec<Address> = get(&env, Key::Tokens);
+        let owner: Address = get(&env, Key::Owner);
+        if let Some(s) = ripcord_shared::issuer_freeze(&env, &tokens, &vec![&env, pool.clone(), owner]) {
+            out.push_back(s);
+        }
         out
     }
 

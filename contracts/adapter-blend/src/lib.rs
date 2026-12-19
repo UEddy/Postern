@@ -420,6 +420,16 @@ impl BlendAdapter {
         if stale {
             out.push_back(sig(&env, "oracle", SEV_SLOW, 0, 0, false));
         }
+        // the issuer froze the pool's, this adapter's or the vault's balance
+        let me = env.current_contract_address();
+        let owner: Address = get(&env, Key::Owner);
+        if let Some(s) = ripcord_shared::issuer_freeze(
+            &env,
+            &vec![&env, asset.clone()],
+            &vec![&env, pool_addr.clone(), me, owner],
+        ) {
+            out.push_back(s);
+        }
         out
     }
 

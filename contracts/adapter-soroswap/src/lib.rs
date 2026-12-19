@@ -334,6 +334,16 @@ impl SoroswapAdapter {
         if wasm_hash(env, &pair) != h {
             out.push_back(sig(env, "wasm", SEV_FULL, 0, 0));
         }
+        // the issuer of either token froze the pair's or the owner's balance
+        let pc = PairClient::new(env, &pair);
+        let owner: Address = get(env, Key::Owner);
+        if let Some(s) = ripcord_shared::issuer_freeze(
+            env,
+            &vec![env, pc.token_0(), pc.token_1()],
+            &vec![env, pair.clone(), owner],
+        ) {
+            out.push_back(s);
+        }
         out
     }
 }

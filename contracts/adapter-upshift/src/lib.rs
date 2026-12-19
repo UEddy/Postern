@@ -242,6 +242,13 @@ impl UpshiftAdapter {
                 dec as i128,
             ));
         }
+        // the issuer froze the Upshift vault's, this adapter's or the owner's balance
+        let asset: Address = get(&env, Key::Asset);
+        let owner: Address = get(&env, Key::Owner);
+        let holders = vec![&env, vault.clone(), env.current_contract_address(), owner];
+        if let Some(s) = ripcord_shared::issuer_freeze(&env, &vec![&env, asset], &holders) {
+            out.push_back(s);
+        }
         out
     }
 

@@ -37,10 +37,15 @@ fn world<'a>() -> W<'a> {
     env.ledger().set_sequence_number(100);
     env.ledger().set_timestamp(1_700_000_000);
     let admin = Address::generate(&env);
-    let mut ts = [
-        env.register_stellar_asset_contract_v2(admin.clone()).address(),
-        env.register_stellar_asset_contract_v2(admin.clone()).address(),
+    // both issuers can freeze balances (revocable), as Circle's can
+    let sacs = [
+        env.register_stellar_asset_contract_v2(admin.clone()),
+        env.register_stellar_asset_contract_v2(admin.clone()),
     ];
+    for s in &sacs {
+        s.issuer().set_flag(soroban_sdk::testutils::IssuerFlags::RevocableFlag);
+    }
+    let mut ts = [sacs[0].address(), sacs[1].address()];
     ts.sort();
     let share_sac = env.register_stellar_asset_contract_v2(admin.clone());
     let share = share_sac.address();
@@ -227,4 +232,15 @@ fn swap_and_swap_back_in_one_ledger_never_pays() {
     w.env.ledger().set_sequence_number(s + 2);
     assert_eq!(w.vault.poke(&w.keeper), 0);
     assert_eq!(w.adapter.position_value() > 0, true);
+}
+
+#[test]
+fn issuer_freeze_on_either_token_is_a_full_signal() {
+    let w = world();
+    provider(&w, 1_000 * ONE);
+    assert!(!has(&w, "issuer_freeze", SEV_FULL));
+    StellarAssetClient::new(&w.env, &w.t1).set_authorized(&w.pool.address, &false);
+    assert!(has(&w, "issuer_freeze", SEV_FULL));
+    // a poke with a frozen leg never reverts
+    w.vault.poke(&w.keeper);
 }
