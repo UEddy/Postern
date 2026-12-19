@@ -1,0 +1,101 @@
+//! A SEP-40 price oracle for the demo and the tests. NOT for real funds.
+//!
+//! The admin pushes prices. It can be deployed with or without a `max_age`
+//! getter, so the demo can show one pool whose oracle enforces a maximum
+//! price age (like Blend's oracle aggregator) and one whose oracle does not.
+#![no_std]
+
+use soroban_sdk::{contract, contracterror, contractimpl, contracttype, panic_with_error, Address, Env, Symbol};
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
+pub enum Asset {
+    Stellar(Address),
+    Other(Symbol),
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PriceData {
+    pub price: i128,
+    pub timestamp: u64,
+}
+
+#[contracttype]
+enum Key {
+    Admin,
+    Decimals,
+    MaxAge,
+    Last(Asset),
+    LastTs,
+}
+
+#[contracterror]
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub enum OracleError {
+    NoMaxAge = 1,
+    BadPrice = 2,
+}
+
+#[contract]
+pub struct DemoOracle;
+
+const TTL_THRESHOLD: u32 = 17_280 * 7;
+const TTL_EXTEND: u32 = 17_280 * 30;
+
+#[contractimpl]
+impl DemoOracle {
+    /// `max_age = 0` deploys an oracle with no max age check.
+    pub fn __constructor(env: Env, admin: Address, decimals: u32, max_age: u64) {
+        env.storage().instance().set(&Key::Admin, &admin);
+        env.storage().instance().set(&Key::Decimals, &decimals);
+        env.storage().instance().set(&Key::MaxAge, &max_age);
+    }
+
+    pub fn set_price(env: Env, asset: Address, price: i128) {
+        let admin: Address = env.storage().instance().get(&Key::Admin).unwrap();
+        admin.require_auth();
+        if price <= 0 {
+            panic_with_error!(&env, OracleError::BadPrice);
+        }
+        let ts = env.ledger().timestamp();
+        let key = Key::Last(Asset::Stellar(asset));
+        env.storage()
+            .persistent()
+            .set(&key, &PriceData { price, timestamp: ts });
+        env.storage().persistent().extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND);
+        env.storage().instance().set(&Key::LastTs, &ts);
+        env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
+    }
+
+    pub fn decimals(env: Env) -> u32 {
+        env.storage().instance().get(&Key::Decimals).unwrap()
+    }
+
+    pub fn resolution(_env: Env) -> u32 {
+        300
+    }
+
+    pub fn last_timestamp(env: Env) -> u64 {
+        env.storage().instance().get(&Key::LastTs).unwrap_or(0)
+    }
+
+    /// Present only in spirit on oracles that enforce an age; here it panics
+    /// when the oracle was deployed with `max_age = 0`.
+    pub fn max_age(env: Env) -> u64 {
+        let age: u64 = env.storage().instance().get(&Key::MaxAge).unwrap();
+        if age == 0 {
+            panic_with_error!(&env, OracleError::NoMaxAge);
+        }
+        age
+    }
+
+    pub fn lastprice(env: Env, asset: Asset) -> Option<PriceData> {
+        let p: Option<PriceData> = env.storage().persistent().get(&Key::Last(asset));
+        let age: u64 = env.storage().instance().get(&Key::MaxAge).unwrap();
+        match p {
+            Some(p) if age > 0 && env.ledger().timestamp() > p.timestamp + age => None,
+            other => other,
+        }
+    }
+}

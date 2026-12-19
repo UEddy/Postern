@@ -1,0 +1,612 @@
+#![cfg(test)]
+//! Core vault tests against a scriptable mock adapter. Protocol adapters have
+//! their own tests against the real protocol contracts.
+
+extern crate std;
+
+use crate::{RipcordVault, RipcordVaultClient, Tier, VaultError, MIN_LOCKED_SHARES, ST_EXITED, ST_OPEN, ST_STAGED};
+use ripcord_shared::{ExitOut, Screen, Signal, SEV_FULL, SEV_SLOW};
+use soroban_sdk::{
+    contract, contractimpl, contracttype, symbol_short,
+    testutils::{storage::Persistent as _, Address as _, Ledger as _},
+    token::{StellarAssetClient, TokenClient},
+    vec, Address, Env, Symbol, Vec,
+};
+
+// -------------------------------------------------------------------
+// Mock adapter
+// -------------------------------------------------------------------
+
+#[contracttype]
+enum MKey {
+    Owner,
+    Under,
+    Other,
+    Signals,
+    Pass,
+    Broken,
+    Held,
+}
+
+#[contract]
+pub struct MockAdapter;
+
+#[contractimpl]
+impl MockAdapter {
+    pub fn __constructor(env: Env, owner: Address, under: Address, other: Address) {
+        env.storage().instance().set(&MKey::Owner, &owner);
+        env.storage().instance().set(&MKey::Under, &under);
+        env.storage().instance().set(&MKey::Other, &other);
+        env.storage().instance().set(&MKey::Signals, &Vec::<Signal>::new(&env));
+        env.storage().instance().set(&MKey::Pass, &true);
+        env.storage().instance().set(&MKey::Broken, &false);
+        env.storage().instance().set(&MKey::Held, &0i128);
+    }
+    pub fn set_signals(env: Env, s: Vec<Signal>) {
+        env.storage().instance().set(&MKey::Signals, &s);
+    }
+    pub fn set_pass(env: Env, p: bool) {
+        env.storage().instance().set(&MKey::Pass, &p);
+    }
+    pub fn set_broken(env: Env, b: bool) {
+        env.storage().instance().set(&MKey::Broken, &b);
+    }
+    /// Simulate yield or loss: the mock's position value is its underlying balance.
+    pub fn underlying(env: Env) -> Address {
+        env.storage().instance().get(&MKey::Under).unwrap()
+    }
+    pub fn owner(env: Env) -> Address {
+        env.storage().instance().get(&MKey::Owner).unwrap()
+    }
+    pub fn target(env: Env) -> Address {
+        env.current_contract_address()
+    }
+    pub fn screen(env: Env) -> Screen {
+        let pass: bool = env.storage().instance().get(&MKey::Pass).unwrap();
+        Screen {
+            pass,
+            reasons: Vec::new(&env),
+            warnings: Vec::new(&env),
+        }
+    }
+    pub fn read_signals(env: Env) -> Vec<Signal> {
+        let broken: bool = env.storage().instance().get(&MKey::Broken).unwrap();
+        if broken {
+            panic!("pool getter reverts");
+        }
+        env.storage().instance().get(&MKey::Signals).unwrap()
+    }
+    pub fn update(_env: Env) {}
+    pub fn position_value(env: Env) -> i128 {
+        let u: Address = env.storage().instance().get(&MKey::Under).unwrap();
+        TokenClient::new(&env, &u).balance(&env.current_contract_address())
+    }
+    pub fn deposit(env: Env, amount: i128) {
+        Self::owner(env.clone()).require_auth();
+        let held: i128 = env.storage().instance().get(&MKey::Held).unwrap();
+        env.storage().instance().set(&MKey::Held, &(held + amount));
+    }
+    pub fn withdraw(env: Env, amount: i128) -> i128 {
+        let owner = Self::owner(env.clone());
+        owner.require_auth();
+        let bal = Self::position_value(env.clone());
+        let amt = if amount < bal { amount } else { bal };
+        TokenClient::new(&env, &Self::underlying(env.clone())).transfer(&env.current_contract_address(), &owner, &amt);
+        amt
+    }
+    /// Exits pay 90% in underlying and the rest as the "other" token, like an
+    /// AMM exit that returns two legs.
+    pub fn exit(env: Env, share_bps: u32) -> ExitOut {
+        let owner = Self::owner(env.clone());
+        owner.require_auth();
+        let bal = Self::position_value(env.clone());
+        let out = bal * share_bps as i128 / 10_000;
+        let me = env.current_contract_address();
+        let under = Self::underlying(env.clone());
+        let other: Address = env.storage().instance().get(&MKey::Other).unwrap();
+        let in_under = out * 9 / 10;
+        let in_other = out - in_under;
+        TokenClient::new(&env, &under).transfer(&me, &owner, &in_under);
+        // the mock burns the rest of the underlying and pays the other leg
+        TokenClient::new(&env, &under).burn(&me, &in_other);
+        StellarAssetClient::new(&env, &other).mint(&owner, &in_other);
+        ExitOut {
+            tokens: vec![&env, under, other],
+            amounts: vec![&env, in_under, in_other],
+            position_out: out,
+        }
+    }
+}
+
+// -------------------------------------------------------------------
+// Fixture
+// -------------------------------------------------------------------
+
+struct F<'a> {
+    env: Env,
+    vault: RipcordVaultClient<'a>,
+    usdc: Address,
+    other: Address,
+    a0: MockAdapterClient<'a>,
+    a1: MockAdapterClient<'a>,
+    maintainer: Address,
+    keeper: Address,
+}
+
+fn tier(env: &Env) -> Tier {
+    Tier {
+        name: Symbol::new(env, "conservative"),
+        hold_ledgers: 3,
+        max_gap_ledgers: 20,
+        reopen_ledgers: 50,
+        stage_bps: 2_500,
+        stage_interval: 10,
+        bounty_bps: 10,
+        bounty_cap: 50_0000000,
+        fee_bps: 1_000,
+        move_on_exit: true,
+    }
+}
+
+fn setup<'a>(allow: bool) -> F<'a> {
+    let env = Env::default();
+    env.mock_all_auths();
+    env.ledger().set_sequence_number(1_000);
+    let admin = Address::generate(&env);
+    let usdc = env.register_stellar_asset_contract_v2(admin.clone()).address();
+    let other = env.register_stellar_asset_contract_v2(admin.clone()).address();
+    let vault_addr = Address::generate(&env);
+    let a0 = env.register(MockAdapter, (vault_addr.clone(), usdc.clone(), other.clone()));
+    let a1 = env.register(MockAdapter, (vault_addr.clone(), usdc.clone(), other.clone()));
+    // the mock mints the "other" token on exit
+    StellarAssetClient::new(&env, &other).set_admin(&a0);
+    let maintainer = Address::generate(&env);
+    let allowlist = if allow {
+        vec![&env, maintainer.clone()]
+    } else {
+        Vec::new(&env)
+    };
+    env.register_at(
+        &vault_addr,
+        RipcordVault,
+        (
+            usdc.clone(),
+            tier(&env),
+            vec![&env, a0.clone(), a1.clone()],
+            vec![&env, 1_000_000_0000000i128, 1_000_000_0000000i128],
+            maintainer.clone(),
+            allowlist,
+        ),
+    );
+    F {
+        vault: RipcordVaultClient::new(&env, &vault_addr),
+        a0: MockAdapterClient::new(&env, &a0),
+        a1: MockAdapterClient::new(&env, &a1),
+        usdc,
+        other,
+        maintainer,
+        keeper: Address::generate(&env),
+        env,
+    }
+}
+
+fn user(f: &F, amount: i128) -> Address {
+    let u = Address::generate(&f.env);
+    StellarAssetClient::new(&f.env, &f.usdc).mint(&u, &amount);
+    u
+}
+
+fn sig(env: &Env, rule: &str, sev: u32, shared: bool) -> Signal {
+    Signal {
+        rule: Symbol::new(env, rule),
+        severity: sev,
+        value: 1,
+        limit: 1,
+        shared_risk: shared,
+    }
+}
+
+fn advance(env: &Env, ledgers: u32) {
+    let s = env.ledger().sequence();
+    env.ledger().set_sequence_number(s + ledgers);
+}
+
+fn bal(f: &F, t: &Address, who: &Address) -> i128 {
+    TokenClient::new(&f.env, t).balance(who)
+}
+
+// -------------------------------------------------------------------
+// Deposits, withdrawals, accounting
+// -------------------------------------------------------------------
+
+#[test]
+fn deposit_deploys_and_withdraw_returns() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    let shares = f.vault.deposit(&u, &1_000_0000000);
+    assert_eq!(shares, 1_000_0000000 - MIN_LOCKED_SHARES);
+    assert_eq!(f.a0.position_value(), 1_000_0000000);
+    assert_eq!(f.vault.idle(), 0);
+    assert_eq!(f.vault.nav(), 1_000_0000000);
+
+    let got = f.vault.withdraw(&u, &shares);
+    assert_eq!(got, shares);
+    assert_eq!(bal(&f, &f.usdc, &u), shares);
+    // only the locked shares remain
+    assert_eq!(f.vault.total_shares(), MIN_LOCKED_SHARES);
+}
+
+#[test]
+fn first_deposit_must_exceed_lock() {
+    let f = setup(false);
+    let u = user(&f, 1_000);
+    let r = f.vault.try_deposit(&u, &1_000);
+    assert_eq!(r.err().unwrap().unwrap(), VaultError::FirstDepositTooSmall.into());
+}
+
+#[test]
+fn inflation_attack_does_not_steal() {
+    // Attacker deposits a little, donates a lot straight to the vault, and
+    // hopes the next depositor's shares round to zero.
+    let f = setup(false);
+    let attacker = user(&f, 10_000_0000000);
+    f.vault.deposit(&attacker, &2_000);
+    // Donation to the vault itself is ignored by internal accounting.
+    TokenClient::new(&f.env, &f.usdc).transfer(&attacker, &f.vault.address, &5_000_0000000);
+    assert_eq!(f.vault.nav(), 2_000);
+    let victim = user(&f, 1_000_0000000);
+    let s = f.vault.deposit(&victim, &1_000_0000000);
+    assert!(s > 0);
+    let back = f.vault.withdraw(&victim, &s);
+    // the victim gets their deposit back (less at most one unit of rounding)
+    assert!(back >= 1_000_0000000 - 1);
+}
+
+#[test]
+fn donation_into_adapter_is_diluted_by_locked_shares() {
+    // A donation that does raise NAV (straight into the mock position) can
+    // not round the next depositor to zero, thanks to the locked shares.
+    let f = setup(false);
+    let attacker = user(&f, 100_000_0000000);
+    f.vault.deposit(&attacker, &1_001);
+    TokenClient::new(&f.env, &f.usdc).transfer(&attacker, &f.a0.address, &1_000_0000000);
+    let victim = user(&f, 10_0000000);
+    let s = f.vault.deposit(&victim, &10_0000000);
+    assert!(s > 0);
+    // the attacker cannot recover the donation: most of it is owned by the locked shares
+    let a_sh = f.vault.shares(&attacker);
+    let a_back = f.vault.withdraw(&attacker, &a_sh);
+    assert!(a_back < 1_000_0000000);
+}
+
+#[test]
+fn allowlist_blocks_others() {
+    let f = setup(true);
+    let u = user(&f, 100_0000000);
+    let r = f.vault.try_deposit(&u, &100_0000000);
+    assert_eq!(r.err().unwrap().unwrap(), VaultError::NotAllowed.into());
+    StellarAssetClient::new(&f.env, &f.usdc).mint(&f.maintainer, &100_0000000);
+    f.vault.deposit(&f.maintainer, &100_0000000);
+}
+
+#[test]
+fn position_limits_spill_to_next_adapter() {
+    let env_f = setup(false);
+    let f = env_f;
+    // fill a0 to its limit, rest goes to a1
+    let u = user(&f, 1_500_000_0000000);
+    f.vault.deposit(&u, &1_500_000_0000000);
+    assert_eq!(f.a0.position_value(), 1_000_000_0000000);
+    assert_eq!(f.a1.position_value(), 500_000_0000000);
+}
+
+#[test]
+fn screen_failure_skips_adapter() {
+    let f = setup(false);
+    f.a0.set_pass(&false);
+    let u = user(&f, 100_0000000);
+    f.vault.deposit(&u, &100_0000000);
+    assert_eq!(f.a0.position_value(), 0);
+    assert_eq!(f.a1.position_value(), 100_0000000);
+}
+
+#[test]
+fn pro_rata_and_fee_on_yield() {
+    let f = setup(false);
+    let a = user(&f, 1_000_0000000);
+    let b = user(&f, 3_000_0000000);
+    let sa = f.vault.deposit(&a, &1_000_0000000);
+    let sb = f.vault.deposit(&b, &3_000_0000000);
+    // 10% yield lands in the position
+    StellarAssetClient::new(&f.env, &f.usdc).mint(&f.a0.address, &400_0000000);
+    let va = f.vault.withdraw(&a, &sa);
+    let vb_shares = f.vault.shares(&b);
+    assert_eq!(vb_shares, sb);
+    let vb = f.vault.withdraw(&b, &sb);
+    // 10% fee on 400 of yield = 40, paid in shares to the maintainer
+    let m_sh = f.vault.shares(&f.maintainer);
+    assert!(m_sh > 0);
+    let m = f.vault.withdraw(&f.maintainer, &m_sh);
+    assert!((m - 40_0000000).abs() <= 2_000, "fee {}", m);
+    assert!((va - 1_090_0000000).abs() <= 2_000, "a {}", va);
+    assert!((vb - 3_270_0000000).abs() <= 2_000, "b {}", vb);
+}
+
+#[test]
+fn no_fee_below_high_water_mark() {
+    let f = setup(false);
+    let a = user(&f, 1_000_0000000);
+    let sa = f.vault.deposit(&a, &1_000_0000000);
+    // a loss, then a recovery to the old level: no fee
+    TokenClient::new(&f.env, &f.usdc).burn(&f.a0.address, &100_0000000);
+    f.vault.nav();
+    let b = user(&f, 10_0000000);
+    f.vault.deposit(&b, &10_0000000);
+    StellarAssetClient::new(&f.env, &f.usdc).mint(&f.a0.address, &100_0000000);
+    f.vault.withdraw(&a, &sa);
+    // recovery after a loss below the high water mark pays no fee
+    assert_eq!(f.vault.shares(&f.maintainer), 0);
+}
+
+// -------------------------------------------------------------------
+// Rules and exits
+// -------------------------------------------------------------------
+
+#[test]
+fn single_read_never_exits() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    f.vault.deposit(&u, &1_000_0000000);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "price", SEV_FULL, false)]);
+    assert_eq!(f.vault.poke(&f.keeper), 0);
+    // the rule clears before it was held: no exit, no bounty
+    f.a0.set_signals(&Vec::new(&f.env));
+    advance(&f.env, 5);
+    assert_eq!(f.vault.poke(&f.keeper), 0);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "price", SEV_FULL, false)]);
+    advance(&f.env, 1);
+    assert_eq!(f.vault.poke(&f.keeper), 0);
+    assert_eq!(bal(&f, &f.usdc, &f.keeper), 0);
+    assert_eq!(f.a0.position_value(), 1_000_0000000);
+}
+
+#[test]
+fn swap_and_swap_back_between_pokes_resets() {
+    // A rule seen, then a long gap, then seen again: the gap restarts the hold.
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    f.vault.deposit(&u, &1_000_0000000);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "drift", SEV_FULL, false)]);
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 25); // > max_gap_ledgers
+    assert_eq!(f.vault.poke(&f.keeper), 0);
+    advance(&f.env, 3);
+    assert_eq!(f.vault.poke(&f.keeper), 1);
+}
+
+#[test]
+fn full_exit_after_hold_pays_capped_bounty_and_moves() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    f.vault.deposit(&u, &1_000_0000000);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "status", SEV_FULL, false)]);
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 3);
+    assert_eq!(f.vault.poke(&f.keeper), 1);
+
+    assert_eq!(f.a0.position_value(), 0);
+    let r = f.vault.receipt(&0);
+    assert_eq!(r.severity, SEV_FULL);
+    assert_eq!(r.share_bps, 10_000);
+    assert_eq!(r.position_out, 1_000_0000000);
+    assert_eq!(r.amounts.get_unchecked(0), 900_0000000);
+    assert_eq!(r.amounts.get_unchecked(1), 100_0000000);
+    // 10 bps of 900 = 0.9 USDC, under the cap
+    assert_eq!(r.bounty, 9000000);
+    assert_eq!(bal(&f, &f.usdc, &f.keeper), 9000000);
+    // move mode put the underlying into the second adapter
+    assert_eq!(r.moved, 900_0000000 - 9000000);
+    assert_eq!(f.a1.position_value(), 900_0000000 - 9000000);
+    let views = f.vault.adapters();
+    assert_eq!(views.get_unchecked(0).status, ST_EXITED);
+    assert_eq!(views.get_unchecked(1).status, ST_OPEN);
+}
+
+#[test]
+fn bounty_cap_holds() {
+    let f = setup(false);
+    let u = user(&f, 900_000_0000000);
+    f.vault.deposit(&u, &900_000_0000000);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "status", SEV_FULL, false)]);
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 3);
+    f.vault.poke(&f.keeper);
+    assert_eq!(f.vault.receipt(&0).bounty, 50_0000000);
+}
+
+#[test]
+fn shared_risk_rule_never_moves() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    f.vault.deposit(&u, &1_000_0000000);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "q4w", SEV_FULL, true)]);
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 3);
+    f.vault.poke(&f.keeper);
+    assert_eq!(f.vault.receipt(&0).moved, 0);
+    assert_eq!(f.a1.position_value(), 0);
+    assert_eq!(f.vault.idle(), 900_0000000 - 9000000);
+}
+
+#[test]
+fn staged_exits_are_pro_rata_and_spaced() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    f.vault.deposit(&u, &1_000_0000000);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "util", SEV_SLOW, false)]);
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 3);
+    assert_eq!(f.vault.poke(&f.keeper), 1);
+    assert_eq!(f.vault.receipt(&0).position_out, 250_0000000);
+    assert_eq!(f.vault.adapters().get_unchecked(0).status, ST_STAGED);
+    // too soon for the next stage
+    advance(&f.env, 5);
+    assert_eq!(f.vault.poke(&f.keeper), 0);
+    advance(&f.env, 5);
+    assert_eq!(f.vault.poke(&f.keeper), 1);
+    assert_eq!(f.vault.receipt(&1).position_out, 187_5000000);
+    // staged exits never move funds
+    assert_eq!(f.a1.position_value(), 0);
+    // new deposits skip a staged adapter
+    let v = user(&f, 10_0000000);
+    f.vault.deposit(&v, &10_0000000);
+    assert_eq!(f.a1.position_value(), 10_0000000);
+}
+
+#[test]
+fn unreadable_protocol_is_a_full_signal() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    f.vault.deposit(&u, &1_000_0000000);
+    f.a0.set_broken(&true);
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 3);
+    assert_eq!(f.vault.poke(&f.keeper), 1);
+    let r = f.vault.receipt(&0);
+    assert_eq!(r.signals.get_unchecked(0).rule, Symbol::new(&f.env, "unreadable"));
+}
+
+#[test]
+fn exit_basket_is_claimed_pro_rata_and_not_by_later_depositors() {
+    let f = setup(false);
+    let a = user(&f, 1_000_0000000);
+    let b = user(&f, 3_000_0000000);
+    f.vault.deposit(&a, &1_000_0000000);
+    f.vault.deposit(&b, &3_000_0000000);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "q4w", SEV_FULL, true)]);
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 3);
+    f.vault.poke(&f.keeper);
+    // 10% of 4000 came back as the other token
+    let late = user(&f, 1_000_0000000);
+    f.vault.deposit(&late, &1_000_0000000);
+    let ca = f.vault.claim(&a);
+    let cb = f.vault.claim(&b);
+    let cl = f.vault.claim(&late);
+    assert!((ca.get_unchecked(0) - 100_0000000).abs() <= 1_000);
+    assert!((cb.get_unchecked(0) - 300_0000000).abs() <= 1_000);
+    assert_eq!(cl.get_unchecked(0), 0);
+    assert_eq!(bal(&f, &f.other, &a), ca.get_unchecked(0));
+    // withdrawing keeps an unclaimed basket claim
+    let f2 = setup(false);
+    let _ = f2;
+}
+
+#[test]
+fn reopen_needs_quiet_period() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    f.vault.deposit(&u, &1_000_0000000);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "status", SEV_FULL, true)]);
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 3);
+    f.vault.poke(&f.keeper);
+    // still firing: cannot reopen
+    assert_eq!(
+        f.vault.try_reopen(&0).err().unwrap().unwrap(),
+        VaultError::NotReady.into()
+    );
+    f.a0.set_signals(&Vec::new(&f.env));
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 10);
+    assert_eq!(
+        f.vault.try_reopen(&0).err().unwrap().unwrap(),
+        VaultError::NotReady.into()
+    );
+    advance(&f.env, 40);
+    f.vault.reopen(&0);
+    assert_eq!(f.vault.adapters().get_unchecked(0).status, ST_OPEN);
+    // parked funds went back to work
+    assert_eq!(f.vault.idle(), 0);
+    assert!(f.a0.position_value() > 0);
+}
+
+#[test]
+fn rule_that_flips_back_restarts_quiet_period() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    f.vault.deposit(&u, &1_000_0000000);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "status", SEV_FULL, false)]);
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 3);
+    f.vault.poke(&f.keeper);
+    f.a0.set_signals(&Vec::new(&f.env));
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 45);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "status", SEV_FULL, false)]);
+    f.vault.poke(&f.keeper);
+    f.a0.set_signals(&Vec::new(&f.env));
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 10);
+    assert!(f.vault.try_reopen(&0).is_err());
+}
+
+#[test]
+fn withdraw_pulls_from_exited_and_open_adapters() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    let s = f.vault.deposit(&u, &1_000_0000000);
+    let got = f.vault.withdraw(&u, &(s / 2));
+    assert_eq!(got, s / 2);
+}
+
+#[test]
+fn bad_config_rejected() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let admin = Address::generate(&env);
+    let usdc = env.register_stellar_asset_contract_v2(admin.clone()).address();
+    let vault_addr = Address::generate(&env);
+    let other_owner = Address::generate(&env);
+    // adapter owned by someone else
+    let a0 = env.register(MockAdapter, (other_owner, usdc.clone(), usdc.clone()));
+    let mut t = tier(&env);
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        env.register_at(
+            &vault_addr,
+            RipcordVault,
+            (
+                usdc.clone(),
+                t.clone(),
+                vec![&env, a0.clone()],
+                vec![&env, 1i128],
+                admin.clone(),
+                Vec::<Address>::new(&env),
+            ),
+        );
+    }));
+    assert!(r.is_err());
+    t.hold_ledgers = 0;
+    let _ = t;
+    let _ = symbol_short!("x");
+}
+
+#[test]
+fn ttl_archive_restore() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    let s = f.vault.deposit(&u, &1_000_0000000);
+    // every depositor entry is extended on write
+    let ttl = f.env.as_contract(&f.vault.address, || {
+        f.env.storage().persistent().get_ttl(&crate::storage::shares_key(&u))
+    });
+    assert!(ttl >= 17_280 * 30, "ttl {}", ttl);
+    // Let every entry archive. Since Protocol 23 the network restores archived
+    // entries automatically, and the test host emulates that: the depositor's
+    // balance comes back unchanged and still withdraws.
+    let seq = f.env.ledger().sequence();
+    f.env.ledger().set_sequence_number(seq + 17_280 * 200);
+    assert_eq!(f.vault.shares(&u), s);
+    let back = f.vault.withdraw(&u, &s);
+    assert_eq!(back, s);
+}

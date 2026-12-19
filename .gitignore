@@ -1,0 +1,8 @@
+target/
+.stellar/
+.env
+*.secret
+vendor/mainnet/
+demo/out/
+node_modules/
+test_snapshots/

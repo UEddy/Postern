@@ -1,0 +1,720 @@
+//! Ripcord vault: a guarded position manager for Stellar DeFi.
+//!
+//! Depositors put one underlying asset into the vault and receive shares. The
+//! vault supplies that asset through a fixed set of protocol adapters. Anyone
+//! can call `poke`: the vault reads every adapter's on-chain danger signals,
+//! and when a rule has held for `hold_ledgers` it leaves the protocol, in full
+//! or in stages, records an exit receipt and pays the caller a capped bounty.
+//! `reopen` is permissionless once every rule has stayed false for
+//! `reopen_ledgers`.
+//!
+//! There is no admin. The tier rules, the adapter set, the position limits and
+//! the depositor allowlist are fixed in the constructor. A change means a new
+//! instance.
+#![no_std]
+#![allow(clippy::inconsistent_digit_grouping, clippy::zero_prefixed_literal, clippy::too_many_arguments)]
+
+mod storage;
+mod types;
+
+#[cfg(test)]
+mod test;
+
+use ripcord_shared::{math, AdapterClient, ExitOut, Signal, SEV_FULL, SEV_SLOW};
+use soroban_sdk::{contract, contractevent, contractimpl, panic_with_error, token, Address, Env, Map, Symbol, Vec};
+use storage as st;
+pub use types::*;
+
+/// Shares locked forever on the first deposit (inflation attack guard).
+pub const MIN_LOCKED_SHARES: i128 = 1_000;
+/// Fixed point scale for share prices and basket indexes.
+pub const SCALE: i128 = 1_000_000_000_000;
+pub const MAX_ADAPTERS: u32 = 6;
+
+#[contractevent(topics = ["ripcord", "exit"])]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ExitEvent {
+    #[topic]
+    pub adapter: Address,
+    pub receipt: u32,
+    pub severity: u32,
+    pub position_out: i128,
+    pub bounty: i128,
+}
+
+#[contractevent(topics = ["ripcord", "reopen"])]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ReopenEvent {
+    #[topic]
+    pub adapter: Address,
+    pub ledger: u32,
+}
+
+#[contractevent(topics = ["ripcord", "deposit"])]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DepositEvent {
+    #[topic]
+    pub from: Address,
+    pub amount: i128,
+    pub shares: i128,
+}
+
+#[contractevent(topics = ["ripcord", "withdraw"])]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WithdrawEvent {
+    #[topic]
+    pub owner: Address,
+    pub amount: i128,
+    pub shares: i128,
+}
+
+#[contract]
+pub struct RipcordVault;
+
+#[contractimpl]
+impl RipcordVault {
+    /// * `underlying` - the asset depositors bring (USDC, or an LP share token
+    ///   for AMM instances).
+    /// * `tier` - the fixed rule set.
+    /// * `adapters` - adapter contracts, in deployment order. Each must name this
+    ///   vault as its owner and `underlying` as its underlying.
+    /// * `limits` - maximum position value per adapter, same order.
+    /// * `maintainer` - receives the fee on yield, in shares.
+    /// * `allowlist` - depositors allowed in; empty means anyone.
+    pub fn __constructor(
+        env: Env,
+        underlying: Address,
+        tier: Tier,
+        adapters: Vec<Address>,
+        limits: Vec<i128>,
+        maintainer: Address,
+        allowlist: Vec<Address>,
+    ) {
+        if adapters.is_empty()
+            || adapters.len() > MAX_ADAPTERS
+            || adapters.len() != limits.len()
+            || tier.hold_ledgers == 0
+            || tier.max_gap_ledgers < tier.hold_ledgers
+            || tier.stage_bps == 0
+            || tier.stage_bps > 10_000
+            || tier.bounty_bps > 1_000
+            || tier.bounty_cap < 0
+            || tier.fee_bps > 3_000
+        {
+            panic_with_error!(&env, VaultError::BadConfig);
+        }
+        let me = env.current_contract_address();
+        for (i, a) in adapters.iter().enumerate() {
+            let c = AdapterClient::new(&env, &a);
+            if c.owner() != me || c.underlying() != underlying {
+                panic_with_error!(&env, VaultError::BadConfig);
+            }
+            if limits.get_unchecked(i as u32) <= 0 {
+                panic_with_error!(&env, VaultError::BadConfig);
+            }
+            // No two adapters may be the same contract.
+            for j in 0..(i as u32) {
+                if adapters.get_unchecked(j) == a {
+                    panic_with_error!(&env, VaultError::BadConfig);
+                }
+            }
+            st::set_adapter_state(
+                &env,
+                i as u32,
+                &AdapterState {
+                    status: ST_OPEN,
+                    first_seen: Map::new(&env),
+                    last_obs: 0,
+                    clear_since: env.ledger().sequence(),
+                    last_stage: 0,
+                },
+            );
+        }
+        st::set_config(&env, &underlying, &tier, &adapters, &limits, &maintainer);
+        for a in allowlist.iter() {
+            st::set_allowed(&env, &a);
+        }
+        st::set_allowlist_on(&env, !allowlist.is_empty());
+        st::set_hwm(&env, SCALE);
+    }
+
+    // ---------------------------------------------------------------
+    // Depositors
+    // ---------------------------------------------------------------
+
+    /// Deposit `amount` of underlying. Returns the shares minted. The amount
+    /// goes to open adapters that pass their screen and fire no rule; the rest
+    /// waits in the vault.
+    pub fn deposit(env: Env, from: Address, amount: i128) -> i128 {
+        from.require_auth();
+        st::bump_instance(&env);
+        if amount <= 0 {
+            panic_with_error!(&env, VaultError::ZeroAmount);
+        }
+        if st::allowlist_on(&env) && !st::is_allowed(&env, &from) {
+            panic_with_error!(&env, VaultError::NotAllowed);
+        }
+        let nav = Self::nav_or_panic(&env);
+        Self::accrue_fee(&env, nav);
+        let total = st::total_shares(&env);
+        let me = env.current_contract_address();
+
+        let shares = if total == 0 {
+            if amount <= MIN_LOCKED_SHARES {
+                panic_with_error!(&env, VaultError::FirstDepositTooSmall);
+            }
+            Self::mint(&env, &me, MIN_LOCKED_SHARES);
+            amount - MIN_LOCKED_SHARES
+        } else {
+            // nav > 0 whenever shares exist, except after a total loss; then
+            // nobody can enter at a price.
+            if nav <= 0 {
+                panic_with_error!(&env, VaultError::NotReady);
+            }
+            math::mul_div_floor(&env, amount, total, nav)
+        };
+        if shares <= 0 {
+            panic_with_error!(&env, VaultError::ZeroAmount);
+        }
+
+        token::Client::new(&env, &st::underlying(&env)).transfer(&from, &me, &amount);
+        st::set_idle(&env, st::idle(&env).checked_add(amount).expect("overflow"));
+        Self::mint(&env, &from, shares);
+        Self::deploy(&env, amount);
+        DepositEvent { from, amount, shares }.publish(&env);
+        shares
+    }
+
+    /// Burn `shares` and receive their value in underlying. Exit tokens other
+    /// than the underlying stay claimable through `claim`.
+    pub fn withdraw(env: Env, owner: Address, shares: i128) -> i128 {
+        owner.require_auth();
+        st::bump_instance(&env);
+        if shares <= 0 {
+            panic_with_error!(&env, VaultError::ZeroAmount);
+        }
+        if st::shares(&env, &owner) < shares {
+            panic_with_error!(&env, VaultError::NoShares);
+        }
+        let nav = Self::nav_or_panic(&env);
+        Self::accrue_fee(&env, nav);
+        let total = st::total_shares(&env);
+        let assets = math::mul_div_floor(&env, shares, nav, total);
+        Self::burn(&env, &owner, shares);
+
+        let mut idle = st::idle(&env);
+        if idle < assets {
+            let adapters = st::adapters(&env);
+            let me = env.current_contract_address();
+            let under = token::Client::new(&env, &st::underlying(&env));
+            for a in adapters.iter() {
+                if idle >= assets {
+                    break;
+                }
+                let need = assets - idle;
+                let before = under.balance(&me);
+                let _ = AdapterClient::new(&env, &a).try_withdraw(&need);
+                let got = under.balance(&me) - before;
+                if got > 0 {
+                    idle = idle.checked_add(got).expect("overflow");
+                }
+            }
+        }
+        if idle < assets {
+            panic_with_error!(&env, VaultError::InsufficientLiquidity);
+        }
+        st::set_idle(&env, idle - assets);
+        if assets > 0 {
+            token::Client::new(&env, &st::underlying(&env)).transfer(&env.current_contract_address(), &owner, &assets);
+        }
+        WithdrawEvent {
+            owner,
+            amount: assets,
+            shares,
+        }
+        .publish(&env);
+        assets
+    }
+
+    /// Send `user` every exit token (other than the underlying) owed to their
+    /// shares. Returns the amounts, same order as `basket()`.
+    pub fn claim(env: Env, user: Address) -> Vec<i128> {
+        st::bump_instance(&env);
+        Self::settle(&env, &user);
+        let me = env.current_contract_address();
+        let mut out = Vec::new(&env);
+        for t in st::basket(&env).iter() {
+            let owed = st::owed(&env, &user, &t);
+            let bal = st::basket_bal(&env, &t);
+            let pay = if owed < bal { owed } else { bal };
+            if pay > 0 {
+                st::set_owed(&env, &user, &t, owed - pay);
+                st::set_basket_bal(&env, &t, bal - pay);
+                token::Client::new(&env, &t).transfer(&me, &user, &pay);
+            }
+            out.push_back(pay);
+        }
+        out
+    }
+
+    // ---------------------------------------------------------------
+    // Keepers (permissionless)
+    // ---------------------------------------------------------------
+
+    /// Read every adapter, advance the hold counters and act on confirmed
+    /// rules. `caller` receives the capped bounty for any exit. Returns the
+    /// number of exits made.
+    pub fn poke(env: Env, caller: Address) -> u32 {
+        caller.require_auth();
+        st::bump_instance(&env);
+        let tier = st::tier(&env);
+        let adapters = st::adapters(&env);
+        let now = env.ledger().sequence();
+        let mut exits = 0u32;
+
+        for (i, a) in adapters.iter().enumerate() {
+            let i = i as u32;
+            let client = AdapterClient::new(&env, &a);
+            let mut state = st::adapter_state(&env, i);
+            let signals = Self::read_or_unreadable(&env, &client);
+
+            // Hold counters: a rule keeps its first-seen ledger only while it
+            // keeps reading true and observations are close enough together.
+            let fresh = state.last_obs == 0 || now - state.last_obs > tier.max_gap_ledgers;
+            let mut seen: Map<Symbol, u32> = Map::new(&env);
+            for s in signals.iter() {
+                let first = if fresh {
+                    now
+                } else {
+                    state.first_seen.get(s.rule.clone()).unwrap_or(now)
+                };
+                seen.set(s.rule.clone(), first);
+            }
+            state.first_seen = seen.clone();
+            state.last_obs = now;
+            if signals.is_empty() {
+                if state.clear_since == 0 {
+                    state.clear_since = now;
+                }
+            } else {
+                state.clear_since = 0;
+            }
+
+            // Confirmed rules: held for at least hold_ledgers.
+            let mut confirmed: Vec<Signal> = Vec::new(&env);
+            let mut sev = 0u32;
+            let mut shared = false;
+            for s in signals.iter() {
+                let first = seen.get(s.rule.clone()).unwrap_or(now);
+                if now - first >= tier.hold_ledgers {
+                    if s.severity > sev {
+                        sev = s.severity;
+                    }
+                    shared = shared || s.shared_risk;
+                    confirmed.push_back(s);
+                }
+            }
+
+            if sev >= SEV_SLOW {
+                let share_bps = if sev >= SEV_FULL {
+                    10_000
+                } else if state.last_stage == 0 || now - state.last_stage >= tier.stage_interval {
+                    tier.stage_bps
+                } else {
+                    0
+                };
+                let value = client.try_position_value().ok().and_then(|r| r.ok()).unwrap_or(0);
+                if sev >= SEV_FULL {
+                    state.status = ST_EXITED;
+                } else if state.status == ST_OPEN {
+                    state.status = ST_STAGED;
+                }
+                if share_bps > 0 && value > 0 {
+                    if sev < SEV_FULL {
+                        state.last_stage = now;
+                    }
+                    st::set_adapter_state(&env, i, &state);
+                    if Self::do_exit(&env, i, &a, &client, &caller, &tier, sev, &confirmed, share_bps, shared) {
+                        exits += 1;
+                    }
+                    continue;
+                }
+            }
+            st::set_adapter_state(&env, i, &state);
+        }
+        exits
+    }
+
+    /// Reopen an adapter after every rule has stayed false for
+    /// `reopen_ledgers`, then put idle funds back to work.
+    pub fn reopen(env: Env, index: u32) {
+        st::bump_instance(&env);
+        let adapters = st::adapters(&env);
+        if index >= adapters.len() {
+            panic_with_error!(&env, VaultError::BadIndex);
+        }
+        let tier = st::tier(&env);
+        let now = env.ledger().sequence();
+        let a = adapters.get_unchecked(index);
+        let client = AdapterClient::new(&env, &a);
+        let mut state = st::adapter_state(&env, index);
+        let signals = Self::read_or_unreadable(&env, &client);
+        if state.status == ST_OPEN
+            || !signals.is_empty()
+            || state.clear_since == 0
+            || now - state.clear_since < tier.reopen_ledgers
+            || !client.screen().pass
+        {
+            panic_with_error!(&env, VaultError::NotReady);
+        }
+        state.status = ST_OPEN;
+        state.first_seen = Map::new(&env);
+        state.last_stage = 0;
+        st::set_adapter_state(&env, index, &state);
+        ReopenEvent {
+            adapter: a,
+            ledger: now,
+        }
+        .publish(&env);
+        let idle = st::idle(&env);
+        Self::deploy(&env, idle);
+    }
+
+    /// Move every adapter's rate limited reference values. Permissionless.
+    pub fn update(env: Env) {
+        st::bump_instance(&env);
+        for a in st::adapters(&env).iter() {
+            let _ = AdapterClient::new(&env, &a).try_update();
+        }
+    }
+
+    /// Anyone can extend the vault's storage lifetime.
+    pub fn extend_ttl(env: Env) {
+        st::bump_instance(&env);
+    }
+
+    // ---------------------------------------------------------------
+    // Views
+    // ---------------------------------------------------------------
+
+    pub fn underlying(env: Env) -> Address {
+        st::underlying(&env)
+    }
+
+    pub fn tier(env: Env) -> Tier {
+        st::tier(&env)
+    }
+
+    pub fn maintainer(env: Env) -> Address {
+        st::maintainer(&env)
+    }
+
+    pub fn total_shares(env: Env) -> i128 {
+        st::total_shares(&env)
+    }
+
+    pub fn shares(env: Env, user: Address) -> i128 {
+        st::shares(&env, &user)
+    }
+
+    pub fn idle(env: Env) -> i128 {
+        st::idle(&env)
+    }
+
+    /// Net asset value in underlying: idle plus every adapter's position.
+    pub fn nav(env: Env) -> i128 {
+        Self::nav_or_panic(&env)
+    }
+
+    /// Underlying value of `user`'s shares at the current NAV.
+    pub fn value_of(env: Env, user: Address) -> i128 {
+        let total = st::total_shares(&env);
+        if total == 0 {
+            return 0;
+        }
+        math::mul_div_floor(&env, st::shares(&env, &user), Self::nav_or_panic(&env), total)
+    }
+
+    pub fn basket(env: Env) -> Vec<Address> {
+        st::basket(&env)
+    }
+
+    /// Exit tokens `user` can claim now for `token`.
+    pub fn owed(env: Env, user: Address, token: Address) -> i128 {
+        let idx = st::acc_idx(&env, &token);
+        let paid = st::user_idx(&env, &user, &token);
+        let sh = st::shares(&env, &user);
+        st::owed(&env, &user, &token) + math::mul_div_floor(&env, sh, idx - paid, SCALE)
+    }
+
+    pub fn adapters(env: Env) -> Vec<AdapterView> {
+        let mut out = Vec::new(&env);
+        let limits = st::limits(&env);
+        for (i, a) in st::adapters(&env).iter().enumerate() {
+            let i = i as u32;
+            let c = AdapterClient::new(&env, &a);
+            let state = st::adapter_state(&env, i);
+            let value = c.try_position_value().ok().and_then(|r| r.ok());
+            let signals = c.try_read_signals().ok().and_then(|r| r.ok());
+            out.push_back(AdapterView {
+                adapter: a.clone(),
+                target: c.try_target().ok().and_then(|r| r.ok()).unwrap_or(a.clone()),
+                status: state.status,
+                limit: limits.get_unchecked(i),
+                value: value.unwrap_or(-1),
+                readable: value.is_some() && signals.is_some(),
+                signals: signals.unwrap_or(Vec::new(&env)),
+                first_seen: state.first_seen,
+                clear_since: state.clear_since,
+            });
+        }
+        out
+    }
+
+    pub fn receipt_count(env: Env) -> u32 {
+        st::receipt_count(&env)
+    }
+
+    pub fn receipt(env: Env, id: u32) -> Receipt {
+        match st::receipt(&env, id) {
+            Some(r) => r,
+            None => panic_with_error!(&env, VaultError::BadIndex),
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // Internals
+    // ---------------------------------------------------------------
+
+    fn read_or_unreadable(env: &Env, client: &AdapterClient) -> Vec<Signal> {
+        match client.try_read_signals() {
+            Ok(Ok(v)) => v,
+            // A protocol whose getters revert is itself a danger signal.
+            _ => {
+                let mut v = Vec::new(env);
+                v.push_back(Signal {
+                    rule: Symbol::new(env, "unreadable"),
+                    severity: SEV_FULL,
+                    value: 0,
+                    limit: 0,
+                    shared_risk: false,
+                });
+                v
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn do_exit(
+        env: &Env,
+        index: u32,
+        adapter: &Address,
+        client: &AdapterClient,
+        caller: &Address,
+        tier: &Tier,
+        sev: u32,
+        confirmed: &Vec<Signal>,
+        share_bps: u32,
+        shared: bool,
+    ) -> bool {
+        let under = st::underlying(env);
+        let out: ExitOut = match client.try_exit(&share_bps) {
+            Ok(Ok(o)) => o,
+            _ => return false,
+        };
+        if out.position_out <= 0 {
+            return false;
+        }
+
+        // Book what came back.
+        let mut got_under: i128 = 0;
+        for (k, t) in out.tokens.iter().enumerate() {
+            let amt = out.amounts.get_unchecked(k as u32);
+            if amt <= 0 {
+                continue;
+            }
+            if t == under {
+                got_under = got_under.checked_add(amt).expect("overflow");
+            } else {
+                Self::add_to_basket(env, &t, amt);
+            }
+        }
+        let mut idle = st::idle(env).checked_add(got_under).expect("overflow");
+
+        // Capped bounty, paid from what came back in underlying.
+        let mut bounty = math::mul_div_floor(env, got_under, tier.bounty_bps as i128, 10_000);
+        if bounty > tier.bounty_cap {
+            bounty = tier.bounty_cap;
+        }
+        if bounty > 0 {
+            idle -= bounty;
+            token::Client::new(env, &under).transfer(&env.current_contract_address(), caller, &bounty);
+        }
+        st::set_idle(env, idle);
+
+        // Move mode: only after a full exit that no shared-risk rule drove.
+        let mut moved = 0;
+        if sev >= SEV_FULL && tier.move_on_exit && !shared {
+            let before = st::idle(env);
+            Self::deploy(env, got_under - bounty);
+            moved = before - st::idle(env);
+        }
+
+        let left = client.try_position_value().ok().and_then(|r| r.ok()).unwrap_or(0);
+        let id = st::receipt_count(env);
+        let r = Receipt {
+            id,
+            adapter: adapter.clone(),
+            target: client.try_target().ok().and_then(|r| r.ok()).unwrap_or(adapter.clone()),
+            ledger: env.ledger().sequence(),
+            timestamp: env.ledger().timestamp(),
+            severity: sev,
+            signals: confirmed.clone(),
+            share_bps,
+            tokens: out.tokens,
+            amounts: out.amounts,
+            position_out: out.position_out,
+            position_left: left,
+            bounty,
+            caller: caller.clone(),
+            moved,
+        };
+        st::push_receipt(env, &r);
+        let _ = index;
+        ExitEvent {
+            adapter: adapter.clone(),
+            receipt: id,
+            severity: sev,
+            position_out: r.position_out,
+            bounty,
+        }
+        .publish(env);
+        true
+    }
+
+    /// Supply up to `amount` of idle underlying to open adapters in order.
+    fn deploy(env: &Env, amount: i128) {
+        if amount <= 0 {
+            return;
+        }
+        let me = env.current_contract_address();
+        let under = token::Client::new(env, &st::underlying(env));
+        let limits = st::limits(env);
+        let mut left = amount;
+        for (i, a) in st::adapters(env).iter().enumerate() {
+            if left <= 0 {
+                break;
+            }
+            let i = i as u32;
+            if st::adapter_state(env, i).status != ST_OPEN {
+                continue;
+            }
+            let c = AdapterClient::new(env, &a);
+            let screen_ok = c
+                .try_screen()
+                .ok()
+                .and_then(|r| r.ok())
+                .map(|s| s.pass)
+                .unwrap_or(false);
+            let quiet = c
+                .try_read_signals()
+                .ok()
+                .and_then(|r| r.ok())
+                .map(|v| v.is_empty())
+                .unwrap_or(false);
+            if !screen_ok || !quiet {
+                continue;
+            }
+            let value = match c.try_position_value() {
+                Ok(Ok(v)) => v,
+                _ => continue,
+            };
+            let room = limits.get_unchecked(i) - value;
+            if room <= 0 {
+                continue;
+            }
+            let put = if left < room { left } else { room };
+            under.transfer(&me, &a, &put);
+            c.deposit(&put);
+            left -= put;
+            st::set_idle(env, st::idle(env) - put);
+        }
+    }
+
+    fn nav_or_panic(env: &Env) -> i128 {
+        let mut nav = st::idle(env);
+        for a in st::adapters(env).iter() {
+            match AdapterClient::new(env, &a).try_position_value() {
+                Ok(Ok(v)) => nav = nav.checked_add(v).expect("overflow"),
+                _ => panic_with_error!(env, VaultError::AdapterUnreadable),
+            }
+        }
+        nav
+    }
+
+    /// Mint fee shares to the maintainer on gains above the high water mark.
+    fn accrue_fee(env: &Env, nav: i128) {
+        let total = st::total_shares(env);
+        if total == 0 || nav <= 0 {
+            return;
+        }
+        let pps = math::mul_div_floor(env, nav, SCALE, total);
+        let hwm = st::hwm(env);
+        if pps <= hwm {
+            return;
+        }
+        let tier = st::tier(env);
+        let gain = math::mul_div_floor(env, pps - hwm, total, SCALE);
+        let fee = math::mul_div_floor(env, gain, tier.fee_bps as i128, 10_000);
+        if fee > 0 && fee < nav {
+            let fee_shares = math::mul_div_floor(env, fee, total, nav - fee);
+            if fee_shares > 0 {
+                Self::mint(env, &st::maintainer(env), fee_shares);
+            }
+        }
+        let new_total = st::total_shares(env);
+        st::set_hwm(env, math::mul_div_floor(env, nav, SCALE, new_total));
+    }
+
+    fn mint(env: &Env, to: &Address, shares: i128) {
+        Self::settle(env, to);
+        st::set_shares(env, to, st::shares(env, to).checked_add(shares).expect("overflow"));
+        st::set_total_shares(env, st::total_shares(env).checked_add(shares).expect("overflow"));
+    }
+
+    fn burn(env: &Env, from: &Address, shares: i128) {
+        Self::settle(env, from);
+        st::set_shares(env, from, st::shares(env, from) - shares);
+        st::set_total_shares(env, st::total_shares(env) - shares);
+    }
+
+    /// Book a non-underlying exit token as a per-share claim of the holders
+    /// at the moment of the exit.
+    fn add_to_basket(env: &Env, t: &Address, amount: i128) {
+        let total = st::total_shares(env);
+        if total <= 0 {
+            return;
+        }
+        st::add_basket_token(env, t);
+        let idx = st::acc_idx(env, t) + math::mul_div_floor(env, amount, SCALE, total);
+        st::set_acc_idx(env, t, idx);
+        st::set_basket_bal(env, t, st::basket_bal(env, t).checked_add(amount).expect("overflow"));
+    }
+
+    /// Move a user's accrued basket claims into `owed` before their share
+    /// balance changes.
+    fn settle(env: &Env, user: &Address) {
+        let sh = st::shares(env, user);
+        for t in st::basket(env).iter() {
+            let idx = st::acc_idx(env, &t);
+            let paid = st::user_idx(env, user, &t);
+            if idx != paid {
+                let add = math::mul_div_floor(env, sh, idx - paid, SCALE);
+                if add > 0 {
+                    st::set_owed(env, user, &t, st::owed(env, user, &t) + add);
+                }
+                st::set_user_idx(env, user, &t, idx);
+            }
+        }
+    }
+}
