@@ -1,4 +1,4 @@
-//! Ripcord adapter for Soroswap pairs, for liquidity providers.
+//! Postern adapter for Soroswap pairs, for liquidity providers.
 //!
 //! The vault's underlying is the pair's own LP token. On an exit the adapter
 //! sends LP tokens to the pair and calls the pair's `withdraw(to)`, which
@@ -17,7 +17,7 @@
 #[cfg(all(test, feature = "mainnet-wasm"))]
 mod test;
 
-use ripcord_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FULL, SEV_SLOW};
+use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FULL, SEV_SLOW};
 use soroban_sdk::{
     contract, contractclient, contracterror, contractimpl, contracttype, panic_with_error, token, vec, Address, BytesN,
     Env, Executable, Symbol, Val, Vec,
@@ -337,7 +337,7 @@ impl SoroswapAdapter {
         // the issuer of either token froze the pair's or the owner's balance
         let pc = PairClient::new(env, &pair);
         let owner: Address = get(env, Key::Owner);
-        if let Some(s) = ripcord_shared::issuer_freeze(
+        if let Some(s) = postern_shared::issuer_freeze(
             env,
             &vec![env, pc.token_0(), pc.token_1()],
             &vec![env, pair.clone(), owner],

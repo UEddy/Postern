@@ -1,5 +1,5 @@
 [package]
-name = "ripcord-vault"
+name = "postern-vault"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,7 +11,7 @@ doctest = false
 
 [dependencies]
 soroban-sdk = { workspace = true }
-ripcord-shared = { workspace = true }
+postern-shared = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }

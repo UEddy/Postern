@@ -1,4 +1,4 @@
-//! Ripcord adapter for Aquarius AMM pools (standard constant product and
+//! Postern adapter for Aquarius AMM pools (standard constant product and
 //! stable pools), for liquidity providers.
 //!
 //! The vault's underlying is the pool's LP share token: a provider deposits
@@ -23,7 +23,7 @@
 #[cfg(test)]
 mod test;
 
-use ripcord_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FULL, SEV_SLOW};
+use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FULL, SEV_SLOW};
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contractclient, contracterror, contractimpl, contracttype, panic_with_error, token, vec, Address, BytesN,
@@ -267,7 +267,7 @@ impl AquariusAdapter {
         // the issuer of either token froze the pool's or the owner's balance
         let tokens: Vec<Address> = get(&env, Key::Tokens);
         let owner: Address = get(&env, Key::Owner);
-        if let Some(s) = ripcord_shared::issuer_freeze(&env, &tokens, &vec![&env, pool.clone(), owner]) {
+        if let Some(s) = postern_shared::issuer_freeze(&env, &tokens, &vec![&env, pool.clone(), owner]) {
             out.push_back(s);
         }
         out

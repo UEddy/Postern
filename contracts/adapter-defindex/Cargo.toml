@@ -1,5 +1,5 @@
 [package]
-name = "ripcord-adapter-defindex"
+name = "postern-adapter-defindex"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,12 +11,12 @@ doctest = false
 
 [dependencies]
 soroban-sdk = { workspace = true }
-ripcord-shared = { workspace = true }
+postern-shared = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
-ripcord-vault = { path = "../vault" }
-ripcord-testkit = { path = "../testkit" }
+postern-vault = { path = "../vault" }
+postern-testkit = { path = "../testkit" }
 
 [features]
 # Tests against the real DeFindex vault and Blend strategy Wasm fetched from mainnet by

@@ -1,449 +1,286 @@
 import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Chain, NETWORKS } from "../lib/chain.ts";
-import { scanMainnet, type Snapshot } from "../lib/mainnet.ts";
+import { issuerPower, scanMainnet, type Snapshot } from "../lib/mainnet.ts";
 import { BLEND_STATUS } from "../lib/rules/blend.ts";
-import { Cord, Mark } from "../ui/Mark.tsx";
+import { CordGlyph, Wordmark } from "../ui/Mark.tsx";
 import { REASON, SHORT, WARNING } from "../ui/words.ts";
-import { ago, compact, pct, shortId, toNum, units } from "../ui/format.ts";
+import { compact, pct, shortId, toNum } from "../ui/format.ts";
 
 type Snap = Snapshot & { live?: boolean };
+type B = Snap["blend"][number];
+type A = Snap["aquarius"][number];
 const plain = (s: Snapshot): Snap => JSON.parse(JSON.stringify(s, (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
 const EXPLORER = NETWORKS.mainnet.explorer;
+const DRAW = [0.16, 1, 0.3, 1] as const;
+
+// The worst reason, in four words or fewer.
+const WORST: Record<string, string> = {
+  not_active: "Pool not active",
+  oracle_no_max_age: "No price age limit",
+  oracle_age_too_long: "Prices allowed too old",
+  collateral_unpriced: "Collateral has no price",
+  thin_collateral: "Thin collateral",
+  killed: "Switched off",
+  empty: "Pool is empty",
+  off_peg: "Off peg",
+};
 
 export function PullMap() {
   const [snap, setSnap] = useState<Snap | null>(null);
-  const [progress, setProgress] = useState<string>("Loading the last snapshot");
-  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<"blend" | "aqua">("blend");
+  const [open, setOpen] = useState<{ kind: "blend"; b: B } | { kind: "aqua"; a: A } | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     let stop = false;
     fetch("./mainnet-snapshot.json")
       .then((r) => (r.ok ? r.json() : null))
-      .then((s) => !stop && s && setSnap(s))
+      .then((s) => !stop && s && setSnap((cur) => cur ?? s))
       .catch(() => {});
-    const chain = new Chain("mainnet", import.meta.env.VITE_MAINNET_RPC_URL || undefined);
-    scanMainnet(chain, (m) => !stop && setProgress(m))
-      .then((s) => {
-        if (stop) return;
-        setSnap({ ...plain(s), live: true });
-        setProgress("");
-      })
-      .catch((e) => !stop && setError(String(e?.message ?? e)));
+    scanMainnet(new Chain("mainnet", import.meta.env.VITE_MAINNET_RPC_URL || undefined))
+      .then((s) => !stop && setSnap({ ...plain(s), live: true }))
+      .catch(() => {});
     return () => {
       stop = true;
     };
   }, []);
 
-  return (
-    <div className="page">
-      <TopBar snap={snap} progress={progress} error={error} />
-      <Hero snap={snap} />
-      <Screen snap={snap} />
-      {snap ? <BlendSection snap={snap} /> : <Skeleton />}
-      {snap && <AquaSection snap={snap} />}
-      <Method snap={snap} />
-    </div>
-  );
-}
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
+    addEventListener("keydown", k);
+    return () => removeEventListener("keydown", k);
+  }, []);
 
-function TopBar({ snap, progress, error }: { snap: Snap | null; progress: string; error: string | null }) {
-  return (
-    <header className="topbar">
-      <a className="brand" href="./index.html">
-        <Mark size={30} />
-        <span className="wordmark">Ripcord</span>
-      </a>
-      <nav>
-        <a href="./index.html" aria-current="page">
-          Pull map
-        </a>
-        <a href="./embed.html">Widget</a>
-      </nav>
-      <div className="netpill" title={error ?? progress}>
-        {error ? (
-          <span className="chip bad">live read failed, showing snapshot</span>
-        ) : snap?.live ? (
-          <>
-            <span className="live-dot" />
-            <span className="mono">Mainnet · ledger {snap.ledger.toLocaleString("en-US")}</span>
-          </>
-        ) : (
-          <span className="mono muted">{progress || "Reading mainnet"}…</span>
-        )}
-      </div>
-    </header>
+  const blend = useMemo(() => (snap ? [...snap.blend].sort((x, y) => Number(y.screen.pass) - Number(x.screen.pass)) : []), [snap]);
+  const aquaAll = snap?.aquarius ?? [];
+  const aquaHeld = useMemo(
+    () => aquaAll.filter((a) => a.covered).sort((x, y) => Number(y.screen.pass) - Number(x.screen.pass)),
+    [aquaAll],
   );
-}
+  const unsupported = aquaAll.length - aquaHeld.length;
+  const sym = (t: string) => snap?.tokens[t]?.symbol ?? shortId(t);
 
-function Hero({ snap }: { snap: Snap | null }) {
-  const blendPass = snap?.blend.filter((b) => b.screen.pass).length ?? 0;
-  const covered = snap?.aquarius.filter((a) => a.covered) ?? [];
-  const aquaPass = covered.filter((a) => a.screen.pass).length;
-  return (
-    <section className="hero">
-      <div className="hero-copy">
-        <p className="eyebrow">Exit layer for Stellar DeFi</p>
-        <h1 className="display">
-          <span className="nw">Every position</span>
-          <br />
-          <span className="nw">
-            needs a <span className="red">ripcord.</span>
-          </span>
-        </h1>
-        <p className="lede">
-          Ripcord holds your deposit in Blend, Aquarius, Soroswap, DeFindex and Upshift, watches each protocol's own
-          contracts, and pulls the money out on chain once a danger sign has held for a while. No admin key, no
-          off-chain bot you have to trust. Anyone can trigger the exit and earn a small, capped fee.
-        </p>
-        <p className="lede small">
-          This page reads Stellar mainnet from your browser and shows what Ripcord's Conservative tier would do in
-          each pool right now.
-        </p>
-      </div>
-      <div className="hero-art" aria-hidden="true">
-        <Canopy />
-        <div className="tally">
-          <div>
-            <b className="num">{snap ? `${blendPass}/${snap.blend.length}` : "…"}</b>
-            <span>Blend-family pools pass the screen</span>
-          </div>
-          <div>
-            <b className="num">{snap ? `${aquaPass}/${covered.length}` : "…"}</b>
-            <span>Aquarius pools Ripcord can hold pass</span>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
+  const passB = blend.filter((b) => b.screen.pass).length;
+  const passA = aquaHeld.filter((a) => a.screen.pass).length;
 
-function Canopy() {
   return (
-    <svg viewBox="0 0 420 360" className="canopy">
-      <path d="M20 170a190 170 0 0 1 380 0z" fill="var(--cord)" />
-      <path d="M20 170a190 170 0 0 1 380 0" fill="none" stroke="var(--ink)" strokeWidth="3" />
-      {[83, 146, 210, 274, 337].map((x) => (
-        <path key={x} d={`M${x} 170 Q ${x} 60 210 18`} fill="none" stroke="var(--cord-deep)" strokeWidth="2" opacity=".55" />
-      ))}
-      {[20, 83, 146, 274, 337, 400].map((x) => (
-        <line key={x} x1={x} y1="170" x2="210" y2="318" stroke="var(--ink)" strokeWidth="2" />
-      ))}
-      <rect x="196" y="312" width="28" height="22" rx="11" fill="none" stroke="var(--ink)" strokeWidth="5" />
-      <line x1="210" y1="334" x2="210" y2="360" stroke="var(--cord)" strokeWidth="5" />
-    </svg>
-  );
-}
-
-function Screen({ snap }: { snap: Snap | null }) {
-  const t = snap?.tier;
-  const sym = (a: string) => snap?.tokens[a]?.symbol ?? shortId(a);
-  const rules = [
-    ["Active", "The pool must be Active. On ice, frozen or in setup: Ripcord stays out."],
-    ["Fresh prices", `The pool's oracle must refuse prices older than ${t ? t.maxOracleAge / 60 : 15} minutes.`],
-    [
-      "Deep collateral",
-      `Collateral outside ${t ? t.allow.map(sym).join(", ") : "XLM, USDC, EURC"} may back at most ${t ? t.exposureBps / 100 : 5}% of what can be borrowed. This is the rule that keeps a deposit out of a YieldBlox-style setup.`,
-    ],
-    ["On peg", `Stable AMM pairs must quote within ${t ? t.driftLimitBps / 100 : 3}% of 1:1, with swaps and deposits switched on.`],
-  ];
-  return (
-    <section className="screen">
-      <div className="screen-head">
-        <p className="eyebrow">The entry screen · {t?.name ?? "Conservative"} tier</p>
-        <h2 className="display">Four checks before a single unit goes in.</h2>
-      </div>
-      <ol className="rules">
-        {rules.map(([h, p], i) => (
-          <li key={h}>
-            <span className="rule-n num">0{i + 1}</span>
-            <h3>{h}</h3>
-            <p>{p}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-function BlendSection({ snap }: { snap: Snap }) {
-  return (
-    <section className="block">
-      <div className="block-head">
-        <p className="eyebrow">Lending · Blend v2 and v2.1, Templar Precept, BLNT V3</p>
-        <h2 className="display">Blend family</h2>
-        <p className="muted">
-          Pools from Blend's reward zone, Blend's own deployment list, and the Precept and BLNT pools found on chain.
-          Each verdict is the adapter's <code>screen()</code>, recomputed from mainnet reads. The bar under each pool is
-          its backstop withdrawal queue: Ripcord stages out at <b className="o">10%</b> and leaves in full at{" "}
-          <b className="c">25%</b>, before Blend itself puts the pool on ice at 30% or freezes it at 60%.
-        </p>
-      </div>
-      <div className="pools">
-        {snap.blend.map((b) => (
-          <BlendCard key={b.pool} b={b} snap={snap} />
-        ))}
-        {snap.blendErrors.map((e) => (
-          <article key={e.id} className="pool unreadable">
-            <header>
-              <p className="eyebrow">{e.family}</p>
-              <h3>{shortId(e.id)}</h3>
-            </header>
-            <p className="muted">Could not be read: {e.error}</p>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function BlendCard({ b, snap }: { b: Snap["blend"][number]; snap: Snap }) {
-  const odec = b.oracleDecimals ?? 7;
-  const value = useMemo(
-    () =>
-      b.reserves.reduce((s, r) => s + (r.price ? toNum(r.supplied, r.decimals) * toNum(r.price, odec) : 0), 0),
-    [b, odec],
-  );
-  const borrowable = toNum(b.borrowable, odec);
-  const thinLimit = snap.tier.exposureBps / 10_000;
-  const status = BLEND_STATUS[b.status] ?? `status ${b.status}`;
-  const pass = b.screen.pass;
-  return (
-    <article className={`pool ${pass ? "pass" : "fail"}`}>
-      <div className="cordline" />
-      <header>
-        <div>
-          <p className="eyebrow">
-            {b.family} · <a href={`${EXPLORER}/contract/${b.pool}`} target="_blank" rel="noreferrer">{shortId(b.pool)}</a>
-          </p>
-          <h3>{b.label || "Unnamed pool"}</h3>
-        </div>
-        <div className={`stamp ${pass ? "in" : "out"}`}>
-          <Cord state={pass ? "open" : "out"} size={30} />
-          <span>{pass ? "Would enter" : "Stays out"}</span>
-        </div>
+    <div className="map">
+      <header className="bar">
+        <Wordmark />
+        <span className="status num">
+          {snap?.live ? <i className="dot" /> : null}
+          {snap ? `${snap.live ? "LIVE" : "SNAPSHOT"} · LEDGER ${snap.ledger.toLocaleString("en-US")}` : "READING MAINNET"}
+        </span>
       </header>
 
-      <dl className="facts">
-        <div>
-          <dt>Status</dt>
-          <dd className={b.status > 1 ? "bad" : ""}>{status}</dd>
-        </div>
-        <div>
-          <dt>Supplied</dt>
-          <dd className="num">${compact(value)}</dd>
-        </div>
-        <div>
-          <dt>Oracle max age</dt>
-          <dd className="num">{b.oracleMaxAge ? `${Number(b.oracleMaxAge) / 60} min` : "none"}</dd>
-        </div>
-        <div>
-          <dt>Backstop queue</dt>
-          <dd className="num">{pct(b.q4wBps, 2)}</dd>
-        </div>
-      </dl>
-
-      <Q4w bps={b.q4wBps} />
-
-      {b.screen.reasons.length > 0 && (
-        <ul className="reasons">
-          {b.screen.reasons.map((r) => (
-            <li key={r}>{REASON[r] ?? r}</li>
-          ))}
-        </ul>
-      )}
-      {b.screen.warnings.length > 0 && (
-        <div className="warns">
-          {b.screen.warnings.map((w) => (
-            <span className="chip warn" key={w}>
-              {WARNING[w] ?? w}
-            </span>
+      <section className="lead">
+        <h1 className="display">
+          {snap ? (
+            tab === "blend" ? (
+              <>
+                <span className="n">{passB}</span> of {blend.length} Blend pools pass.
+              </>
+            ) : (
+              <>
+                <span className="n">{passA}</span> of {aquaHeld.length} Aquarius pools pass.
+              </>
+            )
+          ) : (
+            "Reading mainnet."
+          )}
+        </h1>
+        <div className="toggle" role="tablist">
+          {(["blend", "aqua"] as const).map((t) => (
+            <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
+              {t === "blend" ? "Blend" : "Aquarius"}
+              {tab === t && <motion.span layoutId="tabpill" className="pill" transition={{ duration: 0.35, ease: DRAW }} />}
+            </button>
           ))}
         </div>
-      )}
+      </section>
 
-      <table className="reserves">
-        <thead>
-          <tr>
-            <th>Asset</th>
-            <th className="r">Supplied</th>
-            <th className="r">Util.</th>
-            <th>Collateral weight vs borrowable</th>
-          </tr>
-        </thead>
-        <tbody>
-          {b.reserves.map((r) => {
-            const share = borrowable > 0 && r.price ? toNum(r.collateralValue, odec) / borrowable : 0;
-            const thin = !r.allowed && Number(r.cFactor) > 0 && share > thinLimit;
-            return (
-              <tr key={r.asset}>
-                <td>
-                  <span className={`asset ${r.allowed ? "deep" : ""}`}>{snap.tokens[r.asset]?.symbol ?? shortId(r.asset)}</span>
-                </td>
-                <td className="r num">{compact(toNum(r.supplied, r.decimals))}</td>
-                <td className="r num">{pct(r.utilBps, 0)}</td>
-                <td>
-                  {Number(r.cFactor) === 0 ? (
-                    <span className="muted small">not collateral</span>
-                  ) : r.allowed ? (
-                    <span className="muted small">deep market</span>
-                  ) : (
-                    <ShareBar share={share} limit={thinLimit} thin={thin} />
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </article>
-  );
-}
+      <section className="tiles">
+        {tab === "blend"
+          ? blend.map((b, i) => (
+              <Tile
+                key={b.pool}
+                i={i}
+                pass={b.screen.pass}
+                name={b.label || shortId(b.pool)}
+                family={b.family}
+                why={b.screen.pass ? (b.screen.warnings.length ? WARNING[b.screen.warnings[0]] ?? "" : "All four checks pass") : WORST[b.screen.reasons[0]] ?? b.screen.reasons[0]}
+                onOpen={() => setOpen({ kind: "blend", b })}
+              />
+            ))
+          : (showAll ? [...aquaHeld, ...aquaAll.filter((a) => !a.covered)] : aquaHeld).map((a, i) => (
+              <Tile
+                key={a.pool}
+                i={i}
+                pass={a.covered && a.screen.pass}
+                muted={!a.covered}
+                name={a.tokens.map(sym).join(" / ")}
+                family={a.kind === "stable" ? "Stable pool" : a.kind === "constant_product" ? "Standard pool" : "Concentrated, no adapter yet"}
+                why={!a.covered ? "Not supported" : a.screen.pass ? "Swaps and deposits on" : WORST[a.screen.reasons[0]] ?? a.screen.reasons[0]}
+                onOpen={() => setOpen({ kind: "aqua", a })}
+              />
+            ))}
+        {tab === "aqua" && unsupported > 0 && (
+          <button className="textlink more" onClick={() => setShowAll((v) => !v)}>
+            {showAll ? "Hide unsupported" : `Show ${unsupported} unsupported`}
+          </button>
+        )}
+      </section>
 
-/** Backstop queue against Ripcord's thresholds and Blend's own. */
-function Q4w({ bps }: { bps: number | null }) {
-  if (bps === null) return null;
-  const v = Math.min(bps / 10_000, 1);
-  return (
-    <div className="q4w" aria-label={`Backstop queue ${pct(bps)}`}>
-      <div className="track">
-        <div className="fill" style={{ width: `${Math.max(v * 100, 0.6)}%` }} />
-        <span className="tick" style={{ left: "10%" }} title="Ripcord stages out" />
-        <span className="tick hard" style={{ left: "25%" }} title="Ripcord exits in full" />
-        <span className="tick blend" style={{ left: "30%" }} title="Blend puts the pool on ice" />
-        <span className="tick blend" style={{ left: "60%" }} title="Blend freezes the pool" />
-      </div>
-      <div className="legend mono">
-        <span style={{ left: "10%" }} className="o">10</span>
-        <span style={{ left: "25%" }} className="c">25</span>
-        <span style={{ left: "30%" }}>30</span>
-        <span style={{ left: "60%" }}>60</span>
-      </div>
+      <AnimatePresence>
+        {open && snap && (
+          <>
+            <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(null)} />
+            <motion.aside
+              className="sheet"
+              role="dialog"
+              aria-modal="true"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ duration: 0.45, ease: DRAW }}
+            >
+              <button className="close" onClick={() => setOpen(null)} aria-label="Close">
+                ×
+              </button>
+              {open.kind === "blend" ? <BlendSheet b={open.b} snap={snap} /> : <AquaSheet a={open.a} snap={snap} />}
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
-function ShareBar({ share, limit, thin }: { share: number; limit: number; thin: boolean }) {
-  const scale = Math.max(limit * 4, share * 1.1);
+function Tile(p: { i: number; pass: boolean; muted?: boolean; name: string; family: string; why: string; onOpen: () => void }) {
   return (
-    <span className="sharebar" title={`${(share * 100).toFixed(2)}% of borrowable`}>
-      <span className="bar">
-        <span className={`fill ${thin ? "bad" : ""}`} style={{ width: `${Math.min(share / scale, 1) * 100}%` }} />
-        <span className="limit" style={{ left: `${(limit / scale) * 100}%` }} />
+    <motion.button
+      className={`tile ${p.pass ? "in" : "out"} ${p.muted ? "muted" : ""}`}
+      onClick={p.onOpen}
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: Math.min(p.i, 12) * 0.04, duration: 0.5, ease: DRAW }}
+    >
+      <span className="tile-top">
+        <CordGlyph state={p.pass ? "in" : "out"} />
+        <span className="verdict">{p.muted ? "NO ADAPTER" : p.pass ? "ENTER" : "STAY OUT"}</span>
       </span>
-      <span className={`num small ${thin ? "red" : ""}`}>{(share * 100).toFixed(share < 0.001 ? 3 : 1)}%</span>
-    </span>
+      <span className="tile-name">{p.name}</span>
+      <span className="tile-why">{p.why}</span>
+      <span className="tile-fam">{p.family}</span>
+    </motion.button>
   );
 }
 
-function AquaSection({ snap }: { snap: Snap }) {
-  const groups = new Map<string, Snap["aquarius"]>();
-  for (const a of snap.aquarius) {
-    const k = a.tokens.join(",");
-    groups.set(k, [...(groups.get(k) ?? []), a]);
-  }
+function Check({ ok, label, detail }: { ok: boolean; label: string; detail?: string }) {
+  return (
+    <li className={ok ? "ok" : "no"}>
+      <span className="mark">{ok ? "PASS" : "FAIL"}</span>
+      <span>
+        {label}
+        {detail && <small>{detail}</small>}
+      </span>
+    </li>
+  );
+}
+
+function BlendSheet({ b, snap }: { b: B; snap: Snap }) {
+  const r = new Set(b.screen.reasons);
+  const odec = b.oracleDecimals ?? 7;
+  const value = b.reserves.reduce((s, x) => s + (x.price ? toNum(x.supplied, x.decimals) * toNum(x.price, odec) : 0), 0);
+  return (
+    <div className="sheet-body">
+      <p className="fam">{b.family}</p>
+      <h2 className="display">{b.label || shortId(b.pool)}</h2>
+      <p className="ash">${compact(value)} supplied · {BLEND_STATUS[b.status] ?? `status ${b.status}`}</p>
+      <ul className="checks">
+        <Check ok={!r.has("not_active")} label="Pool is active" />
+        <Check
+          ok={!r.has("oracle_no_max_age") && !r.has("oracle_age_too_long")}
+          label="Oracle refuses old prices"
+          detail={b.oracleMaxAge ? `Max age ${Number(b.oracleMaxAge) / 60} min` : "No max age"}
+        />
+        <Check ok={!r.has("thin_collateral")} label="Collateral is deep" detail={`Thin assets may back at most ${snap.tier.exposureBps / 100}% of borrowing`} />
+        <Check ok={!r.has("collateral_unpriced")} label="Every collateral has a price" />
+      </ul>
+      {b.screen.warnings.map((w) => (
+        <p key={w} className="warn">
+          {WARNING[w] ?? w}
+        </p>
+      ))}
+      <p className="sub">Backstop queue</p>
+      <p className="big num">{pct(b.q4wBps, 2)}</p>
+      <p className="ash small">Postern stages out at 10% and leaves at 25%.</p>
+      <p className="sub">Assets</p>
+      <table>
+        <tbody>
+          {b.reserves.map((x) => (
+            <tr key={x.asset}>
+              <td>
+                {snap.tokens[x.asset]?.symbol ?? shortId(x.asset)}
+                <Power t={snap.tokens[x.asset]} />
+              </td>
+              <td className="num r">{compact(toNum(x.supplied, x.decimals))}</td>
+              <td className="num r ash">{x.utilBps === null ? "" : `${pct(x.utilBps, 0)} lent`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <a className="textlink addr num" href={`${EXPLORER}/contract/${b.pool}`} target="_blank" rel="noreferrer">
+        {shortId(b.pool)} on Stellar Expert
+      </a>
+    </div>
+  );
+}
+
+function AquaSheet({ a, snap }: { a: A; snap: Snap }) {
+  const r = new Set(a.screen.reasons);
   const sym = (t: string) => snap.tokens[t]?.symbol ?? shortId(t);
   const dec = (t: string) => snap.tokens[t]?.decimals ?? 7;
-  const KIND: Record<string, string> = { constant_product: "Standard", stable: "Stable", concentrated: "Concentrated" };
   return (
-    <section className="block">
-      <div className="block-head">
-        <p className="eyebrow">AMM · Aquarius pairs that earn AQUA rewards</p>
-        <h2 className="display">Aquarius</h2>
-        <p className="muted">
-          Ripcord's adapter holds standard and stable pools. Concentrated pools are listed for completeness; there is
-          no adapter for them yet.
-        </p>
-      </div>
-      <div className="aqua">
-        <table>
-          <thead>
-            <tr>
-              <th>Pair</th>
-              <th>Pool</th>
-              <th>Kind</th>
-              <th className="r">Reserves</th>
-              <th className="r">Peg</th>
-              <th>Verdict</th>
+    <div className="sheet-body">
+      <p className="fam">Aquarius · {a.kind.replace("_", " ")}</p>
+      <h2 className="display">{a.tokens.map(sym).join(" / ")}</h2>
+      {!a.covered ? (
+        <p className="ash">Concentrated pools have no Postern adapter yet.</p>
+      ) : (
+        <ul className="checks">
+          <Check ok={!r.has("killed")} label="Swaps and deposits are on" />
+          <Check ok={!r.has("empty")} label="Pool holds reserves" />
+          {a.pegged && <Check ok={!r.has("off_peg")} label="Quotes near one to one" detail={a.driftBps === null ? undefined : `${pct(a.driftBps, 2)} away`} />}
+        </ul>
+      )}
+      <p className="sub">Reserves</p>
+      <table>
+        <tbody>
+          {a.tokens.map((t, i) => (
+            <tr key={t}>
+              <td>
+                {sym(t)}
+                <Power t={snap.tokens[t]} />
+              </td>
+              <td className="num r">{compact(toNum(a.reserves[i] ?? 0, dec(t)))}</td>
             </tr>
-          </thead>
-          <tbody>
-            {[...groups.entries()].map(([k, pools]) =>
-              pools.map((a, i) => (
-                <tr key={a.pool} className={i === 0 ? "first" : ""}>
-                  <td>{i === 0 ? <b>{a.tokens.map(sym).join(" / ")}</b> : null}</td>
-                  <td className="mono small">
-                    <a href={`${EXPLORER}/contract/${a.pool}`} target="_blank" rel="noreferrer">
-                      {shortId(a.pool)}
-                    </a>
-                  </td>
-                  <td>{KIND[a.kind] ?? a.kind}</td>
-                  <td className="r num small">
-                    {a.reserves.map((r, j) => compact(toNum(r, dec(a.tokens[j])))).join(" · ")}
-                  </td>
-                  <td className="r num small">{a.pegged ? (a.driftBps === null ? "n/a" : pct(a.driftBps, 2)) : ""}</td>
-                  <td>
-                    {!a.covered ? (
-                      <span className="chip">no adapter yet</span>
-                    ) : a.screen.pass ? (
-                      <span className="chip good">would enter</span>
-                    ) : (
-                      <span className="chip bad" title={a.screen.reasons.map((r) => REASON[r] ?? r).join(" ")}>
-                        stays out: {a.screen.reasons.map((r) => SHORT[r] ?? r).join(", ")}
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              )),
-            )}
-          </tbody>
-        </table>
-      </div>
-    </section>
+          ))}
+        </tbody>
+      </table>
+      <a className="textlink addr num" href={`${EXPLORER}/contract/${a.pool}`} target="_blank" rel="noreferrer">
+        {shortId(a.pool)} on Stellar Expert
+      </a>
+    </div>
   );
 }
 
-function Method({ snap }: { snap: Snap | null }) {
-  return (
-    <footer className="method">
-      <div>
-        <p className="eyebrow">How this page works</p>
-        <p>
-          Your browser calls Soroban RPC ({NETWORKS.mainnet.rpc}) with read-only simulations: pool config, reserves,
-          oracle getters, backstop data. Nothing is signed. The rules are a line-for-line port of the adapters'{" "}
-          <code>screen()</code>; <code>npm run parity</code> checks the port against the deployed adapter on testnet.
-        </p>
-      </div>
-      <div>
-        <p className="eyebrow">What it cannot see</p>
-        <p>
-          Readings that need an adapter's stored state (a falling supply rate, a price jump against the stored
-          reference, a swapped oracle) appear only once an adapter holds the pool. Orbit pools are missing: no source
-          for their addresses was found.
-        </p>
-      </div>
-      <div>
-        <p className="eyebrow">Data</p>
-        <p className="mono small">
-          {snap
-            ? `${snap.live ? "Live read" : "Snapshot"} at ledger ${snap.ledger.toLocaleString("en-US")}, ${ago(snap.takenAt)}.`
-            : "Loading."}{" "}
-          Amounts in token units; "$" uses each pool's own oracle prices.
-        </p>
-      </div>
-    </footer>
-  );
+/** What the issuer can do to a balance, pinned by issuer address. */
+function Power({ t }: { t?: Snap["tokens"][string] }) {
+  const p = issuerPower(t);
+  if (!p) return null;
+  return <span className="power" title={`${p.who}, issuer ${t?.issuer}`}>{p.power === "freeze" ? "issuer can freeze" : "issuer can claw back"}</span>;
 }
 
-function Skeleton() {
-  return (
-    <section className="block">
-      <div className="pools">
-        {[0, 1, 2].map((i) => (
-          <article key={i} className="pool skeleton" />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-export { units };
+export { REASON, SHORT };

@@ -1,5 +1,5 @@
 [package]
-name = "ripcord-defindex-strategy"
+name = "postern-defindex-strategy"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,13 +11,13 @@ doctest = false
 
 [dependencies]
 soroban-sdk = { workspace = true }
-ripcord-shared = { workspace = true }
+postern-shared = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
-ripcord-vault = { path = "../vault" }
-ripcord-adapter-blend = { path = "../adapter-blend" }
-ripcord-testkit = { path = "../testkit" }
+postern-vault = { path = "../vault" }
+postern-adapter-blend = { path = "../adapter-blend" }
+postern-testkit = { path = "../testkit" }
 
 [features]
 # Tests that put the strategy under DeFindex's real mainnet vault Wasm, fetched

@@ -5,9 +5,9 @@
 extern crate std;
 
 use crate::{DefindexAdapter, DefindexAdapterClient, DfxParams};
-use ripcord_shared::{SEV_FULL, SEV_SLOW};
-use ripcord_testkit::{self as kit, ONE};
-use ripcord_vault::{RipcordVault, RipcordVaultClient, Tier, ST_EXITED};
+use postern_shared::{SEV_FULL, SEV_SLOW};
+use postern_testkit::{self as kit, ONE};
+use postern_vault::{PosternVault, PosternVaultClient, Tier, ST_EXITED};
 use soroban_sdk::{
     contractclient, contracttype,
     testutils::{Address as _, Ledger as _},
@@ -59,7 +59,7 @@ struct W<'a> {
     usdc: Address,
     dfx: Address,
     strategy: Address,
-    vault: RipcordVaultClient<'a>,
+    vault: PosternVaultClient<'a>,
     adapter: DefindexAdapterClient<'a>,
     keeper: Address,
 }
@@ -125,7 +125,7 @@ fn world<'a>() -> W<'a> {
     );
     env.register_at(
         &vault,
-        RipcordVault,
+        PosternVault,
         (
             usdc.clone(),
             Tier {
@@ -147,7 +147,7 @@ fn world<'a>() -> W<'a> {
         ),
     );
     W {
-        vault: RipcordVaultClient::new(&env, &vault),
+        vault: PosternVaultClient::new(&env, &vault),
         adapter: DefindexAdapterClient::new(&env, &adapter),
         keeper: Address::generate(&env),
         admin,
@@ -185,7 +185,7 @@ fn deposit_reaches_blend_through_defindex_and_comes_back() {
     let u = fund(&w, 1_000 * ONE);
     assert!(w.adapter.shares() > 0);
     invest(&w, 900 * ONE);
-    // DeFindex locks 1,000 units of the first deposit, like Ripcord does
+    // DeFindex locks 1,000 units of the first deposit, like Postern does
     let v = w.adapter.position_value();
     assert!((v - 1_000 * ONE).abs() <= 2_000, "value {}", v);
     assert!(w.adapter.screen().pass);

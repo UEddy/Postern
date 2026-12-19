@@ -1,22 +1,22 @@
 [package]
-name = "ripcord-demo"
+name = "postern-demo"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
 
 [[bin]]
-name = "ripcord-demo"
+name = "postern-demo"
 path = "src/main.rs"
 
 [dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
-ripcord-shared = { workspace = true }
-ripcord-vault = { path = "../contracts/vault" }
-ripcord-adapter-blend = { path = "../contracts/adapter-blend" }
-ripcord-adapter-upshift = { path = "../contracts/adapter-upshift" }
-ripcord-adapter-aquarius = { path = "../contracts/adapter-aquarius" }
-ripcord-adapter-soroswap = { path = "../contracts/adapter-soroswap" }
-ripcord-adapter-defindex = { path = "../contracts/adapter-defindex" }
-ripcord-demo-oracle = { path = "../contracts/demo-oracle" }
-ripcord-testkit = { path = "../contracts/testkit" }
+postern-shared = { workspace = true }
+postern-vault = { path = "../contracts/vault" }
+postern-adapter-blend = { path = "../contracts/adapter-blend" }
+postern-adapter-upshift = { path = "../contracts/adapter-upshift" }
+postern-adapter-aquarius = { path = "../contracts/adapter-aquarius" }
+postern-adapter-soroswap = { path = "../contracts/adapter-soroswap" }
+postern-adapter-defindex = { path = "../contracts/adapter-defindex" }
+postern-demo-oracle = { path = "../contracts/demo-oracle" }
+postern-testkit = { path = "../contracts/testkit" }

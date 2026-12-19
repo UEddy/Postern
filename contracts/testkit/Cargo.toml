@@ -1,5 +1,5 @@
 [package]
-name = "ripcord-testkit"
+name = "postern-testkit"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,4 +11,4 @@ doctest = false
 
 [dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
-ripcord-demo-oracle = { path = "../demo-oracle" }
+postern-demo-oracle = { path = "../demo-oracle" }

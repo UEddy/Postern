@@ -6,9 +6,9 @@
 extern crate std;
 
 use crate::{pool, BlendAdapter, BlendAdapterClient, BlendParams};
-use ripcord_demo_oracle::{DemoOracle, DemoOracleClient};
-use ripcord_shared::{SEV_FULL, SEV_SLOW};
-use ripcord_vault::{RipcordVault, RipcordVaultClient, Tier, ST_EXITED, ST_OPEN, ST_STAGED};
+use postern_demo_oracle::{DemoOracle, DemoOracleClient};
+use postern_shared::{SEV_FULL, SEV_SLOW};
+use postern_vault::{PosternVault, PosternVaultClient, Tier, ST_EXITED, ST_OPEN, ST_STAGED};
 use soroban_sdk::{
     testutils::{Address as _, BytesN as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
@@ -237,7 +237,7 @@ fn tier(env: &Env, move_on_exit: bool) -> Tier {
 }
 
 struct Guarded<'a> {
-    vault: RipcordVaultClient<'a>,
+    vault: PosternVaultClient<'a>,
 }
 
 fn guarded<'a>(w: &World, pools: &[Address], move_on_exit: bool) -> Guarded<'a> {
@@ -261,7 +261,7 @@ fn guarded<'a>(w: &World, pools: &[Address], move_on_exit: bool) -> Guarded<'a> 
     }
     env.register_at(
         &vault,
-        RipcordVault,
+        PosternVault,
         (
             w.usdc.clone(),
             tier(env, move_on_exit),
@@ -272,7 +272,7 @@ fn guarded<'a>(w: &World, pools: &[Address], move_on_exit: bool) -> Guarded<'a> 
         ),
     );
     Guarded {
-        vault: RipcordVaultClient::new(env, &vault),
+        vault: PosternVaultClient::new(env, &vault),
     }
 }
 

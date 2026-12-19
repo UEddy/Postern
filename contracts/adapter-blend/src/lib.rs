@@ -1,4 +1,4 @@
-//! Ripcord adapter for Blend v2 pools and their forks that keep the Blend v2
+//! Postern adapter for Blend v2 pools and their forks that keep the Blend v2
 //! interface (Blend v2.1, Templar Precept, BLNT V3).
 //!
 //! The adapter holds one non-collateral supply position for its owner vault.
@@ -31,7 +31,7 @@
 #[cfg(test)]
 mod test;
 
-use ripcord_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FULL, SEV_SLOW};
+use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FULL, SEV_SLOW};
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contractclient, contracterror, contractimpl, contracttype, panic_with_error, token, vec, Address, BytesN,
@@ -423,7 +423,7 @@ impl BlendAdapter {
         // the issuer froze the pool's, this adapter's or the vault's balance
         let me = env.current_contract_address();
         let owner: Address = get(&env, Key::Owner);
-        if let Some(s) = ripcord_shared::issuer_freeze(
+        if let Some(s) = postern_shared::issuer_freeze(
             &env,
             &vec![&env, asset.clone()],
             &vec![&env, pool_addr.clone(), me, owner],

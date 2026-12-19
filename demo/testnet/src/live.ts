@@ -1,19 +1,19 @@
-// `make testnet`: deploys a fresh Ripcord on Stellar testnet, on top of a
+// `make testnet`: deploys a fresh Postern on Stellar testnet, on top of a
 // fresh Blend v2 deployment built from the vendored Blend Wasm (the same pool
 // build as mainnet's Fixed v2.1), and runs a live exit:
 //
 //   1. the entry screen keeps a guarded deposit out of a pool whose oracle
 //      has no max age and whose collateral includes a thin asset;
 //   2. backstop depositors queue 30% for withdrawal on the safe pool;
-//   3. a keeper pokes, waits out the hold, pokes again: Ripcord leaves the
+//   3. a keeper pokes, waits out the hold, pokes again: Postern leaves the
 //      pool and records an exit receipt on chain;
 //   4. a third, healthy pool stays open, so new deposits from the widget
 //      still go to work;
-//   5. Ripcord runs as the strategy of a DeFindex vault created by DeFindex's
+//   5. Postern runs as the strategy of a DeFindex vault created by DeFindex's
 //      own testnet factory (see defindex.ts).
 //
 // Demo tokens (dUSDC, dBLND, dTHIN) are issued by a throwaway testnet
-// account; prices come from Ripcord's demo oracle (a mock). Keys are created
+// account; prices come from Postern's demo oracle (a mock). Keys are created
 // for this run and never saved. A demo faucet hands out dUSDC so anyone can
 // try the widget, and anyone may restamp the demo oracle's last prices.
 import { Asset, Keypair, Operation, contract } from "@stellar/stellar-sdk/axios";
@@ -34,10 +34,10 @@ const W = {
   emitter: wasm("vendor/blend/emitter.wasm"),
   comet: wasm("vendor/blend/comet.wasm"),
   factory: wasm("vendor/blend/pool_factory.wasm"),
-  vault: wasm("target/wasm32v1-none/release/ripcord_vault.wasm"),
-  blendAdapter: wasm("target/wasm32v1-none/release/ripcord_adapter_blend.wasm"),
-  oracle: wasm("target/wasm32v1-none/release/ripcord_demo_oracle.wasm"),
-  faucet: wasm("target/wasm32v1-none/release/ripcord_demo_faucet.wasm"),
+  vault: wasm("target/wasm32v1-none/release/postern_vault.wasm"),
+  blendAdapter: wasm("target/wasm32v1-none/release/postern_adapter_blend.wasm"),
+  oracle: wasm("target/wasm32v1-none/release/postern_demo_oracle.wasm"),
+  faucet: wasm("target/wasm32v1-none/release/postern_demo_faucet.wasm"),
 };
 const S = Object.fromEntries(Object.entries(W).map(([k, v]) => [k, contract.Spec.fromWasm(v)])) as Record<keyof typeof W, contract.Spec>;
 
@@ -46,7 +46,7 @@ function say(s: string) {
 }
 
 async function main() {
-  console.log("Ripcord on Stellar testnet: fresh deployment and a live exit\n");
+  console.log("Postern on Stellar testnet: fresh deployment and a live exit\n");
   const admin = Keypair.random();
   const alice = Keypair.random();
   const keeper = Keypair.random();
@@ -156,7 +156,7 @@ async function main() {
     requests: [{ address: thin, amount: 100_000n * ONE, request_type: 2 }],
   }, "thin collateral in risky pool");
 
-  // ---- Ripcord ----
+  // ---- Postern ----
   await prices();
   const vSalt = N.salt();
   const vaultId = N.contractIdFor(admin.publicKey(), vSalt);
@@ -174,8 +174,8 @@ async function main() {
     limits: [1_000_000n * ONE, 1_000_000n * ONE, 1_000_000n * ONE],
     maintainer: admin.publicKey(),
     allowlist: [],
-  }, "deploy Ripcord vault", vSalt);
-  say(`Ripcord vault ${vaultId}`);
+  }, "deploy Postern vault", vSalt);
+  say(`Postern vault ${vaultId}`);
 
   await prices();
   const sr = await N.view(admin.publicKey(), aRisky, S.blendAdapter, "screen");
@@ -217,7 +217,7 @@ async function main() {
   await N.callRaw(admin, usdc, "mint", [N.addr(faucet), N.i128(1_000_000n * ONE)], "fund demo faucet");
   say(`demo faucet ${faucet}: 1,000 dUSDC once per address`);
 
-  // ---- Ripcord as a DeFindex strategy, through DeFindex's testnet factory ----
+  // ---- Postern as a DeFindex strategy, through DeFindex's testnet factory ----
   const defindex = await runDefindex({ vault: vaultId, dUSDC: usdc, faucet, oracle, xlm, asset: { code: "dUSDC", issuer: admin.publicKey() } });
 
   const out = {

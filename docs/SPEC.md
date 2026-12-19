@@ -1,6 +1,6 @@
-# Ripcord: build spec
+# Postern: build spec
 
-This is the plan Ripcord was built from, kept as written on Dec 19, 2026: version 6 of the spec plus the updates (versions 7 to 9) made the same day. What was built, what runs where and what differs from this plan is in the [README](../README.md).
+This is the plan Postern was built from, kept as written on Dec 19, 2026: version 6 of the spec plus the updates (versions 7 to 9) made the same day. What was built, what runs where and what differs from this plan is in the [README](../README.md).
 
 
 > CHANGE 2026-12-19 10:25 UTC: no adapter is added or removed for Dec 29. Three changes: (1) every adapter reads an issuer-freeze signal, the asset contract's authorized(holder) for the pool or vault and for the core contract, for each asset the position touches; a false is a full exit trigger for the other assets and a stop for that asset. (2) The entry screen pins every asset by issuer address, never by code, and labels issuer powers: "issuer can freeze" (USDC, EURC: revocable) and "issuer can claw back" (PYUSD, CETES, USTRY, TESOURO, Ondo USDY). The allowlist cannot demand non-revocable assets, because that would exclude USDC. (3) Upshift adapter: Gami says 95% of its earnUSDC sits in Fordefi custody wallets, so redeem only reaches idle funds; the adapter exits pro rata from idle and reports the rest as queued. Details: section "Update, version 9" below.

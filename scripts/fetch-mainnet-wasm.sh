@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetches the protocol contracts Ripcord adapts to, straight from Stellar
+# Fetches the protocol contracts Postern adapts to, straight from Stellar
 # mainnet, into vendor/mainnet/ (git-ignored: the code stays its authors'),
 # and checks every file against vendor/mainnet.lock. A contract id source is
 # fetched by id (whatever code it runs now); the hash check then fails if

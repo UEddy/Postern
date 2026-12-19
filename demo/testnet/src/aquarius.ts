@@ -1,9 +1,9 @@
-// Ripcord on Aquarius' real testnet pools (`npm run aquarius`):
+// Postern on Aquarius' real testnet pools (`npm run aquarius`):
 //
 //   1. a whale creates a fresh dUSDC/XLM standard pool through Aquarius'
 //      testnet router (paying Aquarius' 1 testnet AQUA pool fee), and the
 //      whale and Alice provide its liquidity;
-//   2. Alice puts her LP shares into a Ripcord vault whose Aquarius adapter
+//   2. Alice puts her LP shares into a Postern vault whose Aquarius adapter
 //      watches that pool;
 //   3. the whale pulls its liquidity: the pool's reserves fall by most of
 //      their size, the drain rule fires and holds, and a keeper's second poke
@@ -66,7 +66,7 @@ async function findPool(a: string, b: string): Promise<{ tokens: string[]; scv: 
 }
 
 async function main() {
-  console.log("Ripcord on Aquarius' testnet pools\n");
+  console.log("Postern on Aquarius' testnet pools\n");
   const dep0 = JSON.parse(readFileSync(join(ROOT, "deployments/testnet.json"), "utf8"));
   const dUSDC: string = dep0.contracts.dUSDC;
   const faucet: string = dep0.contracts.faucet;
@@ -106,10 +106,10 @@ async function main() {
   const usdc = dUSDC;
   say(`whale LP ${whaleLp}, Alice LP ${aliceLp} (share token ${share})  (tx ${ad.hash})`);
 
-  // 2. Ripcord on that pool
+  // 2. Postern on that pool
   const W = {
-    vault: wasm("target/wasm32v1-none/release/ripcord_vault.wasm"),
-    aqua: wasm("target/wasm32v1-none/release/ripcord_adapter_aquarius.wasm"),
+    vault: wasm("target/wasm32v1-none/release/postern_vault.wasm"),
+    aqua: wasm("target/wasm32v1-none/release/postern_adapter_aquarius.wasm"),
   };
   const S = { vault: contract.Spec.fromWasm(W.vault), aqua: contract.Spec.fromWasm(W.aqua) };
   const hv = await N.upload(keeper, W.vault, "upload vault");
@@ -128,13 +128,13 @@ async function main() {
     limits: [BigInt(1e18)],
     maintainer: keeper.publicKey(),
     allowlist: [],
-  }, "deploy Ripcord LP vault", vSalt);
+  }, "deploy Postern LP vault", vSalt);
   const screen = await N.view(keeper.publicKey(), adapter, S.aqua, "screen");
-  say(`Ripcord LP vault ${vaultId}, adapter ${adapter}; screen pass=${screen.pass}`);
+  say(`Postern LP vault ${vaultId}, adapter ${adapter}; screen pass=${screen.pass}`);
   const dep = await N.call(alice, vaultId, S.vault, "deposit", { from: alice.publicKey(), amount: aliceLp }, "Alice deposits her LP shares");
-  say(`Alice deposits ${aliceLp} LP shares into Ripcord  (tx ${dep.hash})`);
+  say(`Alice deposits ${aliceLp} LP shares into Postern  (tx ${dep.hash})`);
 
-  // 3. the whale leaves; the drain rule holds; Ripcord exits
+  // 3. the whale leaves; the drain rule holds; Postern exits
   const out = await N.call(whale, ROUTER, rSpec, "withdraw", {
     user: whale.publicKey(), tokens, pool_index: small.index, share_amount: whaleLp, min_amounts: [0n, 0n],
   }, "whale pulls its liquidity");
@@ -161,7 +161,7 @@ async function main() {
     share_token: share,
     tokens,
     contracts: { vault: vaultId, aquarius_adapter: adapter },
-    key_transactions: { whale_deposit: wd.hash, alice_deposit_pool: ad.hash, alice_deposit_ripcord: dep.hash, whale_withdraw: out.hash, poke_1: p1.hash, poke_2_exit: p2.hash, alice_claim: cl.hash },
+    key_transactions: { whale_deposit: wd.hash, alice_deposit_pool: ad.hash, alice_deposit_postern: dep.hash, whale_withdraw: out.hash, poke_1: p1.hash, poke_2_exit: p2.hash, alice_claim: cl.hash },
     transactions: N.log,
   };
   mkdirSync(join(ROOT, "demo", "out"), { recursive: true });

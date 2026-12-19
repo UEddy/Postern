@@ -1,4 +1,4 @@
-//! `make demo`: replays the attacks Ripcord is built for, on the real
+//! `make demo`: replays the attacks Postern is built for, on the real
 //! contract code, in a local Soroban host (no network, no Docker).
 //!
 //! * Blend pools run the vendored Blend v2 Wasm, the same build as mainnet's
@@ -7,17 +7,17 @@
 //!   scripts/fetch-mainnet-wasm.sh and checked against vendor/mainnet.lock.
 //! * The Aquarius pool is a model of the documented interface (the real pool
 //!   is exercised on testnet; see README).
-//! * Prices come from Ripcord's demo oracle (a mock SEP-40 oracle).
+//! * Prices come from Postern's demo oracle (a mock SEP-40 oracle).
 #![allow(clippy::inconsistent_digit_grouping, clippy::zero_prefixed_literal)]
 
-use ripcord_adapter_aquarius::{AquaParams, AquariusAdapter, AquariusAdapterClient};
-use ripcord_adapter_blend::{BlendAdapter, BlendAdapterClient, BlendParams};
-use ripcord_adapter_upshift::{UpshiftAdapter, UpshiftAdapterClient, UpshiftParams};
-use ripcord_demo_oracle::{DemoOracle, DemoOracleClient};
-use ripcord_shared::Signal;
-use ripcord_testkit::pool;
-use ripcord_testkit::{self as kit, aquarius_model::ModelPoolClient, ONE};
-use ripcord_vault::{Receipt, RipcordVault, RipcordVaultClient, Tier};
+use postern_adapter_aquarius::{AquaParams, AquariusAdapter, AquariusAdapterClient};
+use postern_adapter_blend::{BlendAdapter, BlendAdapterClient, BlendParams};
+use postern_adapter_upshift::{UpshiftAdapter, UpshiftAdapterClient, UpshiftParams};
+use postern_demo_oracle::{DemoOracle, DemoOracleClient};
+use postern_shared::Signal;
+use postern_testkit::pool;
+use postern_testkit::{self as kit, aquarius_model::ModelPoolClient, ONE};
+use postern_vault::{Receipt, PosternVault, PosternVaultClient, Tier};
 use soroban_sdk::{
     contractclient,
     testutils::{Address as _, Ledger as _},
@@ -150,7 +150,7 @@ fn blend_params(env: &Env, xlm: &Address, usdc: &Address) -> BlendParams {
     }
 }
 
-/// A Ripcord vault over Blend pools; returns the vault client.
+/// A Postern vault over Blend pools; returns the vault client.
 fn guarded_blend<'a>(
     env: &Env,
     b: &kit::Blend,
@@ -159,7 +159,7 @@ fn guarded_blend<'a>(
     xlm: &Address,
     maint: &Address,
     mv: bool,
-) -> RipcordVaultClient<'a> {
+) -> PosternVaultClient<'a> {
     let vault = Address::generate(env);
     let mut ads = Vec::new(env);
     let mut lim = Vec::new(env);
@@ -178,7 +178,7 @@ fn guarded_blend<'a>(
     }
     env.register_at(
         &vault,
-        RipcordVault,
+        PosternVault,
         (
             usdc.clone(),
             tier(env, mv),
@@ -188,10 +188,10 @@ fn guarded_blend<'a>(
             Vec::<Address>::new(env),
         ),
     );
-    RipcordVaultClient::new(env, &vault)
+    PosternVaultClient::new(env, &vault)
 }
 
-fn adapter_of<'a>(env: &Env, v: &RipcordVaultClient, i: u32) -> BlendAdapterClient<'a> {
+fn adapter_of<'a>(env: &Env, v: &PosternVaultClient, i: u32) -> BlendAdapterClient<'a> {
     BlendAdapterClient::new(env, &v.adapters().get_unchecked(i).adapter)
 }
 
@@ -358,7 +358,7 @@ fn scene_poisoned_rounds() {
     ));
     let sh = v.shares(&alice);
     let back = v.withdraw(&alice, &sh);
-    line(&format!("Alice withdraws from Ripcord: {} USDC back", amt(back)));
+    line(&format!("Alice withdraws from Postern: {} USDC back", amt(back)));
 }
 
 /// 2. Comet-style backstop run on Blend.
@@ -377,7 +377,7 @@ fn scene_backstop_run() {
     let alice = Address::generate(&env);
     mint(&env, &usdc, &alice, 10_000 * ONE);
     v.deposit(&alice, &(10_000 * ONE));
-    line("Alice has 10,000.00 USDC in pool 1 through Ripcord");
+    line("Alice has 10,000.00 USDC in pool 1 through Postern");
 
     b.backstop.queue_withdrawal(&admin, &p1, &(7_500 * ONE));
     line(&format!(
@@ -455,7 +455,7 @@ fn scene_depeg() {
     );
     env.register_at(
         &vault,
-        RipcordVault,
+        PosternVault,
         (
             share.clone(),
             tier(&env, false),
@@ -465,7 +465,7 @@ fn scene_depeg() {
             Vec::<Address>::new(&env),
         ),
     );
-    let v = RipcordVaultClient::new(&env, &vault);
+    let v = PosternVaultClient::new(&env, &vault);
     let a = AquariusAdapterClient::new(&env, &ad);
     let carol = Address::generate(&env);
     mint(&env, &ts[0], &carol, 100_000 * ONE);
@@ -533,7 +533,7 @@ fn scene_upshift() {
     );
     env.register_at(
         &vault,
-        RipcordVault,
+        PosternVault,
         (
             usdc.clone(),
             tier(&env, false),
@@ -543,13 +543,13 @@ fn scene_upshift() {
             Vec::<Address>::new(&env),
         ),
     );
-    let v = RipcordVaultClient::new(&env, &vault);
+    let v = PosternVaultClient::new(&env, &vault);
     let a = UpshiftAdapterClient::new(&env, &ad);
     let dan = Address::generate(&env);
     mint(&env, &usdc, &dan, 5_000 * ONE);
     v.deposit(&dan, &(5_000 * ONE));
     line(&format!(
-        "Dan has {} USDC in an Upshift vault through Ripcord",
+        "Dan has {} USDC in an Upshift vault through Postern",
         amt(a.position_value())
     ));
     ua.propose_admin(&admin, &Address::generate(&env), &(env.ledger().timestamp() + 86_400));
@@ -621,7 +621,7 @@ fn scene_farming_and_reopen() {
 }
 
 fn main() {
-    println!("Ripcord local replay: real Blend v2 and Upshift code, Ripcord contracts, a local Soroban host.");
+    println!("Postern local replay: real Blend v2 and Upshift code, Postern contracts, a local Soroban host.");
     scene_poisoned_rounds();
     scene_backstop_run();
     scene_depeg();

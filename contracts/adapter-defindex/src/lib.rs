@@ -1,4 +1,4 @@
-//! Ripcord adapter for DeFindex vaults (single-asset vaults, such as the
+//! Postern adapter for DeFindex vaults (single-asset vaults, such as the
 //! USDC vaults on Blend strategies that wallets like Beans build on).
 //!
 //! The adapter deposits the vault's asset and holds DeFindex vault shares.
@@ -21,7 +21,7 @@
 #[cfg(all(test, feature = "mainnet-wasm"))]
 mod test;
 
-use ripcord_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FULL, SEV_SLOW};
+use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FULL, SEV_SLOW};
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contractclient, contracterror, contractimpl, contracttype, panic_with_error, token, vec, Address, BytesN,
@@ -260,7 +260,7 @@ impl DefindexAdapter {
         let asset: Address = get(&env, Key::Asset);
         let owner: Address = get(&env, Key::Owner);
         let holders = vec![&env, vault.clone(), env.current_contract_address(), owner];
-        if let Some(s) = ripcord_shared::issuer_freeze(&env, &vec![&env, asset], &holders) {
+        if let Some(s) = postern_shared::issuer_freeze(&env, &vec![&env, asset], &holders) {
             out.push_back(s);
         }
         out

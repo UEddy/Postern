@@ -8,8 +8,8 @@
 extern crate std;
 
 use crate::{AquaParams, AquariusAdapter, AquariusAdapterClient};
-use ripcord_shared::{SEV_FULL, SEV_SLOW};
-use ripcord_vault::{RipcordVault, RipcordVaultClient, Tier, ST_EXITED};
+use postern_shared::{SEV_FULL, SEV_SLOW};
+use postern_vault::{PosternVault, PosternVaultClient, Tier, ST_EXITED};
 use soroban_sdk::{
     testutils::{Address as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
@@ -18,7 +18,7 @@ use soroban_sdk::{
 
 const ONE: i128 = 1_0000000;
 
-use ripcord_testkit::aquarius_model::{ModelPool, ModelPoolClient};
+use postern_testkit::aquarius_model::{ModelPool, ModelPoolClient};
 
 struct W<'a> {
     env: Env,
@@ -26,7 +26,7 @@ struct W<'a> {
     t1: Address,
     share: Address,
     pool: ModelPoolClient<'a>,
-    vault: RipcordVaultClient<'a>,
+    vault: PosternVaultClient<'a>,
     adapter: AquariusAdapterClient<'a>,
     keeper: Address,
 }
@@ -80,7 +80,7 @@ fn world<'a>() -> W<'a> {
     );
     env.register_at(
         &vault,
-        RipcordVault,
+        PosternVault,
         (
             share.clone(),
             Tier {
@@ -106,7 +106,7 @@ fn world<'a>() -> W<'a> {
         t1: ts[1].clone(),
         share,
         pool: p,
-        vault: RipcordVaultClient::new(&env, &vault),
+        vault: PosternVaultClient::new(&env, &vault),
         adapter: AquariusAdapterClient::new(&env, &adapter),
         keeper: Address::generate(&env),
         env,

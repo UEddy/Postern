@@ -1307,6 +1307,118 @@ dependencies = [
 ]
 
 [[package]]
+name = "postern-adapter-aquarius"
+version = "0.1.0"
+dependencies = [
+ "postern-shared",
+ "postern-testkit",
+ "postern-vault",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "postern-adapter-blend"
+version = "0.1.0"
+dependencies = [
+ "postern-demo-oracle",
+ "postern-shared",
+ "postern-vault",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "postern-adapter-defindex"
+version = "0.1.0"
+dependencies = [
+ "postern-shared",
+ "postern-testkit",
+ "postern-vault",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "postern-adapter-soroswap"
+version = "0.1.0"
+dependencies = [
+ "postern-shared",
+ "postern-vault",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "postern-adapter-upshift"
+version = "0.1.0"
+dependencies = [
+ "postern-shared",
+ "postern-vault",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "postern-defindex-strategy"
+version = "0.1.0"
+dependencies = [
+ "postern-adapter-blend",
+ "postern-shared",
+ "postern-testkit",
+ "postern-vault",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "postern-demo"
+version = "0.1.0"
+dependencies = [
+ "postern-adapter-aquarius",
+ "postern-adapter-blend",
+ "postern-adapter-defindex",
+ "postern-adapter-soroswap",
+ "postern-adapter-upshift",
+ "postern-demo-oracle",
+ "postern-shared",
+ "postern-testkit",
+ "postern-vault",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "postern-demo-faucet"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "postern-demo-oracle"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "postern-shared"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "postern-testkit"
+version = "0.1.0"
+dependencies = [
+ "postern-demo-oracle",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "postern-vault"
+version = "0.1.0"
+dependencies = [
+ "postern-shared",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "powerfmt"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1422,118 +1534,6 @@ checksum = "f8dd2a808d456c4a54e300a23e9f5a67e122c3024119acbfd73e3bf664491cb2"
 dependencies = [
  "hmac",
  "subtle",
-]
-
-[[package]]
-name = "ripcord-adapter-aquarius"
-version = "0.1.0"
-dependencies = [
- "ripcord-shared",
- "ripcord-testkit",
- "ripcord-vault",
- "soroban-sdk",
-]
-
-[[package]]
-name = "ripcord-adapter-blend"
-version = "0.1.0"
-dependencies = [
- "ripcord-demo-oracle",
- "ripcord-shared",
- "ripcord-vault",
- "soroban-sdk",
-]
-
-[[package]]
-name = "ripcord-adapter-defindex"
-version = "0.1.0"
-dependencies = [
- "ripcord-shared",
- "ripcord-testkit",
- "ripcord-vault",
- "soroban-sdk",
-]
-
-[[package]]
-name = "ripcord-adapter-soroswap"
-version = "0.1.0"
-dependencies = [
- "ripcord-shared",
- "ripcord-vault",
- "soroban-sdk",
-]
-
-[[package]]
-name = "ripcord-adapter-upshift"
-version = "0.1.0"
-dependencies = [
- "ripcord-shared",
- "ripcord-vault",
- "soroban-sdk",
-]
-
-[[package]]
-name = "ripcord-defindex-strategy"
-version = "0.1.0"
-dependencies = [
- "ripcord-adapter-blend",
- "ripcord-shared",
- "ripcord-testkit",
- "ripcord-vault",
- "soroban-sdk",
-]
-
-[[package]]
-name = "ripcord-demo"
-version = "0.1.0"
-dependencies = [
- "ripcord-adapter-aquarius",
- "ripcord-adapter-blend",
- "ripcord-adapter-defindex",
- "ripcord-adapter-soroswap",
- "ripcord-adapter-upshift",
- "ripcord-demo-oracle",
- "ripcord-shared",
- "ripcord-testkit",
- "ripcord-vault",
- "soroban-sdk",
-]
-
-[[package]]
-name = "ripcord-demo-faucet"
-version = "0.1.0"
-dependencies = [
- "soroban-sdk",
-]
-
-[[package]]
-name = "ripcord-demo-oracle"
-version = "0.1.0"
-dependencies = [
- "soroban-sdk",
-]
-
-[[package]]
-name = "ripcord-shared"
-version = "0.1.0"
-dependencies = [
- "soroban-sdk",
-]
-
-[[package]]
-name = "ripcord-testkit"
-version = "0.1.0"
-dependencies = [
- "ripcord-demo-oracle",
- "soroban-sdk",
-]
-
-[[package]]
-name = "ripcord-vault"
-version = "0.1.0"
-dependencies = [
- "ripcord-shared",
- "soroban-sdk",
 ]
 
 [[package]]

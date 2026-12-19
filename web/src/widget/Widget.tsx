@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import dep0 from "../../../deployments/testnet.json";
 import { Chain, NETWORKS } from "../lib/chain.ts";
 import {
@@ -6,7 +7,6 @@ import {
   deposit,
   getTestFunds,
   keepDemoPricesFresh,
-  poke,
   readUser,
   readVault,
   statementCsv,
@@ -16,21 +16,23 @@ import {
   type VaultState,
 } from "../lib/vault.ts";
 import { burner, connectFreighter, forgetBurner, type Signer } from "../lib/wallet.ts";
-import { Cord, Mark } from "../ui/Mark.tsx";
-import { REASON, RULE, SHORT } from "../ui/words.ts";
+import { Mark } from "../ui/Mark.tsx";
+import { RULE } from "../ui/words.ts";
 import { pct, shortId, units } from "../ui/format.ts";
 
 const dep = dep0 as unknown as Deployment;
-const params = new URLSearchParams(location.search);
-const VAULT = params.get("vault") ?? dep.contracts.vault;
+const VAULT = new URLSearchParams(location.search).get("vault") ?? dep.contracts.vault;
 const EXPLORER = NETWORKS.testnet.explorer;
-const ST = ["open", "staged", "exited"] as const;
+const DRAW = [0.16, 1, 0.3, 1] as const;
 
 function parseAmount(s: string): bigint | null {
   if (!/^\d+(\.\d{0,7})?$/.test(s.trim())) return null;
   const [w, f = ""] = s.trim().split(".");
   return BigInt(w) * 10_000_000n + BigInt(f.padEnd(7, "0"));
 }
+
+type Mode = "idle" | "deposit" | "withdraw";
+type Sheet = "info" | "receipts" | null;
 
 export function Widget() {
   const chain = useMemo(() => new Chain("testnet", import.meta.env.VITE_TESTNET_RPC_URL || undefined), []);
@@ -39,9 +41,10 @@ export function Widget() {
   const [signer, setSigner] = useState<Signer | null>(null);
   const [u, setU] = useState<UserState | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [note, setNote] = useState<{ kind: "ok" | "err"; text: string; hash?: string } | null>(null);
-  const [tab, setTab] = useState<"deposit" | "withdraw">("deposit");
+  const [note, setNote] = useState<{ ok: boolean; text: string; hash?: string } | null>(null);
+  const [mode, setMode] = useState<Mode>("idle");
   const [amount, setAmount] = useState("");
+  const [sheet, setSheet] = useState<Sheet>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -49,7 +52,7 @@ export function Widget() {
       setV(s);
       if (signer) setU(await readUser(chain, dep, VAULT, s.underlying, s.basket, signer.address));
     } catch (e: any) {
-      setNote({ kind: "err", text: `Could not read the vault: ${e?.message ?? e}` });
+      setNote({ ok: false, text: `Could not read the vault. ${e?.message ?? e}` });
     }
   }, [chain, signer]);
 
@@ -63,8 +66,8 @@ export function Widget() {
     if (!v) return;
     const missing = v.adapters.map((a) => a.target).filter((t) => !names[t]);
     if (!missing.length) return;
-    Promise.all(missing.map(async (t) => [t, String((await chain.instance(t)).storage.get("Name") ?? shortId(t))] as const)).then(
-      (rows) => setNames((n) => ({ ...n, ...Object.fromEntries(rows) })),
+    Promise.all(missing.map(async (t) => [t, String((await chain.instance(t)).storage.get("Name") ?? shortId(t))] as const)).then((rows) =>
+      setNames((n) => ({ ...n, ...Object.fromEntries(rows) })),
     );
   }, [v, chain, names]);
 
@@ -73,296 +76,301 @@ export function Widget() {
     setNote(null);
     try {
       const r = await f((s) => setBusy(s));
-      if (r) setNote({ kind: "ok", ...r });
+      if (r) setNote({ ok: true, ...r });
       await refresh();
     } catch (e: any) {
-      setNote({ kind: "err", text: String(e?.message ?? e) });
+      setNote({ ok: false, text: String(e?.message ?? e) });
     } finally {
       setBusy(null);
     }
   }
 
   const connect = (kind: "freighter" | "burner") =>
-    run(kind === "freighter" ? "Connecting Freighter" : "Creating a burner key", async () => {
+    run(kind === "freighter" ? "Connecting" : "Creating a test key", async () => {
       const s = kind === "freighter" ? await connectFreighter() : burner();
       setSigner(s);
       if (v) setU(await readUser(chain, dep, VAULT, v.underlying, v.basket, s.address));
     });
 
   const amt = parseAmount(amount);
+  const hasPos = !!u && u.value > 0n;
+  const needsFunds = !!u && (!u.funded || !u.trustline || (u.balance === 0n && !u.faucetClaimed));
+  const owed = u ? Object.entries(u.owed).filter(([, x]) => x > 0n) : [];
+  const total = v ? v.adapters.reduce((s, a) => s + (a.value > 0n ? a.value : 0n), 0n) + v.idle : 0n;
+
+  function submit() {
+    if (!amt || !signer) return;
+    if (mode === "deposit")
+      return run("Depositing", async (step) => {
+        await keepDemoPricesFresh(chain, dep, step);
+        step("Sign in your wallet");
+        const r = await deposit(chain, signer, VAULT, amt);
+        setAmount("");
+        setMode("idle");
+        return { text: `Deposited ${units(amt)} dUSDC.`, hash: r.hash };
+      });
+    return run("Withdrawing", async (step) => {
+      await keepDemoPricesFresh(chain, dep, step);
+      const all = u && amt >= u.value;
+      const sh = all ? u!.shares : sharesFor(amt);
+      step("Sign in your wallet");
+      const r = await withdraw(chain, signer, VAULT, sh);
+      setAmount("");
+      setMode("idle");
+      return { text: `Withdrew ${units(BigInt(r.ret ?? 0))} dUSDC.`, hash: r.hash };
+    });
+  }
   // round up so the user gets at least what they typed, never more shares than they hold
-  const sharesFor = (value: bigint) => {
+  function sharesFor(value: bigint) {
     if (!v || v.nav <= 0n || !u) return 0n;
     const s = (value * v.totalShares + v.nav - 1n) / v.nav;
     return s > u.shares ? u.shares : s;
-  };
-  const canAct = !!signer && !!u && !busy;
-  const needsFunds = !!u && (!u.funded || !u.trustline || (u.balance === 0n && !u.faucetClaimed));
-  const exited = v?.adapters.filter((a) => a.status === 2).length ?? 0;
-  const owed = u ? Object.entries(u.owed).filter(([, x]) => x > 0n) : [];
+  }
+
+  // ---- the one primary action for the current state ----
+  let body: React.ReactNode;
+  if (!signer) {
+    body = (
+      <>
+        <button className="primary wide" onClick={() => connect("freighter")} disabled={!!busy}>
+          {busy ?? "Connect wallet"}
+        </button>
+        <button className="textlink center" onClick={() => connect("burner")} disabled={!!busy}>
+          Use a test key
+        </button>
+      </>
+    );
+  } else if (needsFunds) {
+    body = (
+      <button
+        className="primary wide"
+        disabled={!!busy}
+        onClick={() =>
+          run("Getting test funds", async (step) => {
+            await getTestFunds(chain, dep, signer, u!, step);
+            setMode("deposit");
+            return { text: "1,000 test dUSDC is in your wallet." };
+          })
+        }
+      >
+        {busy ?? "Get 1,000 test dUSDC"}
+      </button>
+    );
+  } else if (mode !== "idle" || !hasPos) {
+    const m: Mode = mode === "idle" ? "deposit" : mode;
+    const max = m === "deposit" ? u?.balance ?? 0n : u?.value ?? 0n;
+    body = (
+      <>
+        <label className="amount">
+          <input
+            autoFocus
+            inputMode="decimal"
+            placeholder="0"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
+            aria-label={`Amount to ${m}`}
+          />
+          <button className="max num" onClick={() => setAmount(units(max, 7, 7).replace(/,/g, ""))}>
+            MAX {units(max)}
+          </button>
+        </label>
+        <button className="primary wide" disabled={!!busy || !amt || amt <= 0n || amt > max} onClick={() => (setMode(m), submit())}>
+          {busy ?? (m === "deposit" ? "Deposit" : "Withdraw")}
+        </button>
+        {hasPos && (
+          <button className="textlink center" onClick={() => (setMode("idle"), setAmount(""))}>
+            Cancel
+          </button>
+        )}
+      </>
+    );
+  } else {
+    body = (
+      <>
+        <button className="primary wide" disabled={!!busy} onClick={() => setMode("withdraw")}>
+          {busy ?? "Withdraw"}
+        </button>
+        {owed.length > 0 ? (
+          <button
+            className="secondary wide"
+            disabled={!!busy}
+            onClick={() =>
+              run("Claiming", async () => {
+                const r = await claim(chain, signer, VAULT);
+                return { text: "Claimed your share of the exit tokens.", hash: r.hash };
+              })
+            }
+          >
+            Claim exit tokens
+          </button>
+        ) : (
+          <button className="secondary wide" disabled={!!busy} onClick={() => setMode("deposit")}>
+            Deposit more
+          </button>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="w">
       <header className="w-head">
-        <Mark size={30} inverted />
-        <div>
-          <div className="w-title">Ripcord vault</div>
-          <div className="w-sub mono">
-            {v ? `${v.tier.name[0].toUpperCase()}${v.tier.name.slice(1)} tier` : "…"} ·{" "}
-            <a href={`${EXPLORER}/contract/${VAULT}`} target="_blank" rel="noreferrer">
-              {shortId(VAULT)}
-            </a>
-          </div>
-        </div>
-        <span className="w-net mono">Testnet</span>
+        <Mark size={24} />
+        <span className="w-name">POSTERN VAULT</span>
+        <span className="w-net num">TESTNET</span>
+        <button className="w-i" onClick={() => setSheet("info")} aria-label="How this vault works">
+          i
+        </button>
       </header>
 
-      <section className="w-pos">
-        <p className="eyebrow">Your position</p>
-        <div className="w-big num">
-          {u ? units(u.value) : "0"} <span>dUSDC</span>
-        </div>
-        <div className="w-meta mono">
-          {v ? (
-            <>
-              Vault holds {units(v.nav)} · {units(v.idle)} waiting in the vault
-              {exited ? ` · ${exited} pool${exited > 1 ? "s" : ""} exited` : ""}
-            </>
-          ) : (
-            "Reading the vault…"
-          )}
-        </div>
-      </section>
-
-      <section className="w-wallet">
-        {!signer ? (
-          <>
-            <button className="btn" onClick={() => connect("freighter")} disabled={!!busy}>
-              Connect Freighter
-            </button>
-            <button className="btn ghost" onClick={() => connect("burner")} disabled={!!busy}>
-              Try with a burner key
-            </button>
-            <p className="w-hint">
-              A burner key is a testnet account created in this tab. It never leaves your browser and disappears when
-              you close the tab.
-            </p>
-          </>
-        ) : (
-          <>
-            <div className="w-acct">
-              <span className="chip">{signer.kind === "freighter" ? "Freighter" : "Burner"}</span>
-              <a className="mono" href={`${EXPLORER}/account/${signer.address}`} target="_blank" rel="noreferrer">
-                {shortId(signer.address)}
-              </a>
-              <span className="num w-bal">{u ? `${units(u.balance)} dUSDC` : "…"}</span>
-              <button
-                className="linkish"
-                onClick={() => {
-                  if (signer.kind === "burner") forgetBurner();
-                  setSigner(null);
-                  setU(null);
-                }}
-              >
-                Disconnect
-              </button>
-            </div>
-            {needsFunds && (
-              <button
-                className="btn ghost wide"
-                disabled={!!busy}
-                onClick={() =>
-                  run("Getting test funds", async (step) => {
-                    await getTestFunds(chain, dep, signer, u!, step);
-                    return { text: "Ready: 1,000 dUSDC from the demo faucet." };
-                  })
-                }
-              >
-                Get 1,000 test dUSDC
-              </button>
-            )}
-          </>
+      <section className="w-hero">
+        <p className="w-label">{hasPos ? "Your position" : "Vault"}</p>
+        <motion.p key={hasPos ? "u" : "v"} className="w-big num" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: DRAW }}>
+          {hasPos ? units(u!.value) : v ? units(v.nav) : "0"}
+          <span> dUSDC</span>
+        </motion.p>
+        <Split v={v} total={total} names={names} />
+        {v && v.receipts.length > 0 && (
+          <button className="w-chip" onClick={() => setSheet("receipts")}>
+            <span className="tick" />
+            {v.receipts.length} exit{v.receipts.length > 1 ? "s" : ""}
+          </button>
         )}
       </section>
 
       <section className="w-act">
-        <div className="tabs" role="tablist">
-          {(["deposit", "withdraw"] as const).map((t) => (
-            <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
-              {t === "deposit" ? "Deposit" : "Withdraw"}
+        {body}
+        <AnimatePresence>
+          {note && (
+            <motion.p className={`w-note ${note.ok ? "" : "err"}`} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+              {note.text}
+              {note.hash && (
+                <a href={`${EXPLORER}/tx/${note.hash}`} target="_blank" rel="noreferrer">
+                  View
+                </a>
+              )}
+            </motion.p>
+          )}
+        </AnimatePresence>
+      </section>
+
+      <AnimatePresence>
+        {sheet && v && (
+          <motion.div className="w-sheet" initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ duration: 0.4, ease: DRAW }}>
+            <button className="w-close" onClick={() => setSheet(null)} aria-label="Close">
+              ×
             </button>
-          ))}
-        </div>
-        <div className="amount">
-          <input
-            inputMode="decimal"
-            placeholder="0.00"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-            aria-label="Amount in dUSDC"
-          />
-          <span className="unit mono">dUSDC</span>
-          <button
-            className="max mono"
-            disabled={!u}
-            onClick={() => u && setAmount(units(tab === "deposit" ? u.balance : u.value, 7, 7).replace(/,/g, ""))}
-          >
-            MAX
-          </button>
-        </div>
-        <button
-          className={`btn wide ${tab === "deposit" ? "" : "cord"}`}
-          disabled={!canAct || !amt || amt <= 0n}
-          onClick={() =>
-            tab === "deposit"
-              ? run("Depositing", async (step) => {
-                  await keepDemoPricesFresh(chain, dep, step);
-                  step("Waiting for your signature");
-                  const r = await deposit(chain, signer!, VAULT, amt!);
-                  setAmount("");
-                  return { text: `Deposited ${units(amt!)} dUSDC.`, hash: r.hash };
-                })
-              : run("Withdrawing", async (step) => {
-                  await keepDemoPricesFresh(chain, dep, step);
-                  const all = u && amt! >= u.value;
-                  const sh = all ? u!.shares : sharesFor(amt!);
-                  step("Waiting for your signature");
-                  const r = await withdraw(chain, signer!, VAULT, sh);
-                  setAmount("");
-                  return { text: `Withdrew ${units(BigInt(r.ret ?? 0))} dUSDC.`, hash: r.hash };
-                })
-          }
-        >
-          {busy ?? (tab === "deposit" ? "Deposit" : "Withdraw")}
-        </button>
-        {owed.length > 0 && (
-          <button className="btn ghost wide" disabled={!canAct} onClick={() => run("Claiming", async () => {
-            const r = await claim(chain, signer!, VAULT);
-            return { text: "Claimed your share of the exit tokens.", hash: r.hash };
-          })}>
-            Claim exit tokens ({owed.length})
-          </button>
-        )}
-        {note && (
-          <p className={`w-note ${note.kind}`}>
-            {note.text}{" "}
-            {note.hash && (
-              <a href={`${EXPLORER}/tx/${note.hash}`} target="_blank" rel="noreferrer" className="mono">
-                {note.hash.slice(0, 8)}
-              </a>
+            {sheet === "receipts" ? (
+              <>
+                <h3>Exit receipts</h3>
+                {v.receipts.map((r) => (
+                  <div className="w-receipt" key={r.id}>
+                    <div>
+                      <b>
+                        {r.severity === 2 ? "Full exit" : `Staged exit, ${pct(r.share_bps, 0)}`}, {names[String(r.target)] ?? shortId(String(r.target))}
+                      </b>
+                      <small>
+                        {r.signals.map((s) => `${RULE[s.rule]?.name ?? s.rule}${RULE[s.rule]?.unit === "bps" ? ` ${pct(Number(s.value))}` : ""}`).join(", ")} · ledger {r.ledger}
+                      </small>
+                    </div>
+                    <span className="num">{units(r.position_out)}</span>
+                  </div>
+                ))}
+                <button
+                  className="primary wide"
+                  onClick={() => {
+                    const csv = statementCsv(VAULT, v.receipts, names);
+                    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+                    const el = document.createElement("a");
+                    el.href = url;
+                    el.download = `postern-statement-${VAULT.slice(0, 6)}.csv`;
+                    el.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                >
+                  Export statement
+                </button>
+              </>
+            ) : (
+              <>
+                <h3>How this vault works</h3>
+                <ul className="w-rules">
+                  <li>
+                    A danger sign must hold <b>{v.tier.hold_ledgers} ledgers</b> before money moves.
+                  </li>
+                  <li>
+                    Slow signs move <b>{pct(v.tier.stage_bps, 0)}</b> out at a time. Hard signs move everything.
+                  </li>
+                  <li>
+                    Whoever triggers an exit earns <b>{pct(v.tier.bounty_bps, 1)}</b>, at most {units(v.tier.bounty_cap)} dUSDC.
+                  </li>
+                  <li>
+                    Fee: <b>{pct(v.tier.fee_bps, 0)}</b> of yield. No admin can change these rules.
+                  </li>
+                </ul>
+                <a className="textlink" href={`${EXPLORER}/contract/${VAULT}`} target="_blank" rel="noreferrer">
+                  Vault {shortId(VAULT)} on Stellar Expert
+                </a>
+                {signer && (
+                  <p>
+                    <button
+                      className="textlink"
+                      onClick={() => {
+                        if (signer.kind === "burner") forgetBurner();
+                        setSigner(null);
+                        setU(null);
+                        setSheet(null);
+                      }}
+                    >
+                      Disconnect {shortId(signer.address)}
+                    </button>
+                  </p>
+                )}
+              </>
             )}
-          </p>
+          </motion.div>
         )}
-      </section>
+      </AnimatePresence>
+    </div>
+  );
+}
 
-      <section className="w-list">
-        <div className="w-row-head">
-          <p className="eyebrow">Where the money is</p>
-          <button
-            className="btn small ghost"
-            disabled={!canAct}
-            title="Anyone can ask the vault to check its rules. A confirmed exit pays the caller a capped bounty."
-            onClick={() =>
-              run("Checking", async (step) => {
-                await keepDemoPricesFresh(chain, dep, step);
-                step("Waiting for your signature");
-                const r = await poke(chain, signer!, VAULT);
-                const n = Number(r.ret ?? 0);
-                return { text: n ? `${n} exit${n > 1 ? "s" : ""} made. The bounty went to you.` : "Checked: nothing needs to exit right now.", hash: r.hash };
-              })
-            }
-          >
-            Check now
-          </button>
-        </div>
-        {v?.adapters.map((a, i) => {
-          const st = a.screen && !a.screen.pass && a.status === 0 && a.value <= 0n ? "out" : ST[a.status] ?? "open";
-          return (
-            <div className="w-pool" key={a.adapter}>
-              <Cord state={st} size={30} />
-              <div className="w-pool-main">
-                <div className="w-pool-top">
-                  <b>Blend · {names[a.target] ?? shortId(a.target)}</b>
-                  <span className="num">{a.value >= 0n ? units(a.value) : "unreadable"}</span>
-                </div>
-                <div className="w-pool-sub">
-                  {a.status === 2 ? (
-                    <span className="chip bad">exited</span>
-                  ) : a.status === 1 ? (
-                    <span className="chip warn">staged</span>
-                  ) : a.screen?.pass ? (
-                    <span className="chip good">open</span>
-                  ) : (
-                    <span className="chip bad" title={(a.screen?.reasons ?? []).map((r) => REASON[r] ?? r).join(" ")}>
-                      kept out: {(a.screen?.reasons ?? []).map((r) => SHORT[r] ?? r).join(", ")}
-                    </span>
-                  )}
-                  {a.signals.map((s) => {
-                    const seen = a.first_seen?.[s.rule];
-                    const held = seen !== undefined && v ? Math.max(0, v.ledger - Number(seen)) : 0;
-                    const r = RULE[s.rule];
-                    const val = r?.unit === "bps" ? pct(Number(s.value)) : "";
-                    return (
-                      <span key={s.rule} className={`chip ${s.severity === 2 ? "bad" : "warn"}`} title={r?.what}>
-                        {r?.name ?? s.rule} {val}
-                        {seen !== undefined && a.status !== 2 ? ` · held ${held}/${v?.tier.hold_ledgers} ledgers` : ""}
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-              <span className="w-idx mono">{i + 1}</span>
-            </div>
-          );
-        })}
-      </section>
-
-      <section className="w-list">
-        <div className="w-row-head">
-          <p className="eyebrow">Exit receipts</p>
-          <button
-            className="btn small ghost"
-            disabled={!v?.receipts.length}
-            onClick={() => {
-              const csv = statementCsv(VAULT, v!.receipts, names);
-              const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-              const el = document.createElement("a");
-              el.href = url;
-              el.download = `ripcord-statement-${VAULT.slice(0, 6)}.csv`;
-              el.click();
-              URL.revokeObjectURL(url);
-            }}
-          >
-            Export statement
-          </button>
-        </div>
-        {v && v.receipts.length === 0 && <p className="w-hint">No exits yet.</p>}
-        {v?.receipts.map((r) => (
-          <div className="w-receipt" key={r.id}>
-            <span className="num rid">#{r.id}</span>
-            <div>
-              <b>
-                {r.severity === 2 ? "Full exit" : `Staged exit, ${pct(r.share_bps, 0)}`} from {names[String(r.target)] ?? shortId(String(r.target))}
-              </b>
-              <div className="mono small muted">
-                {r.signals.map((s) => `${RULE[s.rule]?.name ?? s.rule} ${RULE[s.rule]?.unit === "bps" ? pct(Number(s.value)) : ""}`).join(", ")} · ledger{" "}
-                {r.ledger} · {new Date(Number(r.timestamp) * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC
-              </div>
-            </div>
-            <div className="r">
-              <div className="num">{units(r.position_out)}</div>
-              <div className="mono small muted">bounty {units(r.bounty)}</div>
-            </div>
-          </div>
-        ))}
-      </section>
-
-      {v && (
-        <footer className="w-foot mono">
-          Rules hold {v.tier.hold_ledgers} ledgers before an exit · staged exits take {pct(v.tier.stage_bps, 0)} · caller bounty{" "}
-          {pct(v.tier.bounty_bps, 1)}, at most {units(v.tier.bounty_cap)} · fee {pct(v.tier.fee_bps, 0)} of yield · ledger {v.ledger}
-        </footer>
-      )}
+/** Where the money is: one bar, split by pool. Bone open, amber holding, a cord tick for an exit. */
+function Split({ v, total, names }: { v: VaultState | null; total: bigint; names: Record<string, string> }) {
+  if (!v || total <= 0n) return <div className="split empty" />;
+  const parts = [
+    ...v.adapters.map((a) => ({
+      key: a.adapter,
+      name: names[a.target] ?? shortId(a.target),
+      value: a.value > 0n ? a.value : 0n,
+      state: a.status === 2 ? "exited" : a.signals.length ? "holding" : "open",
+    })),
+    { key: "idle", name: "Waiting in the vault", value: v.idle, state: "idle" },
+  ];
+  const exited = v.adapters.filter((a) => a.status === 2).map((a) => names[a.target] ?? shortId(a.target));
+  return (
+    <div className="split-wrap">
+      <div className="split">
+        {parts
+          .filter((p) => p.value > 0n)
+          .map((p) => (
+            <motion.span
+              key={p.key}
+              className={`seg ${p.state}`}
+              title={`${p.name}: ${units(p.value)}`}
+              initial={{ flexGrow: 0 }}
+              animate={{ flexGrow: Number((p.value * 1000n) / total) }}
+              transition={{ duration: 0.8, ease: DRAW }}
+            />
+          ))}
+      </div>
+      <p className="split-legend">
+        {parts
+          .filter((p) => p.value > 0n)
+          .map((p) => `${p.name} ${Math.round(Number((p.value * 100n) / total))}%`)
+          .join(" · ")}
+        {exited.length ? ` · exited ${exited.join(", ")}` : ""}
+      </p>
     </div>
   );
 }

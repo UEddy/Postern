@@ -1,4 +1,4 @@
-use ripcord_shared::Signal;
+use postern_shared::Signal;
 use soroban_sdk::{contracterror, contracttype, Address, Map, Symbol, Vec};
 
 /// Adapter states.

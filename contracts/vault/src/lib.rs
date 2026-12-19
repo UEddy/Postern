@@ -1,4 +1,4 @@
-//! Ripcord vault: a guarded position manager for Stellar DeFi.
+//! Postern vault: a guarded position manager for Stellar DeFi.
 //!
 //! Depositors put one underlying asset into the vault and receive shares. The
 //! vault supplies that asset through a fixed set of protocol adapters. Anyone
@@ -24,7 +24,7 @@ mod types;
 #[cfg(test)]
 mod test;
 
-use ripcord_shared::{math, AdapterClient, ExitOut, Signal, SEV_FULL, SEV_SLOW};
+use postern_shared::{math, AdapterClient, ExitOut, Signal, SEV_FULL, SEV_SLOW};
 use soroban_sdk::{contract, contractevent, contractimpl, panic_with_error, token, Address, Env, Map, Symbol, Vec};
 use storage as st;
 pub use types::*;
@@ -35,7 +35,7 @@ pub const MIN_LOCKED_SHARES: i128 = 1_000;
 pub const SCALE: i128 = 1_000_000_000_000;
 pub const MAX_ADAPTERS: u32 = 6;
 
-#[contractevent(topics = ["ripcord", "exit"])]
+#[contractevent(topics = ["postern", "exit"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ExitEvent {
     #[topic]
@@ -46,7 +46,7 @@ pub struct ExitEvent {
     pub bounty: i128,
 }
 
-#[contractevent(topics = ["ripcord", "reopen"])]
+#[contractevent(topics = ["postern", "reopen"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ReopenEvent {
     #[topic]
@@ -54,7 +54,7 @@ pub struct ReopenEvent {
     pub ledger: u32,
 }
 
-#[contractevent(topics = ["ripcord", "deposit"])]
+#[contractevent(topics = ["postern", "deposit"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DepositEvent {
     #[topic]
@@ -63,7 +63,7 @@ pub struct DepositEvent {
     pub shares: i128,
 }
 
-#[contractevent(topics = ["ripcord", "withdraw"])]
+#[contractevent(topics = ["postern", "withdraw"])]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WithdrawEvent {
     #[topic]
@@ -73,10 +73,10 @@ pub struct WithdrawEvent {
 }
 
 #[contract]
-pub struct RipcordVault;
+pub struct PosternVault;
 
 #[contractimpl]
-impl RipcordVault {
+impl PosternVault {
     /// * `underlying` - the asset depositors bring (USDC, or an LP share token
     ///   for AMM instances).
     /// * `tier` - the fixed rule set.

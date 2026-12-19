@@ -1,5 +1,5 @@
 {
-  "name": "ripcord-web",
+  "name": "postern-web",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,11 +11,12 @@
     "parity": "node --experimental-strip-types scripts/parity.ts"
   },
   "dependencies": {
-    "@fontsource/bricolage-grotesque": "5.3.2",
-    "@fontsource/ibm-plex-mono": "5.3.2",
-    "@fontsource/instrument-sans": "5.3.1",
+    "@fontsource/big-shoulders-display": "5.3.1",
+    "@fontsource/geist": "5.3.1",
+    "@fontsource/geist-mono": "5.3.1",
     "@stellar/freighter-api": "6.0.2",
     "@stellar/stellar-sdk": "17.5.0",
+    "motion": "15.0.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

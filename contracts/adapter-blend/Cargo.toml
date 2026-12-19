@@ -1,5 +1,5 @@
 [package]
-name = "ripcord-adapter-blend"
+name = "postern-adapter-blend"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,9 +11,9 @@ doctest = false
 
 [dependencies]
 soroban-sdk = { workspace = true }
-ripcord-shared = { workspace = true }
+postern-shared = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
-ripcord-vault = { path = "../vault" }
-ripcord-demo-oracle = { path = "../demo-oracle" }
+postern-vault = { path = "../vault" }
+postern-demo-oracle = { path = "../demo-oracle" }

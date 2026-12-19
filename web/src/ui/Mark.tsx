@@ -1,51 +1,39 @@
-/** Ripcord's mark: a canopy, four lines, one point. */
-export function Mark({ size = 28, inverted = false }: { size?: number; inverted?: boolean }) {
-  const bg = inverted ? "var(--paper)" : "var(--ink)";
-  const line = inverted ? "var(--ink)" : "var(--bone)";
+/** Postern's mark: a bowl, a cord, and the money above it. */
+export function Mark({ size = 26 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <rect width="64" height="64" rx="14" fill={bg} />
-      <path d="M10 30a22 22 0 0 1 44 0z" fill="var(--cord)" />
-      <path d="M12 30 32 52M24 30l8 22M40 30l-8 22M52 30 32 52" stroke={line} strokeWidth="2.5" fill="none" />
-      <circle cx="32" cy="52" r="3.5" fill={line} />
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M6 22a10 10 0 0 0 20 0z" fill="var(--bone)" />
+      <line x1="16" y1="2" x2="16" y2="13" stroke="var(--cord)" strokeWidth="2.5" />
+      <circle cx="16" cy="15" r="3.5" fill="var(--bone)" />
     </svg>
   );
 }
 
-/**
- * The cord: Ripcord's state glyph. Open is a taut cord with its handle;
- * staged is a half canopy; exited is a full canopy.
- */
-export function Cord({ state, size = 34 }: { state: "open" | "staged" | "exited" | "out"; size?: number }) {
-  const c = state === "exited" ? "var(--cord)" : state === "staged" ? "var(--ochre)" : "var(--ink)";
+export function Wordmark() {
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-label={state} role="img">
-      {state === "open" && (
+    <a className="wordmark" href="./index.html" aria-label="Postern home">
+      <Mark />
+      <span>POSTERN</span>
+    </a>
+  );
+}
+
+/** A pool's state as a cord: taut (in), cut (out), trembling (holding), pulled (exited). */
+export function CordGlyph({ state, size = 22 }: { state: "in" | "out" | "holding" | "exited"; size?: number }) {
+  const c = state === "in" ? "var(--bone)" : state === "holding" ? "var(--amber)" : state === "exited" ? "var(--cord)" : "var(--ash)";
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      {state === "out" ? (
         <>
-          <path d="M20 3v22" stroke={c} strokeWidth="2.5" />
-          <rect x="13" y="25" width="14" height="10" rx="5" fill="none" stroke="var(--cord)" strokeWidth="3" />
+          <line x1="12" y1="1" x2="12" y2="8" stroke={c} strokeWidth="2" />
+          <line x1="12" y1="12" x2="12" y2="16" stroke={c} strokeWidth="2" />
         </>
+      ) : state === "exited" ? (
+        <line x1="12" y1="1" x2="12" y2="6" stroke={c} strokeWidth="2.5" />
+      ) : (
+        <line x1="12" y1="1" x2="12" y2="16" stroke={c} strokeWidth="2" />
       )}
-      {state === "out" && (
-        <>
-          <path d="M20 3v22" stroke="var(--ink-3)" strokeWidth="2.5" strokeDasharray="3 3" />
-          <rect x="13" y="25" width="14" height="10" rx="5" fill="none" stroke="var(--ink-3)" strokeWidth="3" />
-        </>
-      )}
-      {state === "staged" && (
-        <>
-          <path d="M8 18a12 12 0 0 1 12-10v10z" fill={c} />
-          <path d="M9 18l11 14M20 18v14" stroke="var(--ink)" strokeWidth="1.5" />
-          <circle cx="20" cy="33" r="2.5" fill="var(--ink)" />
-        </>
-      )}
-      {state === "exited" && (
-        <>
-          <path d="M6 18a14 14 0 0 1 28 0z" fill={c} />
-          <path d="M7 18l13 14M15 18l5 14M25 18l-5 14M33 18 20 32" stroke="var(--ink)" strokeWidth="1.5" />
-          <circle cx="20" cy="33" r="2.5" fill="var(--ink)" />
-        </>
-      )}
+      <circle cx="12" cy={state === "exited" ? 8 : 19} r="3.5" fill={state === "exited" ? "var(--cord)" : c} />
     </svg>
   );
 }

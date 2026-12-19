@@ -1,0 +1,266 @@
+.map {
+  padding: 0 clamp(20px, 4vw, 48px) 96px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.bar {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--ash);
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cord);
+  animation: blink 1.6s infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+.lead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  flex-wrap: wrap;
+  padding: 72px 0 48px;
+}
+.lead h1 {
+  font-size: clamp(56px, 8vw, 128px);
+  margin: 0;
+  max-width: 11ch;
+}
+.lead .n {
+  color: var(--cord);
+}
+.toggle {
+  display: inline-flex;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  padding: 4px;
+}
+.toggle button {
+  position: relative;
+  border: 0;
+  background: none;
+  height: 40px;
+  padding: 0 22px;
+  font-weight: 500;
+  color: var(--bone-2);
+  z-index: 0;
+}
+.toggle button.on {
+  color: var(--void);
+}
+.toggle .pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--bone);
+  z-index: -1;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  text-align: left;
+  padding: 20px 20px 18px;
+  min-height: 188px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  transition: border-color 0.2s, transform 0.25s var(--ease-out);
+}
+.tile:hover {
+  border-color: var(--bone-2);
+  transform: translateY(-3px);
+}
+.tile-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.verdict {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: 0.06em;
+}
+.tile.out .verdict,
+.tile.muted .verdict {
+  color: var(--ash);
+}
+.tile-name {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.tile-why {
+  color: var(--bone-2);
+  font-size: 15px;
+}
+.tile.out .tile-why {
+  color: var(--bone);
+}
+.tile-fam {
+  margin-top: auto;
+  padding-top: 14px;
+  font-size: 13px;
+  color: var(--ash);
+}
+.tile.muted {
+  opacity: 0.55;
+}
+.more {
+  justify-self: start;
+  align-self: center;
+  padding: 12px 4px;
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 10, 13, 0.6);
+  backdrop-filter: blur(4px);
+  z-index: 40;
+}
+.sheet {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(480px, 100vw);
+  background: var(--paper);
+  border-left: 1px solid var(--line);
+  z-index: 50;
+  overflow-y: auto;
+}
+.close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: none;
+  font-size: 22px;
+  line-height: 1;
+}
+.sheet-body {
+  padding: 56px 32px 40px;
+}
+.sheet-body h2 {
+  font-size: 52px;
+  margin: 6px 0 10px;
+}
+.fam,
+.sub {
+  font-size: 13px;
+  color: var(--ash);
+  margin: 0;
+}
+.sub {
+  margin-top: 32px;
+}
+.big {
+  font-size: 40px;
+  margin: 4px 0;
+}
+.small {
+  font-size: 13px;
+  margin: 0;
+}
+.checks {
+  list-style: none;
+  padding: 0;
+  margin: 28px 0 0;
+  border-top: 1px solid var(--line);
+}
+.checks li {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.checks small {
+  display: block;
+  color: var(--ash);
+  font-size: 13px;
+}
+.checks .mark {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding-top: 3px;
+}
+.checks .ok .mark {
+  color: var(--bone-2);
+}
+.checks .no .mark {
+  color: var(--amber);
+}
+.warn {
+  color: var(--amber);
+  font-size: 14px;
+  margin: 16px 0 0;
+}
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+}
+.sheet td {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sheet .r {
+  text-align: right;
+}
+.addr {
+  display: inline-block;
+  margin-top: 28px;
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .lead {
+    padding-top: 32px;
+  }
+}
+.power {
+  display: block;
+  font-size: 12px;
+  color: var(--ash);
+}

@@ -1,31 +1,31 @@
-//! Ripcord as a DeFindex strategy.
+//! Postern as a DeFindex strategy.
 //!
 //! DeFindex vaults allocate to strategies through one interface
 //! (`DeFindexStrategyTrait` in defindex-io/stellar-contracts,
-//! strategies/core). This contract implements it on top of a Ripcord vault,
+//! strategies/core). This contract implements it on top of a Postern vault,
 //! so a DeFindex vault, and every wallet built on DeFindex, can hold a
-//! guarded position: money goes in through Ripcord's entry screen and comes
-//! out on Ripcord's exit rules.
+//! guarded position: money goes in through Postern's entry screen and comes
+//! out on Postern's exit rules.
 //!
-//! `init_args` is `[ripcord_vault]`. The strategy holds Ripcord shares and
+//! `init_args` is `[postern_vault]`. The strategy holds Postern shares and
 //! tracks them per depositor (`from`, usually a DeFindex vault), so several
 //! DeFindex vaults can share one strategy. Balances are reported in the
-//! underlying asset, as the trait requires. `harvest` asks Ripcord to check
+//! underlying asset, as the trait requires. `harvest` asks Postern to check
 //! its rules (`poke`) and passes any exit bounty to the caller, so a DeFindex
 //! keeper that harvests also keeps the exit layer awake.
 #![no_std]
 
-use ripcord_shared::math;
+use postern_shared::math;
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contractclient, contracterror, contractimpl, contracttype, symbol_short, token, vec, Address, Bytes, Env,
     IntoVal, String, Symbol, Val, Vec,
 };
 
-/// The parts of the Ripcord vault this strategy calls.
+/// The parts of the Postern vault this strategy calls.
 #[allow(dead_code)]
-#[contractclient(name = "RipcordClient")]
-pub trait Ripcord {
+#[contractclient(name = "PosternClient")]
+pub trait Postern {
     fn underlying(env: Env) -> Address;
     fn deposit(env: Env, from: Address, amount: i128) -> i128;
     fn withdraw(env: Env, owner: Address, shares: i128) -> i128;
@@ -76,12 +76,12 @@ pub struct HarvestEvent {
     pub price_per_share: i128,
 }
 
-const NAME: &str = "RipcordStrategy";
+const NAME: &str = "PosternStrategy";
 const DAY: u32 = 17_280;
 const SCALAR: i128 = 1_0000000;
 
 #[contract]
-pub struct RipcordStrategy;
+pub struct PosternStrategy;
 
 fn vault(env: &Env) -> Result<Address, StrategyError> {
     env.storage()
@@ -125,24 +125,24 @@ fn emit<T: IntoVal<Env, Val>>(env: &Env, action: Symbol, data: T) {
     env.events().publish((String::from_str(env, NAME), action), data);
 }
 
-/// Value of `n` of this strategy's Ripcord shares, in the underlying.
+/// Value of `n` of this strategy's Postern shares, in the underlying.
 fn value_of_shares(env: &Env, n: i128) -> i128 {
     let t = total(env);
     if t == 0 || n == 0 {
         return 0;
     }
-    let v = RipcordClient::new(env, &vault(env).unwrap()).value_of(&env.current_contract_address());
+    let v = PosternClient::new(env, &vault(env).unwrap()).value_of(&env.current_contract_address());
     math::mul_div_floor(env, v, n, t)
 }
 
 #[contractimpl]
-impl RipcordStrategy {
+impl PosternStrategy {
     pub fn __constructor(env: Env, asset: Address, init_args: Vec<Val>) {
         let v: Address = init_args
             .get(0)
             .map(|x| x.into_val(&env))
             .unwrap_or_else(|| soroban_sdk::panic_with_error!(&env, StrategyError::InvalidArgument));
-        if RipcordClient::new(&env, &v).underlying() != asset {
+        if PosternClient::new(&env, &v).underlying() != asset {
             soroban_sdk::panic_with_error!(&env, StrategyError::InvalidArgument);
         }
         env.storage().instance().set(&Key::Asset, &asset);
@@ -155,8 +155,8 @@ impl RipcordStrategy {
         asset(&env)
     }
 
-    /// The Ripcord vault behind this strategy.
-    pub fn ripcord(env: Env) -> Result<Address, StrategyError> {
+    /// The Postern vault behind this strategy.
+    pub fn postern(env: Env) -> Result<Address, StrategyError> {
         vault(&env)
     }
 
@@ -171,7 +171,7 @@ impl RipcordStrategy {
         let v = vault(&env)?;
         token::Client::new(&env, &a).transfer(&from, &me, &amount);
 
-        // Ripcord pulls the deposit from this contract one call deeper, so
+        // Postern pulls the deposit from this contract one call deeper, so
         // authorize exactly that transfer for the next call.
         env.authorize_as_current_contract(vec![
             &env,
@@ -184,7 +184,7 @@ impl RipcordStrategy {
                 sub_invocations: Vec::new(&env),
             }),
         ]);
-        let minted = RipcordClient::new(&env, &v).deposit(&me, &amount);
+        let minted = PosternClient::new(&env, &v).deposit(&me, &amount);
 
         set_shares(
             &env,
@@ -210,14 +210,14 @@ impl RipcordStrategy {
         Ok(value_of_shares(&env, shares_of(&env, &from)))
     }
 
-    /// Ask Ripcord to check its rules. Any exit bounty goes to `from`.
+    /// Ask Postern to check its rules. Any exit bounty goes to `from`.
     pub fn harvest(env: Env, from: Address, _data: Option<Bytes>) -> Result<(), StrategyError> {
         from.require_auth();
         bump(&env);
         let me = env.current_contract_address();
         let t = token::Client::new(&env, &asset(&env)?);
         let before = t.balance(&me);
-        RipcordClient::new(&env, &vault(&env)?).poke(&me);
+        PosternClient::new(&env, &vault(&env)?).poke(&me);
         let bounty = t.balance(&me) - before;
         if bounty > 0 {
             t.transfer(&me, &from, &bounty);
@@ -258,7 +258,7 @@ impl RipcordStrategy {
             math::mul_div_ceil(&env, amount, mine, value).min(mine)
         };
         let me = env.current_contract_address();
-        let out = RipcordClient::new(&env, &vault(&env)?).withdraw(&me, &burn);
+        let out = PosternClient::new(&env, &vault(&env)?).withdraw(&me, &burn);
         set_shares(&env, &from, mine - burn);
         env.storage().instance().set(&Key::Total, &(total(&env) - burn));
         token::Client::new(&env, &asset(&env)?).transfer(&me, &to, &out);

@@ -1,5 +1,5 @@
 [package]
-name = "ripcord-adapter-soroswap"
+name = "postern-adapter-soroswap"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,11 +11,11 @@ doctest = false
 
 [dependencies]
 soroban-sdk = { workspace = true }
-ripcord-shared = { workspace = true }
+postern-shared = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
-ripcord-vault = { path = "../vault" }
+postern-vault = { path = "../vault" }
 
 [features]
 # Tests against the real Soroswap Wasm fetched from mainnet by

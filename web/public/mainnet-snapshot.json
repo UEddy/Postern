@@ -1,6 +1,6 @@
 {
- "takenAt": "2026-12-19T11:19:43.837Z",
- "ledger": 66077555,
+ "takenAt": "2026-12-19T12:11:39.084Z",
+ "ledger": 66078181,
  "tier": {
   "name": "Conservative",
   "maxOracleAge": 900,
@@ -13,37 +13,44 @@
   "driftLimitBps": 300
  },
  "tokens": {
-  "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75": {
-   "symbol": "USDC",
-   "decimals": 7
-  },
   "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA": {
    "symbol": "XLM",
    "decimals": 7
   },
+  "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75": {
+   "symbol": "USDC",
+   "decimals": 7,
+   "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+  },
   "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV": {
    "symbol": "EURC",
-   "decimals": 7
+   "decimals": 7,
+   "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2"
   },
   "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK": {
    "symbol": "AQUA",
-   "decimals": 7
+   "decimals": 7,
+   "issuer": "GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA"
   },
   "CB226ZOEYXTBPD3QEGABTJYSKZVBP2PASEISLG3SBMTN5CE4QZUVZ3CE": {
    "symbol": "USDGLO",
-   "decimals": 7
+   "decimals": 7,
+   "issuer": "GBBS25EGYQPGEZCGCFBKG4OAGFXU6DSOQBGTHELLJT3HZXZJ34HWS6XV"
   },
   "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR": {
    "symbol": "USTRY",
-   "decimals": 7
+   "decimals": 7,
+   "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC"
   },
   "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV": {
    "symbol": "CETES",
-   "decimals": 7
+   "decimals": 7,
+   "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC"
   },
   "CCCRWH6Q3FNP3I2I57BDLM5AFAT7O6OF6GKQOC6SSJNDAVRZ57SPHGU2": {
    "symbol": "PYUSD",
-   "decimals": 7
+   "decimals": 7,
+   "issuer": "GDQE7IXJ4HUHV6RQHIUPRJSEZE4DRS5WY577O2FY6YQ5LVWZ7JZTU2V5"
   },
   "CC64WBDGS6QQP22QTTIACYIXT3WF7BBQEYOQPLTP7GTKYY7PZ74QYGSL": {
    "symbol": "deJAAA",
@@ -55,51 +62,62 @@
   },
   "CCIMELDVXPSNVYLMZB3YA7X52IIETA63PLHBVQJGQW3WSGEKHUC3EAPC": {
    "symbol": "USPC",
-   "decimals": 7
+   "decimals": 7,
+   "issuer": "GARSY67GO23LDNMWLB5CWW7E6AGHGPU5TCDZF4EYO5UMBV4V4R5FRBO2"
   },
   "CBW5332J2RUTSOIUESSNBNLESPEIEUG6G4LOQOAM6IP3ANORCMN5CPQB": {
    "symbol": "savUSD",
-   "decimals": 7
+   "decimals": 7,
+   "issuer": "GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ"
   },
   "CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF": {
    "symbol": "USDT0",
-   "decimals": 7
+   "decimals": 7,
+   "issuer": "GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q"
   },
   "CBIJBDNZNF4X35BJ4FFZWCDBSCKOP5NB4PLG4SNENRMLAPYG4P5FM6VN": {
    "symbol": "SolvBTC",
    "decimals": 8
   },
-  "CAESLMGW5LYTIEJI7FJHK6SFSWRELLNVX5Q4WR4UZEALMTRWQDBKDPAG": {
-   "symbol": "VELO",
-   "decimals": 7
-  },
   "CAAV3AE3VKD2P4TY7LWTQMMJHIJ4WOCZ5ANCIJPC3NRSERKVXNHBU2W7": {
    "symbol": "XRP",
-   "decimals": 7
+   "decimals": 7,
+   "issuer": "GBXRPL45NPHCVMFFAYZVUVFFVKSIZ362ZXFP7I2ETNQ3QKZMFLPRDTD5"
+  },
+  "CAESLMGW5LYTIEJI7FJHK6SFSWRELLNVX5Q4WR4UZEALMTRWQDBKDPAG": {
+   "symbol": "VELO",
+   "decimals": 7,
+   "issuer": "GDM4RQUQQUVSKQA7S6EM7XBZP3FCGH4Q7CL6TABQ7B2BEJ5ERARM2M5M"
   },
   "CBZVSNVB55ANF24QVJL2K5QCLOAB6XITGTGXYEAF6NPTXYKEJUYQOHFC": {
    "symbol": "yXLM",
-   "decimals": 7
+   "decimals": 7,
+   "issuer": "GARDNV3Q7YGT4AKSDF25LT32YSCCW4EV22Y2TV3I2PU2MMXJTEDL5T55"
   },
   "CCKCKCPHYVXQD4NECBFJTFSCU2AMSJGCNG4O6K4JVRE2BLPR7WNDBQIQ": {
    "symbol": "SHX",
-   "decimals": 7
+   "decimals": 7,
+   "issuer": "GDSTRSHXHGJ7ZIVRBXEYE5Q74XUVCUSEKEBR7UCHEUUEK72N7I7KJ6JH"
   },
   "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG": {
    "symbol": "sUSD",
-   "decimals": 7
+   "decimals": 7,
+   "issuer": "GCHW7CWI7GMIYQYFXMFJNJX5645XGWIINIAEQK3SABQO6CAYL5T7JYIH"
   },
   "CBH4M45TQBLDPXOK6L7VYKMEJWFITBOL64BN3WDAIIDT4LNUTWTTOCKF": {
    "symbol": "ETH",
-   "decimals": 7
+   "decimals": 7,
+   "issuer": "GBFXOHVAS43OIWNIO7XLRJAHT3BICFEIKOJLZVXNT572MISM4CMGSOCC"
   },
   "CB3YA656OYIHU57657I5KGSBRHE5I3OZU4VFC22PYAOANFZHEWNYGAGP": {
    "symbol": "USDY",
-   "decimals": 7
+   "decimals": 7,
+   "issuer": "GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6"
   },
   "CDOFW7HNKLUZRLFZST4EW7V3AV4JI5IHMT6BPXXSY2IEFZ4NE5TWU2P4": {
    "symbol": "yUSDC",
-   "decimals": 7
+   "decimals": 7,
+   "issuer": "GDGTVWSM4MGS4T7Z6W4RPWOCHE2I6RDFCIFZGS3DOA63LWQTRNZNTTFF"
   }
  },
  "blend": [
@@ -120,12 +138,12 @@
      "decimals": 7,
      "cFactor": 7500000,
      "lFactor": 7500000,
-     "supplied": "7002635517748056",
-     "borrowed": "6651001618334",
-     "borrowedFloor": "6651001618333",
+     "supplied": "7002615518273194",
+     "borrowed": "6651002283445",
+     "borrowedFloor": "6651002283444",
      "utilBps": 9,
-     "price": "1199987",
-     "collateralValue": "630230369027694",
+     "price": "1203321",
+     "collateralValue": "631979573104800",
      "allowed": true
     },
     {
@@ -133,12 +151,12 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "136311328655904",
-     "borrowed": "118182854499290",
-     "borrowedFloor": "118182854499289",
-     "utilBps": 8670,
-     "price": "10003642",
-     "collateralValue": "129542924579710",
+     "supplied": "136273804955362",
+     "borrowed": "118181688751840",
+     "borrowedFloor": "118181688751839",
+     "utilBps": 8672,
+     "price": "10003488",
+     "collateralValue": "129505270395603",
      "allowed": true
     },
     {
@@ -146,16 +164,16 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "490135716561",
-     "borrowed": "392443015188",
-     "borrowedFloor": "392443015187",
+     "supplied": "490136640154",
+     "borrowed": "392444169679",
+     "borrowedFloor": "392444169678",
      "utilBps": 8006,
-     "price": "10671056",
-     "collateralValue": "496875239506",
+     "price": "10671498",
+     "collateralValue": "496896756637",
      "allowed": true
     }
    ],
-   "borrowable": "857748372131312",
+   "borrowable": "860041780968513",
    "screen": {
     "pass": true,
     "reasons": [],
@@ -163,7 +181,7 @@
      "single_oracle_source"
     ]
    },
-   "readAt": 66077555,
+   "readAt": 66078181,
    "family": "Blend v2.1",
    "label": "Fixed v2.1",
    "source": "reward zone"
@@ -185,12 +203,12 @@
      "decimals": 7,
      "cFactor": 7500000,
      "lFactor": 7500000,
-     "supplied": "6144116398530",
-     "borrowed": "206831659354",
-     "borrowedFloor": "206831659353",
+     "supplied": "6144116419106",
+     "borrowed": "206831685074",
+     "borrowedFloor": "206831685073",
      "utilBps": 336,
-     "price": "1199987",
-     "collateralValue": "552964485354",
+     "price": "1203321",
+     "collateralValue": "554500823516",
      "allowed": true
     },
     {
@@ -198,12 +216,12 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "116609717423129",
-     "borrowed": "211740670670",
-     "borrowedFloor": "211740670669",
+     "supplied": "116315817287280",
+     "borrowed": "211740817707",
+     "borrowedFloor": "211740817706",
      "utilBps": 18,
-     "price": "10003642",
-     "collateralValue": "110819577348103",
+     "price": "10003488",
+     "collateralValue": "110538568832131",
      "allowed": true
     },
     {
@@ -211,16 +229,16 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "685368329308",
-     "borrowed": "314307836046",
-     "borrowedFloor": "314307836045",
+     "supplied": "685368461443",
+     "borrowed": "314308001215",
+     "borrowedFloor": "314308001214",
      "utilBps": 4585,
-     "price": "10671056",
-     "collateralValue": "694792363153",
+     "price": "10671498",
+     "collateralValue": "694821275727",
      "allowed": true
     }
    ],
-   "borrowable": "117548796076123",
+   "borrowable": "117254996607711",
    "screen": {
     "pass": false,
     "reasons": [
@@ -230,7 +248,7 @@
      "single_oracle_source"
     ]
    },
-   "readAt": 66077555,
+   "readAt": 66078181,
    "family": "Blend v2",
    "label": "Fixed",
    "source": "blend-utils"
@@ -252,12 +270,12 @@
      "decimals": 7,
      "cFactor": 7500000,
      "lFactor": 7500000,
-     "supplied": "5145683303977",
-     "borrowed": "1475710117",
-     "borrowedFloor": "1475710116",
+     "supplied": "5145683304128",
+     "borrowed": "1475710264",
+     "borrowedFloor": "1475710263",
      "utilBps": 2,
-     "price": "1200656",
-     "collateralValue": "463364664975",
+     "price": "1203412",
+     "collateralValue": "464428277728",
      "allowed": true
     },
     {
@@ -265,12 +283,12 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "507853239961",
-     "borrowed": "334403345813",
-     "borrowedFloor": "334403345812",
+     "supplied": "507854774800",
+     "borrowed": "334404880652",
+     "borrowedFloor": "334404880651",
      "utilBps": 6584,
      "price": "10000000",
-     "collateralValue": "482460577962",
+     "collateralValue": "482462036060",
      "allowed": true
     },
     {
@@ -278,11 +296,11 @@
      "decimals": 7,
      "cFactor": 0,
      "lFactor": 9000000,
-     "supplied": "8790489669",
-     "borrowed": "6163209188",
-     "borrowedFloor": "6163209187",
+     "supplied": "8790506830",
+     "borrowed": "6163226349",
+     "borrowedFloor": "6163226348",
      "utilBps": 7011,
-     "price": "10653740",
+     "price": "10652827",
      "collateralValue": "0",
      "allowed": true
     },
@@ -291,11 +309,11 @@
      "decimals": 7,
      "cFactor": 0,
      "lFactor": 5000000,
-     "supplied": "15066876170600",
-     "borrowed": "116026131336",
-     "borrowedFloor": "116026131335",
+     "supplied": "15066876182993",
+     "borrowed": "116026143743",
+     "borrowedFloor": "116026143742",
      "utilBps": 77,
-     "price": "1951",
+     "price": "1954",
      "collateralValue": "0",
      "allowed": false
     },
@@ -321,7 +339,7 @@
      "borrowed": "2770909",
      "borrowedFloor": "2770908",
      "utilBps": 75,
-     "price": "10817234",
+     "price": "10817300",
      "collateralValue": "0",
      "allowed": false
     },
@@ -330,11 +348,11 @@
      "decimals": 7,
      "cFactor": 0,
      "lFactor": 8000000,
-     "supplied": "309648103469",
-     "borrowed": "4966835121",
-     "borrowedFloor": "4966835120",
+     "supplied": "309648104009",
+     "borrowed": "4966835661",
+     "borrowedFloor": "4966835660",
      "utilBps": 160,
-     "price": "598304",
+     "price": "598305",
      "collateralValue": "0",
      "allowed": false
     },
@@ -343,16 +361,16 @@
      "decimals": 7,
      "cFactor": 9000000,
      "lFactor": 9000000,
-     "supplied": "13020788846",
-     "borrowed": "10351300928",
-     "borrowedFloor": "10351300927",
+     "supplied": "13020972819",
+     "borrowed": "10351484901",
+     "borrowedFloor": "10351484900",
      "utilBps": 7949,
      "price": "10000000",
-     "collateralValue": "11718709961",
+     "collateralValue": "11718875537",
      "allowed": false
     }
    ],
-   "borrowable": "824800243230",
+   "borrowable": "826222265098",
    "screen": {
     "pass": false,
     "reasons": [
@@ -362,7 +380,7 @@
      "single_oracle_source"
     ]
    },
-   "readAt": 66077555,
+   "readAt": 66078181,
    "family": "Blend v2",
    "label": "YieldBlox",
    "source": "blend-utils"
@@ -384,11 +402,11 @@
      "decimals": 7,
      "cFactor": 0,
      "lFactor": 10000000,
-     "supplied": "499320713248",
-     "borrowed": "35085032",
-     "borrowedFloor": "35085031",
+     "supplied": "501491751705",
+     "borrowed": "35085033",
+     "borrowedFloor": "35085032",
      "utilBps": 0,
-     "price": "9997986",
+     "price": "9998194",
      "collateralValue": "0",
      "allowed": true
     },
@@ -401,12 +419,12 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "1198970",
-     "collateralValue": "47958800",
+     "price": "1205424",
+     "collateralValue": "48216960",
      "allowed": true
     }
    ],
-   "borrowable": "499185072091",
+   "borrowable": "501366103598",
    "screen": {
     "pass": false,
     "reasons": [
@@ -414,7 +432,7 @@
     ],
     "warnings": []
    },
-   "readAt": 66077556,
+   "readAt": 66078181,
    "family": "Templar Precept",
    "label": "Precept - XLM/USDC",
    "source": "stellar.expert"
@@ -436,11 +454,11 @@
      "decimals": 7,
      "cFactor": 0,
      "lFactor": 10000000,
-     "supplied": "165033834",
-     "borrowed": "31693548",
-     "borrowedFloor": "31693547",
+     "supplied": "165033938",
+     "borrowed": "31693652",
+     "borrowedFloor": "31693651",
      "utilBps": 1920,
-     "price": "9997986",
+     "price": "9998194",
      "collateralValue": "0",
      "allowed": true
     },
@@ -453,12 +471,12 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "10594019",
-     "collateralValue": "92983389",
+     "price": "10594597",
+     "collateralValue": "92988462",
      "allowed": false
     }
    ],
-   "borrowable": "133313432",
+   "borrowable": "133316205",
    "screen": {
     "pass": false,
     "reasons": [
@@ -467,7 +485,7 @@
     ],
     "warnings": []
    },
-   "readAt": 66077556,
+   "readAt": 66078181,
    "family": "Templar Precept",
    "label": "Precept - deJAAA/USDC",
    "source": "stellar.expert"
@@ -493,7 +511,7 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "9997995",
+     "price": "9998017",
      "collateralValue": "0",
      "allowed": true
     },
@@ -506,12 +524,12 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": null,
-     "price": "10238174",
+     "price": "10238516",
      "collateralValue": "0",
      "allowed": false
     }
    ],
-   "borrowable": "135223904",
+   "borrowable": "135224201",
    "screen": {
     "pass": false,
     "reasons": [
@@ -520,7 +538,7 @@
     ],
     "warnings": []
    },
-   "readAt": 66077556,
+   "readAt": 66078181,
    "family": "Templar Precept",
    "label": "Gami Labs Pool - earnUSDC/USDC",
    "source": "stellar.expert"
@@ -542,11 +560,11 @@
      "decimals": 7,
      "cFactor": 0,
      "lFactor": 10000000,
-     "supplied": "30490390188528",
-     "borrowed": "27447560441810",
-     "borrowedFloor": "27447560441809",
+     "supplied": "30490525439576",
+     "borrowed": "27447695692849",
+     "borrowedFloor": "27447695692848",
      "utilBps": 9002,
-     "price": "9998271",
+     "price": "9998017",
      "collateralValue": "0",
      "allowed": true
     },
@@ -564,7 +582,7 @@
      "allowed": false
     }
    ],
-   "borrowable": "3042303641455",
+   "borrowable": "3042226353589",
    "screen": {
     "pass": false,
     "reasons": [
@@ -573,7 +591,7 @@
     ],
     "warnings": []
    },
-   "readAt": 66077556,
+   "readAt": 66078181,
    "family": "Templar Precept",
    "label": "Precept USPC/USDC",
    "source": "stellar.expert"
@@ -599,7 +617,7 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": null,
-     "price": "9998271",
+     "price": "9998017",
      "collateralValue": "0",
      "allowed": true
     },
@@ -612,7 +630,7 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": null,
-     "price": "12248530",
+     "price": "12251367",
      "collateralValue": "0",
      "allowed": false
     }
@@ -626,7 +644,7 @@
     ],
     "warnings": []
    },
-   "readAt": 66077556,
+   "readAt": 66078181,
    "family": "Templar Precept",
    "label": "Gami Labs Pool - savUSD/USDC",
    "source": "stellar.expert"
@@ -652,8 +670,8 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "1199987",
-     "collateralValue": "1081868231285",
+     "price": "1203321",
+     "collateralValue": "1084874054417",
      "allowed": true
     },
     {
@@ -661,12 +679,12 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "3092166037512",
-     "borrowed": "2473961383891",
-     "borrowedFloor": "2473961383890",
+     "supplied": "3092175057062",
+     "borrowed": "2473972680921",
+     "borrowedFloor": "2473972680920",
      "utilBps": 8000,
-     "price": "10003642",
-     "collateralValue": "2938627594162",
+     "price": "10003488",
+     "collateralValue": "2938590927334",
      "allowed": true
     },
     {
@@ -674,16 +692,16 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "572317920324",
-     "borrowed": "467150429671",
-     "borrowedFloor": "467150429670",
+     "supplied": "572321226365",
+     "borrowed": "467154570504",
+     "borrowedFloor": "467154570503",
      "utilBps": 8162,
-     "price": "10671056",
-     "collateralValue": "580187474870",
+     "price": "10671498",
+     "collateralValue": "580214858138",
      "allowed": true
     }
    ],
-   "borrowable": "2173145597017",
+   "borrowable": "2177145320122",
    "screen": {
     "pass": true,
     "reasons": [],
@@ -691,7 +709,7 @@
      "single_oracle_source"
     ]
    },
-   "readAt": 66077556,
+   "readAt": 66078181,
    "family": "BLNT V3",
    "label": "Fixed",
    "source": "stellar.expert"
@@ -717,8 +735,8 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "1200656",
-     "collateralValue": "204706775228",
+     "price": "1203412",
+     "collateralValue": "205176661584",
      "allowed": true
     },
     {
@@ -726,12 +744,12 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "150247032414",
-     "borrowed": "110936073978",
-     "borrowedFloor": "110936073977",
+     "supplied": "150247090978",
+     "borrowed": "110936147329",
+     "borrowedFloor": "110936147328",
      "utilBps": 7383,
      "price": "10000000",
-     "collateralValue": "142734680793",
+     "collateralValue": "142734736429",
      "allowed": true
     },
     {
@@ -739,12 +757,12 @@
      "decimals": 7,
      "cFactor": 9000000,
      "lFactor": 9000000,
-     "supplied": "17421847922",
-     "borrowed": "7031476166",
-     "borrowedFloor": "7031476165",
+     "supplied": "17421855992",
+     "borrowed": "7031486274",
+     "borrowedFloor": "7031486273",
      "utilBps": 4036,
-     "price": "10653740",
-     "collateralValue": "16704705427",
+     "price": "10652827",
+     "collateralValue": "16703281611",
      "allowed": true
     },
     {
@@ -752,12 +770,12 @@
      "decimals": 7,
      "cFactor": 4000000,
      "lFactor": 4000000,
-     "supplied": "4264784610096",
-     "borrowed": "1008237411905",
-     "borrowedFloor": "1008237411904",
+     "supplied": "4264784879314",
+     "borrowed": "1008237749102",
+     "borrowedFloor": "1008237749101",
      "utilBps": 2364,
-     "price": "1951",
-     "collateralValue": "332823790",
+     "price": "1954",
+     "collateralValue": "333335586",
      "allowed": false
     },
     {
@@ -769,8 +787,8 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "9999391",
-     "collateralValue": "35975584",
+     "price": "9999403",
+     "collateralValue": "35975628",
      "allowed": false
     },
     {
@@ -782,8 +800,8 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "10817234",
-     "collateralValue": "793603369",
+     "price": "10817300",
+     "collateralValue": "793608211",
      "allowed": false
     },
     {
@@ -795,7 +813,7 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "598304",
+     "price": "598305",
      "collateralValue": "71609",
      "allowed": false
     },
@@ -808,8 +826,8 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "9998365",
-     "collateralValue": "16849544773",
+     "price": "9998369",
+     "collateralValue": "16849551514",
      "allowed": false
     },
     {
@@ -821,8 +839,8 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "9991451",
-     "collateralValue": "46135220672",
+     "price": "9991452",
+     "collateralValue": "46135225290",
      "allowed": false
     },
     {
@@ -834,12 +852,12 @@
      "borrowed": "75243",
      "borrowedFloor": "75242",
      "utilBps": 396,
-     "price": "469783458125",
-     "collateralValue": "6679415266",
+     "price": "470577504898",
+     "collateralValue": "6690705081",
      "allowed": false
     }
    ],
-   "borrowable": "401158593340",
+   "borrowable": "401799595931",
    "screen": {
     "pass": false,
     "reasons": [
@@ -849,7 +867,7 @@
      "single_oracle_source"
     ]
    },
-   "readAt": 66077556,
+   "readAt": 66078181,
    "family": "BLNT V3",
    "label": "YieldBlent",
    "source": "stellar.expert"
@@ -866,8 +884,8 @@
     "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA"
    ],
    "reserves": [
-    "575457710502",
-    "3803814145462"
+    "575111367120",
+    "3801524792425"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -890,8 +908,8 @@
     "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA"
    ],
    "reserves": [
-    "149751350855",
-    "1059709265182"
+    "148833357571",
+    "1065803123781"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -914,8 +932,8 @@
     "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA"
    ],
    "reserves": [
-    "26984655799599",
-    "259238978025"
+    "28338555360562",
+    "238974860916"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -938,32 +956,8 @@
     "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA"
    ],
    "reserves": [
-    "260204339168",
-    "3914372893"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
-   "pool": "CCKGQSQG5JLZBMYMB4HT6M4H7FUC3NK5C75MIHN6627LRAY5B2SYL2AD",
-   "kind": "constant_product",
-   "covered": true,
-   "tokens": [
-    "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
-    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
-   ],
-   "reserves": [
-    "185441390893950",
-    "11095044410591"
+    "261131380231",
+    "3900497302"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -1002,6 +996,30 @@
    "rewarded": true
   },
   {
+   "pool": "CCKGQSQG5JLZBMYMB4HT6M4H7FUC3NK5C75MIHN6627LRAY5B2SYL2AD",
+   "kind": "constant_product",
+   "covered": true,
+   "tokens": [
+    "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
+    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+   ],
+   "reserves": [
+    "185441390893950",
+    "11095044410591"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
    "pool": "CAVB532FDYEWBXNSCSKACTZI3BV3QBNFLH2UQRR5HIKFKLFVQW5YGZVY",
    "kind": "concentrated",
    "covered": false,
@@ -1010,8 +1028,8 @@
     "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK"
    ],
    "reserves": [
-    "65881903605",
-    "40532401972703"
+    "65870712582",
+    "40539295784427"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -1082,8 +1100,8 @@
     "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK"
    ],
    "reserves": [
-    "251791869069",
-    "154736610799117"
+    "251712024926",
+    "154785941707551"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -1106,8 +1124,8 @@
     "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK"
    ],
    "reserves": [
-    "4854352917163",
-    "6661977099895086"
+    "4869225538106",
+    "6652795913587549"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -1150,6 +1168,30 @@
    "rewarded": true
   },
   {
+   "pool": "CDL5H2BZTIPBPIKJ2NOILZQYZRZE553H3SZX47DDBYEBXSWXIHZLGA2C",
+   "kind": "concentrated",
+   "covered": false,
+   "tokens": [
+    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+    "CBIJBDNZNF4X35BJ4FFZWCDBSCKOP5NB4PLG4SNENRMLAPYG4P5FM6VN"
+   ],
+   "reserves": [
+    "420733751883",
+    "23735294"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
    "pool": "CCD3P3RNXORFN64OH46ES6EADO7NUDWXUXWCBU42NN7V4SUPXPFJWED2",
    "kind": "constant_product",
    "covered": true,
@@ -1174,30 +1216,6 @@
    "rewarded": true
   },
   {
-   "pool": "CDL5H2BZTIPBPIKJ2NOILZQYZRZE553H3SZX47DDBYEBXSWXIHZLGA2C",
-   "kind": "concentrated",
-   "covered": false,
-   "tokens": [
-    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
-    "CBIJBDNZNF4X35BJ4FFZWCDBSCKOP5NB4PLG4SNENRMLAPYG4P5FM6VN"
-   ],
-   "reserves": [
-    "408071768922",
-    "24059030"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
    "pool": "CD2O2B6PWKXDVFXMHXHQMF25C4TWOSQAENA7DNFR5G27F5CHJ7AJP5F6",
    "kind": "constant_product",
    "covered": true,
@@ -1206,38 +1224,14 @@
     "CBIJBDNZNF4X35BJ4FFZWCDBSCKOP5NB4PLG4SNENRMLAPYG4P5FM6VN"
    ],
    "reserves": [
-    "205500060119803",
-    "5252085850"
+    "205441982729789",
+    "5253571468"
    ],
    "killedSwap": false,
    "killedDeposit": false,
    "pegged": false,
    "driftBps": null,
    "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
-   "pool": "CADMDTCQHSC2GCYPDCYQ7FBYVOXED3E3WGCYJHHT524ZBALM7VYHFS7F",
-   "kind": "concentrated",
-   "covered": false,
-   "tokens": [
-    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
-    "CBZVSNVB55ANF24QVJL2K5QCLOAB6XITGTGXYEAF6NPTXYKEJUYQOHFC"
-   ],
-   "reserves": [
-    "15377145117179",
-    "10338217116439"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
    "screen": {
     "pass": true,
     "reasons": [],
@@ -1254,8 +1248,8 @@
     "CBZVSNVB55ANF24QVJL2K5QCLOAB6XITGTGXYEAF6NPTXYKEJUYQOHFC"
    ],
    "reserves": [
-    "12804600610190",
-    "46146769611752"
+    "12805689856161",
+    "46142318648352"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -1270,22 +1264,22 @@
    "rewarded": true
   },
   {
-   "pool": "CCLGEOD6PIQQNYFIU4PQXNGM4455HHBD4MGINN46M2KTIVOWOWDTITCQ",
-   "kind": "constant_product",
-   "covered": true,
+   "pool": "CADMDTCQHSC2GCYPDCYQ7FBYVOXED3E3WGCYJHHT524ZBALM7VYHFS7F",
+   "kind": "concentrated",
+   "covered": false,
    "tokens": [
     "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
-    "CCKCKCPHYVXQD4NECBFJTFSCU2AMSJGCNG4O6K4JVRE2BLPR7WNDBQIQ"
+    "CBZVSNVB55ANF24QVJL2K5QCLOAB6XITGTGXYEAF6NPTXYKEJUYQOHFC"
    ],
    "reserves": [
-    "6715123652",
-    "291674028051"
+    "15375327660162",
+    "10340037346419"
    ],
    "killedSwap": false,
    "killedDeposit": false,
    "pegged": false,
    "driftBps": null,
-   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
+   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
    "screen": {
     "pass": true,
     "reasons": [],
@@ -1302,8 +1296,32 @@
     "CCKCKCPHYVXQD4NECBFJTFSCU2AMSJGCNG4O6K4JVRE2BLPR7WNDBQIQ"
    ],
    "reserves": [
-    "3927000717140",
-    "170495404812968"
+    "4040371822384",
+    "165608404382129"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
+   "pool": "CCLGEOD6PIQQNYFIU4PQXNGM4455HHBD4MGINN46M2KTIVOWOWDTITCQ",
+   "kind": "constant_product",
+   "covered": true,
+   "tokens": [
+    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+    "CCKCKCPHYVXQD4NECBFJTFSCU2AMSJGCNG4O6K4JVRE2BLPR7WNDBQIQ"
+   ],
+   "reserves": [
+    "6932868204",
+    "282517756370"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -1326,8 +1344,8 @@
     "CCKCKCPHYVXQD4NECBFJTFSCU2AMSJGCNG4O6K4JVRE2BLPR7WNDBQIQ"
    ],
    "reserves": [
-    "1852817178710",
-    "214647718583005"
+    "2407160184424",
+    "188652079028094"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -1374,8 +1392,8 @@
     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
    ],
    "reserves": [
-    "177781722544582",
-    "12175825959267"
+    "177572233533324",
+    "12201057668729"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -1398,8 +1416,8 @@
     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
    ],
    "reserves": [
-    "69269780566258",
-    "8318686613015"
+    "69202163184089",
+    "8326669126311"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -1441,6 +1459,30 @@
    "rewarded": true
   },
   {
+   "pool": "CAC3AUH3A3ZCABCOPDCXVJXSIL57WHAPGUPTKAOMSNFLAVE7CPPGNGZB",
+   "kind": "constant_product",
+   "covered": true,
+   "tokens": [
+    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+    "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG"
+   ],
+   "reserves": [
+    "2889407397729",
+    "350717230400"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
    "pool": "CBNPFXQT7BMMAZSCAP4Z3VWBXMSFRDRUFABPABPIKPGHGN7IHV3J2MD3",
    "kind": "concentrated",
    "covered": false,
@@ -1449,8 +1491,8 @@
     "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG"
    ],
    "reserves": [
-    "595453915744",
-    "172834934291"
+    "586362311696",
+    "173940505336"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -1465,22 +1507,22 @@
    "rewarded": true
   },
   {
-   "pool": "CAC3AUH3A3ZCABCOPDCXVJXSIL57WHAPGUPTKAOMSNFLAVE7CPPGNGZB",
-   "kind": "constant_product",
-   "covered": true,
+   "pool": "CB3ZWHICKIYJOSQ7W2GFN2U2CVSGTFBQ6GCDVGQ354BQYJCKX6L22CNH",
+   "kind": "concentrated",
+   "covered": false,
    "tokens": [
-    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
-    "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG"
+    "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
+    "CCCRWH6Q3FNP3I2I57BDLM5AFAT7O6OF6GKQOC6SSJNDAVRZ57SPHGU2"
    ],
    "reserves": [
-    "2890397289983",
-    "350837383850"
+    "111188432346276",
+    "23179280535"
    ],
    "killedSwap": false,
    "killedDeposit": false,
    "pegged": false,
    "driftBps": null,
-   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
+   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
    "screen": {
     "pass": true,
     "reasons": [],
@@ -1499,54 +1541,6 @@
    "reserves": [
     "8748341776116",
     "1718071563"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
-   "pool": "CB3ZWHICKIYJOSQ7W2GFN2U2CVSGTFBQ6GCDVGQ354BQYJCKX6L22CNH",
-   "kind": "concentrated",
-   "covered": false,
-   "tokens": [
-    "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
-    "CCCRWH6Q3FNP3I2I57BDLM5AFAT7O6OF6GKQOC6SSJNDAVRZ57SPHGU2"
-   ],
-   "reserves": [
-    "117253791267665",
-    "21992753787"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
-   "pool": "CA6GAFOJCW4MGQQBUCQUSA3CLIH25G4SNKB2JHYKZCVWZTNW5VXMSC4O",
-   "kind": "constant_product",
-   "covered": true,
-   "tokens": [
-    "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
-    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
-   ],
-   "reserves": [
-    "9274506786747849",
-    "1813728117203"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -1585,6 +1579,30 @@
    "rewarded": true
   },
   {
+   "pool": "CA6GAFOJCW4MGQQBUCQUSA3CLIH25G4SNKB2JHYKZCVWZTNW5VXMSC4O",
+   "kind": "constant_product",
+   "covered": true,
+   "tokens": [
+    "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
+    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+   ],
+   "reserves": [
+    "9272728687009076",
+    "1813941117138"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
    "pool": "CBRUQ7I6C6OGHMDYWD6XQUZFB6KJ3LLPNE34EPKSPFZ2YMBJ2GIWYYZ7",
    "kind": "concentrated",
    "covered": false,
@@ -1593,8 +1611,32 @@
     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
    ],
    "reserves": [
-    "1615139542719654",
-    "118797557040"
+    "1611782556017663",
+    "119119284135"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
+   "pool": "CD74JDJIRBMCKPI5LV5C4A7L4NIPCLJ3VOVYILFFXF3TSTALPOLY7CHC",
+   "kind": "concentrated",
+   "covered": false,
+   "tokens": [
+    "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
+    "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG"
+   ],
+   "reserves": [
+    "625916101703438",
+    "176197563390"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -1617,38 +1659,14 @@
     "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG"
    ],
    "reserves": [
-    "2309535517036749",
-    "455935508553"
+    "2308157153097088",
+    "455663399699"
    ],
    "killedSwap": false,
    "killedDeposit": false,
    "pegged": false,
    "driftBps": null,
    "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
-   "pool": "CD74JDJIRBMCKPI5LV5C4A7L4NIPCLJ3VOVYILFFXF3TSTALPOLY7CHC",
-   "kind": "concentrated",
-   "covered": false,
-   "tokens": [
-    "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
-    "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG"
-   ],
-   "reserves": [
-    "634278912348495",
-    "174558825174"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
    "screen": {
     "pass": true,
     "reasons": [],
@@ -1713,38 +1731,14 @@
     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
    ],
    "reserves": [
-    "20759190091292",
-    "8248539958049"
+    "20759221518141",
+    "8248508579400"
    ],
    "killedSwap": false,
    "killedDeposit": false,
    "pegged": true,
    "driftBps": 9,
    "wasm": "616d95d8dd8ffde2d9697c930fac25dee9a06aff52dfad1c9411c682c41693ea",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
-   "pool": "CAFHLHGZXOVNCGFJ7DOXL7JDNMBCEZKDI3LS5NRQH3GXC7CSIMQZHUSM",
-   "kind": "constant_product",
-   "covered": true,
-   "tokens": [
-    "CB3YA656OYIHU57657I5KGSBRHE5I3OZU4VFC22PYAOANFZHEWNYGAGP",
-    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
-   ],
-   "reserves": [
-    "8869278881097",
-    "10213750681545"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
    "screen": {
     "pass": true,
     "reasons": [],
@@ -1777,6 +1771,30 @@
    "rewarded": true
   },
   {
+   "pool": "CAFHLHGZXOVNCGFJ7DOXL7JDNMBCEZKDI3LS5NRQH3GXC7CSIMQZHUSM",
+   "kind": "constant_product",
+   "covered": true,
+   "tokens": [
+    "CB3YA656OYIHU57657I5KGSBRHE5I3OZU4VFC22PYAOANFZHEWNYGAGP",
+    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+   ],
+   "reserves": [
+    "8869278881097",
+    "10213750681545"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
    "pool": "CAPIOQNULTKVYOJT6X2W2XKGNIVUWZDY72Y42YG6HQKJ7DU7YTHIDQYX",
    "kind": "concentrated",
    "covered": false,
@@ -1785,8 +1803,8 @@
     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
    ],
    "reserves": [
-    "431804771618",
-    "1903132630178"
+    "431564158551",
+    "1903373329840"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -1825,30 +1843,6 @@
    "rewarded": true
   },
   {
-   "pool": "CBV6LZABOAJRXHLIEKILTWBPC2AXLYVR4CGGPKZQ3PWJ5QFTPIWSWGWQ",
-   "kind": "concentrated",
-   "covered": false,
-   "tokens": [
-    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-    "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG"
-   ],
-   "reserves": [
-    "223422178519",
-    "884281790251"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
    "pool": "CDD3OQDUVL3ITL4ZJF27WVSO65PFEQQ5AOHEUPUHC7YNL7VUYM4QRLZ5",
    "kind": "stable",
    "covered": true,
@@ -1865,6 +1859,30 @@
    "pegged": true,
    "driftBps": 75,
    "wasm": "616d95d8dd8ffde2d9697c930fac25dee9a06aff52dfad1c9411c682c41693ea",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
+   "pool": "CBV6LZABOAJRXHLIEKILTWBPC2AXLYVR4CGGPKZQ3PWJ5QFTPIWSWGWQ",
+   "kind": "concentrated",
+   "covered": false,
+   "tokens": [
+    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+    "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG"
+   ],
+   "reserves": [
+    "225844101011",
+    "881839783789"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
    "screen": {
     "pass": true,
     "reasons": [],
@@ -1905,38 +1923,14 @@
     "CDOFW7HNKLUZRLFZST4EW7V3AV4JI5IHMT6BPXXSY2IEFZ4NE5TWU2P4"
    ],
    "reserves": [
-    "2415205339459",
-    "4024546067915"
+    "2418868916030",
+    "4020881307539"
    ],
    "killedSwap": false,
    "killedDeposit": false,
    "pegged": true,
    "driftBps": 2,
    "wasm": "616d95d8dd8ffde2d9697c930fac25dee9a06aff52dfad1c9411c682c41693ea",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
-   "pool": "CB37QM6EHVBDDNK7MAVQESV7WPLKV6G36TR7MHAOYWPZXLPQUWSDOK4E",
-   "kind": "constant_product",
-   "covered": true,
-   "tokens": [
-    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-    "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV"
-   ],
-   "reserves": [
-    "4482498703",
-    "4206878654"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
    "screen": {
     "pass": true,
     "reasons": [],
@@ -1961,6 +1955,30 @@
    "pegged": false,
    "driftBps": null,
    "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
+   "pool": "CB37QM6EHVBDDNK7MAVQESV7WPLKV6G36TR7MHAOYWPZXLPQUWSDOK4E",
+   "kind": "constant_product",
+   "covered": true,
+   "tokens": [
+    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+    "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV"
+   ],
+   "reserves": [
+    "4474921393",
+    "4199767258"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
    "screen": {
     "pass": true,
     "reasons": [],

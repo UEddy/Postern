@@ -4,8 +4,8 @@
 
 extern crate std;
 
-use crate::{RipcordVault, RipcordVaultClient, Tier, VaultError, MIN_LOCKED_SHARES, ST_EXITED, ST_OPEN, ST_STAGED};
-use ripcord_shared::{ExitOut, Screen, Signal, SEV_FULL, SEV_SLOW};
+use crate::{PosternVault, PosternVaultClient, Tier, VaultError, MIN_LOCKED_SHARES, ST_EXITED, ST_OPEN, ST_STAGED};
+use postern_shared::{ExitOut, Screen, Signal, SEV_FULL, SEV_SLOW};
 use soroban_sdk::{
     contract, contractimpl, contracttype, symbol_short,
     testutils::{storage::Persistent as _, Address as _, Ledger as _},
@@ -124,7 +124,7 @@ impl MockAdapter {
 
 struct F<'a> {
     env: Env,
-    vault: RipcordVaultClient<'a>,
+    vault: PosternVaultClient<'a>,
     usdc: Address,
     other: Address,
     a0: MockAdapterClient<'a>,
@@ -168,7 +168,7 @@ fn setup<'a>(allow: bool) -> F<'a> {
     };
     env.register_at(
         &vault_addr,
-        RipcordVault,
+        PosternVault,
         (
             usdc.clone(),
             tier(&env),
@@ -179,7 +179,7 @@ fn setup<'a>(allow: bool) -> F<'a> {
         ),
     );
     F {
-        vault: RipcordVaultClient::new(&env, &vault_addr),
+        vault: PosternVaultClient::new(&env, &vault_addr),
         a0: MockAdapterClient::new(&env, &a0),
         a1: MockAdapterClient::new(&env, &a1),
         usdc,
@@ -574,7 +574,7 @@ fn bad_config_rejected() {
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         env.register_at(
             &vault_addr,
-            RipcordVault,
+            PosternVault,
             (
                 usdc.clone(),
                 t.clone(),

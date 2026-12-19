@@ -1,74 +1,44 @@
-import { StrictMode } from "react";
+import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import dep from "../../../deployments/testnet.json";
 import "../styles/base.css";
-import "../index/page.css";
 import "./embed.css";
-import { Mark } from "../ui/Mark.tsx";
+import { Wordmark } from "../ui/Mark.tsx";
 
 const vault = (dep as any).contracts.vault as string;
-const src = `./widget.html?vault=${vault}&bare=1`;
-const snippet = `<iframe
-  src="https://YOUR-HOST/widget.html?vault=${vault}"
-  title="Ripcord vault"
-  width="472" height="900"
-  style="border:0"></iframe>`;
+const snippet = `<iframe src="https://YOUR-HOST/widget.html?vault=${vault}" width="420" height="640" style="border:0"></iframe>`;
 
 function Embed() {
+  const [copied, setCopied] = useState(false);
   return (
-    <div className="page">
-      <header className="topbar">
-        <a className="brand" href="./index.html">
-          <Mark size={30} />
-          <span className="wordmark">Ripcord</span>
+    <div className="embed">
+      <header className="bar">
+        <Wordmark />
+        <a className="textlink" href="./map.html">
+          Pull map
         </a>
-        <nav>
-          <a href="./index.html">Pull map</a>
-          <a href="./embed.html" aria-current="page">
-            Widget
-          </a>
-        </nav>
-        <div className="netpill mono">Testnet</div>
       </header>
-
-      <section className="embed">
-        <div className="embed-copy">
-          <p className="eyebrow">For wallets and treasuries</p>
+      <section className="stage">
+        <div className="copy">
           <h1 className="display">
             One iframe.
             <br />
-            <span className="red">A way out</span> for every deposit.
+            <span>A way out.</span>
           </h1>
-          <div className="bsa">
-            <div>
-              <span className="mono">Before</span>
-              <p>A user earns yield in a lending pool. The pool goes on ice overnight. The people who got out were the ones awake and watching.</p>
-            </div>
-            <div>
-              <span className="mono red">The shift</span>
-              <p>The wallet routes the deposit through a Ripcord vault. Its rules are fixed at deploy and read the protocols' own contracts.</p>
-            </div>
-            <div>
-              <span className="mono">After</span>
-              <p>When a danger sign holds, anyone can pull the cord. The exit lands on chain with a receipt the user can export.</p>
-            </div>
-          </div>
-          <p className="eyebrow" style={{ marginTop: 32 }}>
-            Embed it
-          </p>
-          <pre className="code mono">{snippet}</pre>
-          <p className="muted small">
-            The vault on the right is live on Stellar testnet. Connect Freighter set to Testnet, or press "Try with a
-            burner key" and then "Get 1,000 test dUSDC". Ripcord is non-custodial infrastructure: the wallet that embeds
-            it owns its users, its KYC and its disclosures.
-          </p>
+          <p>Drop the vault into any wallet. It runs on testnet now.</p>
+          <button
+            className="textlink"
+            onClick={() => {
+              navigator.clipboard?.writeText(snippet);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1600);
+            }}
+          >
+            {copied ? "Copied" : "Copy the embed code"}
+          </button>
         </div>
-        <div className="device">
-          <div className="device-bar">
-            <span className="mono">Earn</span>
-            <span className="mono muted">your wallet</span>
-          </div>
-          <iframe src={src} title="Ripcord vault" />
+        <div className="phone">
+          <iframe src={`./widget.html?vault=${vault}&bare=1`} title="Postern vault" />
         </div>
       </section>
     </div>

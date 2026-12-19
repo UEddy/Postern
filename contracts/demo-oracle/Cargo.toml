@@ -1,5 +1,5 @@
 [package]
-name = "ripcord-demo-oracle"
+name = "postern-demo-oracle"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

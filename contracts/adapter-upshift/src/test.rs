@@ -7,8 +7,8 @@
 extern crate std;
 
 use crate::{UpshiftAdapter, UpshiftAdapterClient, UpshiftParams};
-use ripcord_shared::{SEV_FULL, SEV_SLOW};
-use ripcord_vault::{RipcordVault, RipcordVaultClient, Tier, ST_EXITED};
+use postern_shared::{SEV_FULL, SEV_SLOW};
+use postern_vault::{PosternVault, PosternVaultClient, Tier, ST_EXITED};
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, panic_with_error,
     testutils::{Address as _, Ledger as _},
@@ -204,7 +204,7 @@ struct W<'a> {
     env: Env,
     usdc: Address,
     model: ModelVaultClient<'a>,
-    vault: RipcordVaultClient<'a>,
+    vault: PosternVaultClient<'a>,
     adapter: UpshiftAdapterClient<'a>,
     keeper: Address,
     wallet: Address,
@@ -231,7 +231,7 @@ fn world<'a>() -> W<'a> {
     );
     env.register_at(
         &vault,
-        RipcordVault,
+        PosternVault,
         (
             usdc.clone(),
             Tier {
@@ -254,7 +254,7 @@ fn world<'a>() -> W<'a> {
     );
     W {
         model: ModelVaultClient::new(&env, &model),
-        vault: RipcordVaultClient::new(&env, &vault),
+        vault: PosternVaultClient::new(&env, &vault),
         adapter: UpshiftAdapterClient::new(&env, &adapter),
         keeper: Address::generate(&env),
         wallet: Address::generate(&env),

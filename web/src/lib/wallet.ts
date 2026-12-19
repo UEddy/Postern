@@ -11,7 +11,7 @@ export interface Signer {
 }
 
 const PASSPHRASE = Networks.TESTNET;
-const BURNER_KEY = "ripcord.burner.testnet";
+const BURNER_KEY = "postern.burner.testnet";
 
 export async function connectFreighter(): Promise<Signer> {
   const c = await freighter.isConnected();

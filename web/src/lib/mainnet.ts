@@ -49,16 +49,38 @@ export const DRIFT_LIMIT_BPS = 300;
 export interface TokenMeta {
   symbol: string;
   decimals: number;
+  /** Classic issuer, from a Stellar Asset Contract's name (CODE:ISSUER). */
+  issuer?: string;
+}
+
+// Issuer powers, pinned by issuer address, from Horizon's asset records
+// (horizon.stellar.org/assets, read Dec 19, 2026). Matched on the first and
+// last six characters where only those were recorded.
+export const ISSUER_POWERS: { code: string; start: string; end: string; power: "freeze" | "clawback"; who: string }[] = [
+  { code: "USDC", start: "GA5ZSE", end: "4KZVN", power: "freeze", who: "Circle" },
+  { code: "EURC", start: "GDHU6W", end: "TNPP2", power: "freeze", who: "Circle" },
+  { code: "PYUSD", start: "GDQE7I", end: "", power: "clawback", who: "Paxos" },
+  { code: "CETES", start: "GCRYUGD5", end: "ATMYWC", power: "clawback", who: "Etherfuse" },
+  { code: "USTRY", start: "GCRYUGD5", end: "ATMYWC", power: "clawback", who: "Etherfuse" },
+  { code: "TESOURO", start: "GCRYUGD5", end: "ATMYWC", power: "clawback", who: "Etherfuse" },
+  { code: "USDY", start: "GAJMPX5N", end: "TADAZ6", power: "clawback", who: "Ondo" },
+];
+
+export function issuerPower(m?: TokenMeta) {
+  if (!m?.issuer) return undefined;
+  return ISSUER_POWERS.find((p) => p.code === m.symbol && m.issuer!.startsWith(p.start) && m.issuer!.endsWith(p.end));
 }
 
 export async function tokenMeta(chain: Chain, ids: string[], cache: Record<string, TokenMeta>) {
   await Promise.all(
     [...new Set(ids)].filter((t) => !cache[t]).map(async (t) => {
-      const [symbol, decimals] = await Promise.all([
+      const [symbol, decimals, name] = await Promise.all([
         chain.tryView<string>(t, "symbol"),
         chain.tryView<number>(t, "decimals"),
+        chain.tryView<string>(t, "name"),
       ]);
-      cache[t] = { symbol: cleanSymbol(symbol ?? "?"), decimals: decimals ?? 7 };
+      const issuer = name && /^[A-Za-z0-9]{1,12}:G[A-Z2-7]{55}$/.test(name) ? name.split(":")[1] : undefined;
+      cache[t] = { symbol: cleanSymbol(symbol ?? "?"), decimals: decimals ?? 7, issuer };
     }),
   );
   return cache;

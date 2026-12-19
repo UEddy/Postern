@@ -1,11 +1,11 @@
-// Ripcord as a DeFindex strategy, on testnet, through DeFindex's own testnet
+// Postern as a DeFindex strategy, on testnet, through DeFindex's own testnet
 // factory (ids from defindex-io/stellar-contracts public/testnet.contracts.json):
 //
-//   1. deploy RipcordStrategy on the Ripcord vault from `make testnet`;
+//   1. deploy PosternStrategy on the Postern vault from `make testnet`;
 //   2. create a DeFindex vault with it, using DeFindex's factory;
 //   3. a user deposits into the DeFindex vault, the manager invests it into
-//      the Ripcord strategy (so into Blend, through Ripcord's screen);
-//   4. a keeper harvests (which pokes Ripcord); the user withdraws everything.
+//      the Postern strategy (so into Blend, through Postern's screen);
+//   4. a keeper harvests (which pokes Postern); the user withdraws everything.
 //
 // Run alone with `npm run defindex` against deployments/testnet.json, or as
 // the last part of `make testnet`.
@@ -34,7 +34,7 @@ const fmt = (x: bigint | number) =>
   (Number(x) / 1e7).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export async function runDefindex(c: Inputs) {
-  console.log("\nRipcord as a DeFindex strategy\n");
+  console.log("\nPostern as a DeFindex strategy\n");
   const manager = Keypair.random();
   const user = Keypair.random();
   const keeper = Keypair.random();
@@ -45,10 +45,10 @@ export async function runDefindex(c: Inputs) {
   };
 
   // 1. the strategy
-  const wasm = readFileSync(join(ROOT, "target/wasm32v1-none/release/ripcord_defindex_strategy.wasm"));
-  const h = await N.upload(manager, wasm, "upload Ripcord strategy");
-  const strategy = await N.deployRaw(manager, h, [N.addr(c.dUSDC), xdr.ScVal.scvVec([N.addr(c.vault)])], "deploy Ripcord strategy");
-  say(`Ripcord strategy ${strategy} on vault ${c.vault}`);
+  const wasm = readFileSync(join(ROOT, "target/wasm32v1-none/release/postern_defindex_strategy.wasm"));
+  const h = await N.upload(manager, wasm, "upload Postern strategy");
+  const strategy = await N.deployRaw(manager, h, [N.addr(c.dUSDC), xdr.ScVal.scvVec([N.addr(c.vault)])], "deploy Postern strategy");
+  say(`Postern strategy ${strategy} on vault ${c.vault}`);
 
   // 2. a DeFindex vault through DeFindex's testnet factory
   const fSpec = await N.specOf(DEFINDEX_TESTNET_FACTORY);
@@ -56,7 +56,7 @@ export async function runDefindex(c: Inputs) {
   const created = await N.call(manager, DEFINDEX_TESTNET_FACTORY, fSpec, "create_defindex_vault", {
     roles,
     vault_fee: 0,
-    assets: [{ address: c.dUSDC, strategies: [{ address: strategy, name: "ripcord", paused: false }] }],
+    assets: [{ address: c.dUSDC, strategies: [{ address: strategy, name: "postern", paused: false }] }],
     soroswap_router: SOROSWAP_TESTNET_ROUTER,
     name_symbol: new Map([["name", "Guarded dUSDC"], ["symbol", "gdUSDC"]]),
     upgradable: false,
@@ -65,7 +65,7 @@ export async function runDefindex(c: Inputs) {
   say(`DeFindex vault ${dfx}, created by DeFindex's factory (tx ${created.hash})`);
   const vSpec = await N.specOf(dfx);
 
-  // 3. a user deposits; the manager invests through Ripcord
+  // 3. a user deposits; the manager invests through Postern
   await N.classic(user, [Operation.changeTrust({ asset: new Asset(c.asset.code, c.asset.issuer) })], "user trustline");
   await N.callRaw(user, c.faucet, "claim", [N.addr(user.publicKey())], "user claims 1,000 dUSDC");
   const dep = await N.call(user, dfx, vSpec, "deposit", {
@@ -79,14 +79,14 @@ export async function runDefindex(c: Inputs) {
   const inv = await N.call(manager, dfx, vSpec, "rebalance", {
     caller: manager.publicKey(),
     instructions: [{ tag: "Invest", values: [strategy, 900n * ONE] }],
-  }, "manager invests 900 through Ripcord");
+  }, "manager invests 900 through Postern");
   const held = await N.callRaw(keeper, strategy, "balance", [N.addr(dfx)], "read strategy balance");
-  say(`manager invests 900 into the Ripcord strategy: DeFindex's balance there ${fmt(held.ret)} dUSDC (tx ${inv.hash})`);
+  say(`manager invests 900 into the Postern strategy: DeFindex's balance there ${fmt(held.ret)} dUSDC (tx ${inv.hash})`);
 
-  // 4. a keeper harvests (Ripcord checks its rules); the user withdraws all
+  // 4. a keeper harvests (Postern checks its rules); the user withdraws all
   await restamp();
   const hv = await N.callRaw(keeper, strategy, "harvest", [N.addr(keeper.publicKey()), xdr.ScVal.scvVoid()], "keeper harvests");
-  say(`keeper harvest runs Ripcord's checks (tx ${hv.hash})`);
+  say(`keeper harvest runs Postern's checks (tx ${hv.hash})`);
   const shares = (await N.view(user.publicKey(), dfx, vSpec, "balance", { id: user.publicKey() })) as bigint;
   const wd = await N.call(user, dfx, vSpec, "withdraw", {
     withdraw_shares: shares,
@@ -96,7 +96,7 @@ export async function runDefindex(c: Inputs) {
   say(`user withdraws all shares: ${fmt((wd.ret as bigint[])[0])} dUSDC back (tx ${wd.hash})`);
 
   return {
-    contracts: { ripcord_strategy: strategy, defindex_vault: dfx, defindex_factory: DEFINDEX_TESTNET_FACTORY },
+    contracts: { postern_strategy: strategy, defindex_vault: dfx, defindex_factory: DEFINDEX_TESTNET_FACTORY },
     key_transactions: {
       defindex_create: created.hash,
       defindex_deposit: dep.hash,

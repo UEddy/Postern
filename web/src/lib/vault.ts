@@ -1,4 +1,4 @@
-// Reads and actions for one Ripcord vault on testnet.
+// Reads and actions for one Postern vault on testnet.
 import { Asset, Contract, Keypair, Operation, nativeToScVal } from "@stellar/stellar-sdk";
 import { Chain, addr, asAddr, big, i128, sep40 } from "./chain.ts";
 import { burnerFrom, friendbot, send, type Signer } from "./wallet.ts";
@@ -176,7 +176,7 @@ export async function keepDemoPricesFresh(chain: Chain, dep: Deployment, step: (
 }
 
 function keeperKey(): Keypair {
-  const K = "ripcord.keeper.testnet";
+  const K = "postern.keeper.testnet";
   let s = sessionStorage.getItem(K);
   if (!s) {
     s = Keypair.random().secret();
@@ -214,7 +214,7 @@ export function statementCsv(vault: string, receipts: Receipt[], names: Record<s
     const s = String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  return [`# Ripcord exit statement, vault ${vault}, testnet`, head.join(","), ...rows.map((r) => r.map(esc).join(","))].join("\n");
+  return [`# Postern exit statement, vault ${vault}, testnet`, head.join(","), ...rows.map((r) => r.map(esc).join(","))].join("\n");
 }
 
 function units7(v: bigint | number | string) {

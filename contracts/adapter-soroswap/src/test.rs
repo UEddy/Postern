@@ -6,8 +6,8 @@
 extern crate std;
 
 use crate::{SoroswapAdapter, SoroswapAdapterClient, SoroswapParams};
-use ripcord_shared::{SEV_FULL, SEV_SLOW};
-use ripcord_vault::{RipcordVault, RipcordVaultClient, Tier, ST_EXITED};
+use postern_shared::{SEV_FULL, SEV_SLOW};
+use postern_vault::{PosternVault, PosternVaultClient, Tier, ST_EXITED};
 use soroban_sdk::{
     testutils::{Address as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
@@ -28,7 +28,7 @@ struct W<'a> {
     t0: Address,
     t1: Address,
     pair: pair::Client<'a>,
-    vault: RipcordVaultClient<'a>,
+    vault: PosternVaultClient<'a>,
     adapter: SoroswapAdapterClient<'a>,
     keeper: Address,
 }
@@ -78,7 +78,7 @@ fn world<'a>() -> W<'a> {
     );
     env.register_at(
         &vault,
-        RipcordVault,
+        PosternVault,
         (
             pair_addr.clone(),
             Tier {
@@ -103,7 +103,7 @@ fn world<'a>() -> W<'a> {
         t0,
         t1,
         pair: p,
-        vault: RipcordVaultClient::new(&env, &vault),
+        vault: PosternVaultClient::new(&env, &vault),
         adapter: SoroswapAdapterClient::new(&env, &adapter),
         keeper: Address::generate(&env),
         env,

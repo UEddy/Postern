@@ -3,7 +3,7 @@
 //! Port of blend-contract-sdk 2.25.0's BlendFixture to soroban-sdk 30.
 #![allow(clippy::inconsistent_digit_grouping, clippy::zero_prefixed_literal)]
 
-use ripcord_demo_oracle::{DemoOracle, DemoOracleClient};
+use postern_demo_oracle::{DemoOracle, DemoOracleClient};
 use soroban_sdk::{
     testutils::{Address as _, BytesN as _},
     token::StellarAssetClient,

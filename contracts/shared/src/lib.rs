@@ -1,4 +1,4 @@
-//! Types and the adapter interface shared by the Ripcord vault and every
+//! Types and the adapter interface shared by the Postern vault and every
 //! protocol adapter.
 //!
 //! An adapter is a small contract that holds one protocol position on behalf

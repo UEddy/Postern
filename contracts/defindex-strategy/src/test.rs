@@ -1,14 +1,14 @@
 #![cfg(test)]
-//! The strategy on a Ripcord vault that holds a real Blend v2 pool (vendored
+//! The strategy on a Postern vault that holds a real Blend v2 pool (vendored
 //! Wasm). With `--features mainnet-wasm`, also under DeFindex's real mainnet
 //! vault Wasm.
 
 extern crate std;
 
-use crate::{RipcordStrategy, RipcordStrategyClient, StrategyError};
-use ripcord_adapter_blend::{BlendAdapter, BlendParams};
-use ripcord_testkit::{self as kit, ONE};
-use ripcord_vault::{RipcordVault, RipcordVaultClient, Tier, ST_EXITED};
+use crate::{PosternStrategy, PosternStrategyClient, StrategyError};
+use postern_adapter_blend::{BlendAdapter, BlendParams};
+use postern_testkit::{self as kit, ONE};
+use postern_vault::{PosternVault, PosternVaultClient, Tier, ST_EXITED};
 use soroban_sdk::{
     testutils::{Address as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
@@ -21,8 +21,8 @@ pub struct W<'a> {
     pub usdc: Address,
     pub blend: kit::Blend<'a>,
     pub pool: Address,
-    pub vault: RipcordVaultClient<'a>,
-    pub strategy: RipcordStrategyClient<'a>,
+    pub vault: PosternVaultClient<'a>,
+    pub strategy: PosternStrategyClient<'a>,
 }
 
 pub fn world<'a>() -> W<'a> {
@@ -62,7 +62,7 @@ pub fn world<'a>() -> W<'a> {
     );
     env.register_at(
         &vault,
-        RipcordVault,
+        PosternVault,
         (
             usdc.clone(),
             Tier {
@@ -84,10 +84,10 @@ pub fn world<'a>() -> W<'a> {
         ),
     );
     let init: Vec<Val> = vec![&env, vault.into_val(&env)];
-    let strategy = env.register(RipcordStrategy, (usdc.clone(), init));
+    let strategy = env.register(PosternStrategy, (usdc.clone(), init));
     W {
-        vault: RipcordVaultClient::new(&env, &vault),
-        strategy: RipcordStrategyClient::new(&env, &strategy),
+        vault: PosternVaultClient::new(&env, &vault),
+        strategy: PosternStrategyClient::new(&env, &strategy),
         admin,
         usdc,
         blend,
@@ -120,11 +120,11 @@ pub fn backstop_run_and_exit(w: &W, keeper: &Address) {
 }
 
 #[test]
-fn deposit_goes_through_ripcord_into_blend_and_balance_is_in_underlying() {
+fn deposit_goes_through_postern_into_blend_and_balance_is_in_underlying() {
     let w = world();
     let d = mint(&w, 1_000 * ONE);
     let bal = w.strategy.deposit(&(1_000 * ONE), &d);
-    // Ripcord locks 1,000 units of the very first deposit
+    // Postern locks 1,000 units of the very first deposit
     assert!((bal - 1_000 * ONE).abs() <= 2_000, "balance {}", bal);
     assert_eq!(w.strategy.balance(&d), bal);
     assert!(w.vault.adapters().get_unchecked(0).value > 999 * ONE);
@@ -180,7 +180,7 @@ fn constructor_refuses_a_vault_for_another_asset() {
     let other = w.env.register_stellar_asset_contract_v2(w.admin.clone()).address();
     let init: Vec<Val> = vec![&w.env, w.vault.address.into_val(&w.env)];
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        w.env.register(RipcordStrategy, (other.clone(), init.clone()));
+        w.env.register(PosternStrategy, (other.clone(), init.clone()));
     }));
     assert!(r.is_err());
 }
@@ -204,7 +204,7 @@ fn while_exited_the_strategy_still_pays_out_in_full() {
     let d = mint(&w, 1_000 * ONE);
     w.strategy.deposit(&(1_000 * ONE), &d);
     backstop_run_and_exit(&w, &Address::generate(&w.env));
-    // money now waits in Ripcord, out of Blend
+    // money now waits in Postern, out of Blend
     assert!(w.vault.idle() > 990 * ONE);
     let bal = w.strategy.balance(&d);
     let to = Address::generate(&w.env);
@@ -214,7 +214,7 @@ fn while_exited_the_strategy_still_pays_out_in_full() {
 }
 
 #[test]
-fn deposits_after_an_exit_wait_in_ripcord() {
+fn deposits_after_an_exit_wait_in_postern() {
     let w = world();
     let d = mint(&w, 2_000 * ONE);
     w.strategy.deposit(&(1_000 * ONE), &d);

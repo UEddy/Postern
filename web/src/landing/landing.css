@@ -1,0 +1,262 @@
+main {
+  overflow-x: clip;
+}
+.top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  padding: 0 clamp(20px, 4vw, 48px);
+  z-index: 20;
+  mix-blend-mode: difference;
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+}
+
+/* S1 */
+.hero {
+  position: relative;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  align-items: center;
+  padding: 72px clamp(20px, 4vw, 48px) 40px;
+  gap: 24px;
+}
+.scene {
+  width: 100%;
+  height: auto;
+  max-height: 86svh;
+  overflow: visible;
+  grid-column: 2;
+  grid-row: 1;
+}
+.svgmono {
+  font-family: var(--mono);
+  font-size: 19px;
+  letter-spacing: 0.08em;
+}
+.svgmono.b {
+  font-weight: 500;
+  font-size: 24px;
+}
+.hero-copy {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: end;
+  padding-bottom: 6vh;
+}
+.hero h1 {
+  font-size: clamp(64px, 10vw, 168px);
+  margin: 0 0 24px;
+}
+.hw {
+  display: inline-block;
+}
+.hw:nth-child(3),
+.hw:nth-child(4) {
+  color: var(--cord);
+}
+.hero-copy p {
+  font-size: 19px;
+  color: var(--bone-2);
+  max-width: 30ch;
+  margin: 0 0 32px;
+}
+
+/* acts */
+.act {
+  min-height: 90svh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 48px;
+  padding: 0 clamp(20px, 4vw, 48px);
+  border-top: 1px solid var(--line);
+}
+.act h2 {
+  font-size: clamp(52px, 7vw, 112px);
+  margin: 0 0 20px;
+}
+.act-copy p {
+  font-size: 19px;
+  color: var(--bone-2);
+  margin: 0;
+  max-width: 34ch;
+}
+.act-art {
+  width: min(100%, 520px);
+  justify-self: center;
+  overflow: visible;
+}
+.before .act-copy {
+  order: -1;
+}
+
+.signs {
+  position: relative;
+  padding: 24px 0 24px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+}
+.signs-cord {
+  position: absolute;
+  left: 20px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--cord);
+  transform-origin: top;
+}
+.sign {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 4px 18px;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.sign .notch {
+  position: absolute;
+  left: -48px;
+  top: 50%;
+  width: 28px;
+  height: 4px;
+  margin-top: -2px;
+  background: var(--amber);
+}
+.sign-name {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(28px, 3vw, 44px);
+  letter-spacing: 0.01em;
+  color: var(--amber);
+}
+.sign-what {
+  grid-column: 1 / -1;
+  color: var(--bone-2);
+  font-size: 15px;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: opacity 0.2s, max-height 0.3s var(--ease-out);
+}
+.sign-what.on {
+  max-height: 40px;
+  opacity: 1;
+}
+
+.receipt-wrap {
+  position: relative;
+  justify-self: center;
+}
+.receipt {
+  width: 320px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 0 28px 24px;
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+}
+.receipt-top {
+  height: 6px;
+  background: var(--cord);
+  margin: 0 -28px 24px;
+}
+.receipt dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px 16px;
+  margin: 24px 0;
+}
+.receipt dt {
+  color: var(--ash);
+}
+.receipt dd {
+  margin: 0;
+  text-align: right;
+}
+.receipt .cord {
+  color: var(--cord);
+}
+.receipt-src {
+  font-size: 12px;
+  color: var(--ash);
+}
+.coin {
+  position: absolute;
+  right: 40px;
+  bottom: 70px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--cord);
+}
+.cursor {
+  position: absolute;
+  right: -150px;
+  bottom: 40px;
+  width: 34px;
+}
+
+.proof {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+}
+.figure {
+  font-size: clamp(120px, 20vw, 300px);
+  line-height: 0.9;
+  margin: 0;
+  letter-spacing: -0.06em;
+}
+.figure .of {
+  color: var(--ash);
+}
+.proof .ash {
+  margin: 0 0 40px;
+}
+.proof-actions {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin-bottom: 12vh;
+}
+
+@media (max-width: 860px) {
+  .hero,
+  .act {
+    grid-template-columns: 1fr;
+  }
+  .scene {
+    grid-column: 1;
+    max-height: 44svh;
+  }
+  .hero-copy {
+    grid-row: 2;
+  }
+  .before .act-copy {
+    order: 0;
+  }
+  .cursor {
+    right: -40px;
+  }
+}

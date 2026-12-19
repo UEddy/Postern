@@ -1,11 +1,11 @@
-# Ripcord: one command per job. Needs Rust (see rust-toolchain.toml) and
+# Postern: one command per job. Needs Rust (see rust-toolchain.toml) and
 # stellar-cli 30.1.0 (`make cli` installs it on Linux x86_64).
 
 .PHONY: demo test build fetch cli testnet clean web
 
 ## Replay the attacks on the real contract code in a local Soroban host.
 demo: fetch
-	cargo run --release -q -p ripcord-demo
+	cargo run --release -q -p postern-demo
 
 ## Every test, including those against protocol Wasm fetched from mainnet.
 test: fetch
@@ -23,7 +23,7 @@ fetch:
 cli:
 	mkdir -p $$HOME/.local/bin && ./scripts/install-stellar-cli.sh $$HOME/.local/bin
 
-## Deploy a fresh Ripcord to testnet and run a live exit (see demo/testnet).
+## Deploy a fresh Postern to testnet and run a live exit (see demo/testnet).
 testnet: build
 	cd demo/testnet && npm ci --silent && npm run --silent live
 

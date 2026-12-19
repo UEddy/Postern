@@ -1,4 +1,4 @@
-//! Ripcord adapter for Upshift vaults on Stellar (upshift-protocol
+//! Postern adapter for Upshift vaults on Stellar (upshift-protocol
 //! `august-vault`), which also covers the Gami Labs and Stellar DeFi Hub
 //! Evergreen vaults that run Upshift's code.
 //!
@@ -26,7 +26,7 @@ mod test;
 #[cfg(all(test, feature = "mainnet-wasm"))]
 mod test_mainnet;
 
-use ripcord_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FULL, SEV_SLOW};
+use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FULL, SEV_SLOW};
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contractclient, contracterror, contractimpl, contracttype, panic_with_error, token, vec, Address, BytesN,
@@ -246,7 +246,7 @@ impl UpshiftAdapter {
         let asset: Address = get(&env, Key::Asset);
         let owner: Address = get(&env, Key::Owner);
         let holders = vec![&env, vault.clone(), env.current_contract_address(), owner];
-        if let Some(s) = ripcord_shared::issuer_freeze(&env, &vec![&env, asset], &holders) {
+        if let Some(s) = postern_shared::issuer_freeze(&env, &vec![&env, asset], &holders) {
             out.push_back(s);
         }
         out

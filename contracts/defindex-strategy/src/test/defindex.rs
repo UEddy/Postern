@@ -1,4 +1,4 @@
-//! Ripcord as the strategy of DeFindex's real mainnet vault Wasm.
+//! Postern as the strategy of DeFindex's real mainnet vault Wasm.
 
 use super::*;
 use soroban_sdk::{contractclient, contracttype, Map, String};
@@ -59,7 +59,7 @@ fn dfx(w: &W) -> Address {
                 env,
                 Strategy {
                     address: w.strategy.address.clone(),
-                    name: String::from_str(env, "ripcord"),
+                    name: String::from_str(env, "postern"),
                     paused: false,
                 },
             ],
@@ -73,7 +73,7 @@ fn dfx(w: &W) -> Address {
 }
 
 #[test]
-fn defindex_vault_invests_through_ripcord_and_withdraws_after_an_exit() {
+fn defindex_vault_invests_through_postern_and_withdraws_after_an_exit() {
     let w = world();
     let d = dfx(&w);
     let v = Dfx::new(&w.env, &d);
@@ -84,12 +84,12 @@ fn defindex_vault_invests_through_ripcord_and_withdraws_after_an_exit() {
         &vec![&w.env, Instruction::Invest(w.strategy.address.clone(), 900 * ONE)],
     );
 
-    // DeFindex's money is in Blend, through Ripcord
+    // DeFindex's money is in Blend, through Postern
     let held = w.strategy.balance(&d);
     assert!((held - 900 * ONE).abs() <= 2_000, "strategy balance {}", held);
     assert!(w.vault.adapters().get_unchecked(0).value >= 899 * ONE);
 
-    // a backstop run: Ripcord leaves Blend, triggered by the DeFindex keeper's harvest
+    // a backstop run: Postern leaves Blend, triggered by the DeFindex keeper's harvest
     backstop_run_and_exit(&w, &Address::generate(&w.env));
     assert_eq!(w.vault.adapters().get_unchecked(0).value, 0);
 
