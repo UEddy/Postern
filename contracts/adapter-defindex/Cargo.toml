@@ -1,0 +1,24 @@
+[package]
+name = "ripcord-adapter-defindex"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+ripcord-shared = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+ripcord-vault = { path = "../vault" }
+ripcord-testkit = { path = "../testkit" }
+
+[features]
+# Tests against the real DeFindex vault and Blend strategy Wasm fetched from mainnet by
+# scripts/fetch-mainnet-wasm.sh into vendor/mainnet/.
+mainnet-wasm = []

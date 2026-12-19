@@ -1444,6 +1444,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ripcord-adapter-defindex"
+version = "0.1.0"
+dependencies = [
+ "ripcord-shared",
+ "ripcord-testkit",
+ "ripcord-vault",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "ripcord-adapter-soroswap"
 version = "0.1.0"
 dependencies = [
@@ -1472,6 +1482,14 @@ dependencies = [
 name = "ripcord-shared"
 version = "0.1.0"
 dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "ripcord-testkit"
+version = "0.1.0"
+dependencies = [
+ "ripcord-demo-oracle",
  "soroban-sdk",
 ]
 
