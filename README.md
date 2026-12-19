@@ -20,6 +20,8 @@ A depositor puts USDC (or LP shares, for an AMM instance) into a Ripcord vault. 
 
 Before money goes in at all, an entry screen checks each pool. For Blend: the pool's oracle must enforce a maximum price age, every thin collateral asset that carries more than a small share of the pool's borrowable liquidity must be on the tier's allowlist of deep-market assets, and the pool must be Active. This is what keeps funds out of a YieldBlox-style pool, measured on real exposure rather than on supply caps (mainnet caps are set far above real liquidity).
 
+Ripcord also ships as a DeFindex strategy (`contracts/defindex-strategy`), so a DeFindex vault can allocate to a guarded position the same way it allocates to any strategy.
+
 There is no admin. Tier rules, the adapter set, position limits and the depositor allowlist are fixed per vault instance; a change means a new instance.
 
 ## Coverage
@@ -38,7 +40,7 @@ Not reachable by any contract: classic Stellar AMM pools and SDEX offers, permis
 
 ### On testnet (live exit)
 
-`make testnet` deploys a fresh Blend v2 (from the vendored Blend Wasm) and a fresh Ripcord with three Blend adapters, then runs a live exit. The run recorded in [deployments/testnet.json](deployments/testnet.json) (100 transactions):
+`make testnet` deploys a fresh Blend v2 (from the vendored Blend Wasm) and a fresh Ripcord with three Blend adapters, runs a live exit, then runs the DeFindex flow below. The exit run recorded in [deployments/testnet.json](deployments/testnet.json) (100 transactions):
 
 | What | ID or hash |
 |---|---|
@@ -51,6 +53,21 @@ Not reachable by any contract: classic Stellar AMM pools and SDEX offers, permis
 | Second poke: full exit on the backstop queue, receipt #0 | [`77672897...395a375819`](https://stellar.expert/explorer/testnet/tx/7767289736b1ee336496e720ed971125761daefe6ee230c96ed95d395a375819) |
 | Second deposit of 500 dUSDC (went to "steady", skipping the exited pool) | [`b72a2fe2...4b59a6cd03`](https://stellar.expert/explorer/testnet/tx/b72a2fe2c706808a68ca88694b7673f1e11b0ffec8bbc928fcbd1f4b59a6cd03) |
 | Demo faucet (1,000 dUSDC once per address) | `CCQ5TOG6WH57KE22ZTOTSKEBIURKL5M6L3HUQW5RDHYH4ROCAOZWGPRO` |
+
+#### Ripcord as a DeFindex strategy
+
+`contracts/defindex-strategy` implements DeFindex's strategy interface (`DeFindexStrategyTrait`) on top of a Ripcord vault, so any DeFindex vault, and every wallet built on DeFindex, can hold a guarded position. A DeFindex keeper's `harvest` runs Ripcord's checks and receives any exit bounty. On testnet it was run against the vault above through **DeFindex's own testnet factory** (`CDSCWE4GLNBYYTES2OCYDFQA2LLY4RBIAX6ZI32VSUXD7GO6HRPO4A32`, from DeFindex's published testnet contract list):
+
+| What | ID or hash |
+|---|---|
+| Ripcord strategy | `CBCPTPRDDJN44WPYSW5ED2QX5U75WASKRW45UFBVNYNZBU2NL3YG6PAZ` |
+| DeFindex vault, created by DeFindex's factory | `CARUQLQAMLRU2QYSOSRCEXZMPP7A4YBWJQJGRC5V73WO3VWTIAPDYV4V` ([`301a81e8...9e522daa8b`](https://stellar.expert/explorer/testnet/tx/301a81e85ec2b3dae9d26c53562842e9bc44dda3203980467183df9e522daa8b)) |
+| A user deposits 1,000 dUSDC into the DeFindex vault | [`339b75c2...e954ef075a`](https://stellar.expert/explorer/testnet/tx/339b75c20c2a8e9e1b31d3d621650305cfb9b27f8b2ab465f57216e954ef075a) |
+| The DeFindex manager invests 900 into the Ripcord strategy (into Blend, through Ripcord's screen) | [`741045bc...d181015406`](https://stellar.expert/explorer/testnet/tx/741045bc8a2645ad3ac1ed2ae115aa1ca355596069b4f7799c1373d181015406) |
+| A keeper harvests: Ripcord checks its rules | [`2b15888e...9a54f5c030`](https://stellar.expert/explorer/testnet/tx/2b15888efcb2b72b16db900d45f1ec97143dfc94318c82ea25f12e9a54f5c030) |
+| The user withdraws everything: 1,000 dUSDC back | [`8519ba79...e0da00acd4`](https://stellar.expert/explorer/testnet/tx/8519ba79d3defa50e80ccf1c4cdef0e572c6daf7a97f4369f886bce0da00acd4) |
+
+The exit itself under a DeFindex vault (a backstop run while DeFindex's money sits in Blend through Ripcord, then a full DeFindex withdrawal from Ripcord's idle cash) is covered by a test on DeFindex's real mainnet vault Wasm.
 
 The same deployment is what the widget below talks to. Its deposit, withdraw and "Check now" (`poke`) were run end to end from a headless browser with a burner key.
 
@@ -81,7 +98,7 @@ The page loads the committed snapshot (`web/public/mainnet-snapshot.json`, refre
 
 ### Tests
 
-67 tests: `make test`. Protocol code is real wherever it can be:
+76 tests: `make test`. Protocol code is real wherever it can be:
 
 | Component | Tested against |
 |---|---|
@@ -92,6 +109,7 @@ The page loads the committed snapshot (`web/public/mainnet-snapshot.json`, refre
 | Soroswap adapter (4) | Soroswap's real mainnet factory and pair Wasm |
 | Aquarius adapter (6) | a model of the documented pool interface |
 | Demo oracle and faucet (5) | staleness, `restamp`, one claim per address |
+| DeFindex strategy (8 + 1) | Ripcord on the Blend v2 Wasm: deposits, per-depositor balances, partial and full withdrawals, harvest-triggered exit and bounty, payouts while exited; then DeFindex's real mainnet vault Wasm investing through it and withdrawing after an exit |
 
 The protocols' mainnet Wasm is fetched from mainnet by `scripts/fetch-mainnet-wasm.sh` into `vendor/mainnet/` (not committed) and checked against [vendor/mainnet.lock](vendor/mainnet.lock).
 
@@ -124,7 +142,6 @@ Environment variables, all optional, no secrets:
 - **The widget's burner key** is a convenience for trying the testnet demo without a wallet. It lives in the browser tab's session storage and must never hold real funds.
 - **The pull map** cannot show readings that need an adapter's stored state (a falling `b_rate`, a price jump against the stored reference, a swapped oracle) until an adapter holds the pool. Orbit pools are not listed: no source for their addresses was found.
 - **Aquarius** is tested on a model of its documented interface, not its real Wasm: the real pool needs setup contracts that could not be started in the local host. The exit's authorization follows Aquarius' documented auth tree (`pool.withdraw` with a nested `share_token.burn(user, amount)`). A testnet run against Aquarius' own testnet router is not done yet.
-- **Not built yet:** the DeFindex strategy wrapper (Ripcord as a DeFindex strategy).
 
 ## Honest limits
 

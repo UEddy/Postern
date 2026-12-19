@@ -89,7 +89,12 @@ mod test {
         assert_eq!(f.claim(&a), 1_000);
         assert_eq!(t.balance(&a), 1_000);
         assert!(f.claimed(&a));
-        assert_eq!(f.try_claim(&a), Err(Ok(soroban_sdk::Error::from_contract_error(FaucetError::AlreadyClaimed as u32))));
+        assert_eq!(
+            f.try_claim(&a),
+            Err(Ok(soroban_sdk::Error::from_contract_error(
+                FaucetError::AlreadyClaimed as u32
+            )))
+        );
     }
 
     #[test]
@@ -97,6 +102,9 @@ mod test {
         let (env, f, _t) = setup();
         f.claim(&Address::generate(&env));
         f.claim(&Address::generate(&env));
-        assert_eq!(f.try_claim(&Address::generate(&env)), Err(Ok(soroban_sdk::Error::from_contract_error(FaucetError::Empty as u32))));
+        assert_eq!(
+            f.try_claim(&Address::generate(&env)),
+            Err(Ok(soroban_sdk::Error::from_contract_error(FaucetError::Empty as u32)))
+        );
     }
 }

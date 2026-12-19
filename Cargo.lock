@@ -1473,6 +1473,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ripcord-defindex-strategy"
+version = "0.1.0"
+dependencies = [
+ "ripcord-adapter-blend",
+ "ripcord-shared",
+ "ripcord-testkit",
+ "ripcord-vault",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "ripcord-demo"
 version = "0.1.0"
 dependencies = [

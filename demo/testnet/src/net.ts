@@ -154,3 +154,15 @@ export async function waitLedgers(n: number): Promise<number> {
     await sleep(2500);
   }
 }
+
+/** Deploy with constructor arguments already encoded. */
+export async function deployRaw(kp: Keypair, wasmHash: Buffer, constructorArgs: xdr.ScVal[], step: string, s: Buffer = salt()): Promise<string> {
+  await submit(kp, Operation.createCustomContract({ address: Address.fromString(kp.publicKey()), wasmHash, salt: s, constructorArgs }), step);
+  return contractIdFor(kp.publicKey(), s);
+}
+
+/** A deployed contract's interface, read from its Wasm on chain. */
+export async function specOf(id: string): Promise<contract.Spec> {
+  const c = await contract.Client.from({ contractId: id, networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL });
+  return c.spec;
+}

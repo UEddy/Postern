@@ -8,7 +8,9 @@
 //   3. a keeper pokes, waits out the hold, pokes again: Ripcord leaves the
 //      pool and records an exit receipt on chain;
 //   4. a third, healthy pool stays open, so new deposits from the widget
-//      still go to work.
+//      still go to work;
+//   5. Ripcord runs as the strategy of a DeFindex vault created by DeFindex's
+//      own testnet factory (see defindex.ts).
 //
 // Demo tokens (dUSDC, dBLND, dTHIN) are issued by a throwaway testnet
 // account; prices come from Ripcord's demo oracle (a mock). Keys are created
@@ -19,6 +21,7 @@ import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as N from "./net.ts";
+import { runDefindex } from "./defindex.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const wasm = (p: string) => readFileSync(join(ROOT, p));
@@ -214,6 +217,9 @@ async function main() {
   await N.callRaw(admin, usdc, "mint", [N.addr(faucet), N.i128(1_000_000n * ONE)], "fund demo faucet");
   say(`demo faucet ${faucet}: 1,000 dUSDC once per address`);
 
+  // ---- Ripcord as a DeFindex strategy, through DeFindex's testnet factory ----
+  const defindex = await runDefindex({ vault: vaultId, dUSDC: usdc, faucet, oracle, xlm, asset: { code: "dUSDC", issuer: admin.publicKey() } });
+
   const out = {
     network: "testnet",
     created: new Date().toISOString(),
@@ -225,6 +231,7 @@ async function main() {
     assets: { dUSDC: { code: "dUSDC", issuer: admin.publicKey() } },
     wasm_hashes: Object.fromEntries(Object.entries(h).map(([k, v]) => [k, Buffer.from(v).toString("hex")])),
     key_transactions: { alice_deposit: dep.hash, poke_1: p1.hash, poke_2_exit: p2.hash, second_deposit: dep2.hash },
+    defindex,
     transactions: N.log,
   };
   const dir = join(ROOT, "demo", "out");

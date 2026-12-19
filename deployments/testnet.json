@@ -441,5 +441,21 @@
       "step": "fund demo faucet",
       "hash": "2321b3882c8a52a9115ccca1eeb3d340643dc414d1053ea50e03dd31fafd8645"
     }
-  ]
+  ],
+  "defindex": {
+    "contracts": {
+      "ripcord_strategy": "CBCPTPRDDJN44WPYSW5ED2QX5U75WASKRW45UFBVNYNZBU2NL3YG6PAZ",
+      "defindex_vault": "CARUQLQAMLRU2QYSOSRCEXZMPP7A4YBWJQJGRC5V73WO3VWTIAPDYV4V",
+      "defindex_factory": "CDSCWE4GLNBYYTES2OCYDFQA2LLY4RBIAX6ZI32VSUXD7GO6HRPO4A32"
+    },
+    "key_transactions": {
+      "defindex_create": "301a81e85ec2b3dae9d26c53562842e9bc44dda3203980467183df9e522daa8b",
+      "defindex_deposit": "339b75c20c2a8e9e1b31d3d621650305cfb9b27f8b2ab465f57216e954ef075a",
+      "defindex_invest": "741045bc8a2645ad3ac1ed2ae115aa1ca355596069b4f7799c1373d181015406",
+      "defindex_harvest": "2b15888efcb2b72b16db900d45f1ec97143dfc94318c82ea25f12e9a54f5c030",
+      "defindex_withdraw": "8519ba79d3defa50e80ccf1c4cdef0e572c6daf7a97f4369f886bce0da00acd4"
+    },
+    "strategy_wasm_hash": "7ca193115bec5e866cffbc5a8dad26df1f9a832b8ae2e65843a0342710deeaec",
+    "run": "npm run defindex (demo/testnet), 2026-12-19"
+  }
 }
