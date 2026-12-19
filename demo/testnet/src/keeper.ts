@@ -1,0 +1,100 @@
+// `npm run keeper`: a long-running keeper for Postern vaults on testnet.
+//
+// Every round, for each vault:
+//   - while any adapter reports a rule (or cannot be read), it pokes, so the
+//     hold counter advances and a confirmed rule exits; the keeper earns the
+//     exit bounty;
+//   - once an exited or staged adapter has been quiet for the tier's
+//     `reopen_ledgers`, it reopens it, which puts idle money back to work;
+//   - once an hour it calls `update`, so drain readings and price references
+//     keep moving.
+// Calls that would do nothing are skipped, so a quiet vault costs nothing.
+//
+// Key: POSTERN_KEEPER_SECRET (a testnet secret key, kept in memory only), or
+// a fresh friendbot key for this run. Vaults: POSTERN_VAULTS (comma
+// separated), or the vaults in deployments/testnet.json and
+// deployments/aquarius-testnet.json. POSTERN_KEEPER_SECONDS sets the round
+// length (default 30); POSTERN_KEEPER_ROUNDS stops after that many rounds
+// (default: run until stopped).
+import { Keypair, contract } from "@stellar/stellar-sdk/axios";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import * as N from "./net.ts";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const spec = contract.Spec.fromWasm(readFileSync(join(ROOT, "target/wasm32v1-none/release/postern_vault.wasm")));
+const ST_OPEN = 0;
+
+function vaults(): string[] {
+  if (process.env.POSTERN_VAULTS) return process.env.POSTERN_VAULTS.split(",").map((v) => v.trim()).filter(Boolean);
+  const out: string[] = [];
+  for (const f of ["deployments/testnet.json", "deployments/aquarius-testnet.json"]) {
+    const p = join(ROOT, f);
+    if (existsSync(p)) {
+      const d = JSON.parse(readFileSync(p, "utf8"));
+      if (d.contracts?.vault) out.push(d.contracts.vault);
+    }
+  }
+  return out;
+}
+
+const stamp = () => new Date().toISOString().slice(11, 19);
+const say = (s: string) => console.log(`${stamp()}  ${s}`);
+
+async function round(k: Keypair, vault: string, lastUpdate: Map<string, number>) {
+  const me = k.publicKey();
+  const [views, tier] = await Promise.all([N.view(me, vault, spec, "adapters"), N.view(me, vault, spec, "tier")]);
+  const ledger = (await N.server.getLatestLedger()).sequence;
+  const firing = views.some((a: any) => !a.readable || a.signals.length > 0);
+  const quietUnclocked = views.some((a: any) => a.status !== ST_OPEN && a.signals.length === 0 && a.clear_since === 0);
+  if (firing || quietUnclocked) {
+    const r = await N.call(k, vault, spec, "poke", { caller: me }, `poke ${vault.slice(0, 6)}`);
+    say(`${vault.slice(0, 8)} poke: ${r.ret} exit(s)  (tx ${r.hash})`);
+  }
+  for (let i = 0; i < views.length; i++) {
+    const a = views[i];
+    const ready = a.status !== ST_OPEN && a.readable && a.signals.length === 0 && a.clear_since > 0 && ledger - a.clear_since >= Number(tier.reopen_ledgers);
+    if (!ready) continue;
+    try {
+      const r = await N.call(k, vault, spec, "reopen", { index: i }, `reopen ${vault.slice(0, 6)} #${i}`);
+      say(`${vault.slice(0, 8)} reopened adapter #${i}  (tx ${r.hash})`);
+    } catch (e: any) {
+      // the pool may fail its entry screen again; try next round
+      say(`${vault.slice(0, 8)} adapter #${i} not reopened yet: ${String(e.message ?? e).slice(0, 80)}`);
+    }
+  }
+  const now = Date.now();
+  if (now - (lastUpdate.get(vault) ?? 0) >= 3_600_000) {
+    const r = await N.call(k, vault, spec, "update", {}, `update ${vault.slice(0, 6)}`);
+    lastUpdate.set(vault, now);
+    say(`${vault.slice(0, 8)} update  (tx ${r.hash})`);
+  }
+}
+
+async function main() {
+  const secret = process.env.POSTERN_KEEPER_SECRET;
+  const k = secret ? Keypair.fromSecret(secret) : Keypair.random();
+  if (!secret) await N.fund(k);
+  const list = vaults();
+  if (list.length === 0) throw new Error("no vaults: set POSTERN_VAULTS or run make testnet first");
+  const seconds = Number(process.env.POSTERN_KEEPER_SECONDS ?? 30);
+  const rounds = Number(process.env.POSTERN_KEEPER_ROUNDS ?? 0);
+  say(`keeper ${k.publicKey()} watching ${list.length} vault(s) every ${seconds}s`);
+  const lastUpdate = new Map<string, number>();
+  for (let n = 1; rounds === 0 || n <= rounds; n++) {
+    for (const v of list) {
+      try {
+        await round(k, v, lastUpdate);
+      } catch (e: any) {
+        say(`${v.slice(0, 8)} round failed: ${String(e.message ?? e).slice(0, 120)}`);
+      }
+    }
+    if (rounds === 0 || n < rounds) await N.sleep(seconds * 1000);
+  }
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

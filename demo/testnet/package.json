@@ -8,7 +8,8 @@
   "scripts": {
     "live": "node --experimental-strip-types src/live.ts",
     "defindex": "node --experimental-strip-types src/defindex.ts",
-    "aquarius": "node --experimental-strip-types src/aquarius.ts"
+    "aquarius": "node --experimental-strip-types src/aquarius.ts",
+    "keeper": "node --experimental-strip-types src/keeper.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"

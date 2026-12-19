@@ -131,6 +131,7 @@ impl PosternVault {
                     last_obs: 0,
                     clear_since: env.ledger().sequence(),
                     last_stage: 0,
+                    shared_hold: false,
                 },
             );
         }
@@ -190,18 +191,61 @@ impl PosternVault {
     }
 
     /// Burn `shares` and receive their value in underlying. Exit tokens other
-    /// than the underlying stay claimable through `claim`.
+    /// than the underlying stay claimable through `claim`. Reverts while any
+    /// adapter cannot be read, because no fair price exists then; see
+    /// `withdraw_now`.
     pub fn withdraw(env: Env, owner: Address, shares: i128) -> i128 {
         owner.require_auth();
         st::bump_instance(&env);
-        if shares <= 0 {
-            panic_with_error!(&env, VaultError::ZeroAmount);
-        }
-        if st::shares(&env, &owner) < shares {
-            panic_with_error!(&env, VaultError::NoShares);
-        }
+        Self::check_shares(&env, &owner, shares);
         let nav = Self::nav_or_panic(&env);
         Self::accrue_fee(&env, nav);
+        Self::pay_out(&env, owner, shares, nav)
+    }
+
+    /// Leave while one or more adapters cannot be read. Unreadable positions
+    /// count as zero: the owner is paid their share of the idle balance and of
+    /// every readable position, and gives up their share of the unreadable
+    /// ones, which stays with the other holders. Opt-in, and only allowed
+    /// while some adapter is unreadable; otherwise use `withdraw`.
+    pub fn withdraw_now(env: Env, owner: Address, shares: i128) -> i128 {
+        owner.require_auth();
+        st::bump_instance(&env);
+        Self::check_shares(&env, &owner, shares);
+        let (nav, unreadable) = Self::nav_readable(&env);
+        if unreadable == 0 {
+            panic_with_error!(&env, VaultError::NotReady);
+        }
+        let total = st::total_shares(&env);
+        let paid = Self::pay_out(&env, owner, shares, nav);
+        // What the owner left behind raises the price of every other share.
+        // That is not yield, so raise the high water mark by the most it can
+        // add (all of the vault unreadable): no fee is ever charged on it.
+        let after = total - shares;
+        if after > 0 {
+            st::set_hwm(&env, math::mul_div_ceil(&env, st::hwm(&env), total, after));
+        }
+        paid
+    }
+
+    /// Number of adapters whose position cannot be read right now.
+    pub fn unreadable(env: Env) -> u32 {
+        Self::nav_readable(&env).1
+    }
+
+    fn check_shares(env: &Env, owner: &Address, shares: i128) {
+        if shares <= 0 {
+            panic_with_error!(env, VaultError::ZeroAmount);
+        }
+        if st::shares(env, owner) < shares {
+            panic_with_error!(env, VaultError::NoShares);
+        }
+    }
+
+    /// Burn `shares` at `nav` and pay the owner from idle, then from
+    /// adapters in order.
+    fn pay_out(e: &Env, owner: Address, shares: i128, nav: i128) -> i128 {
+        let env = e.clone();
         let total = st::total_shares(&env);
         let assets = math::mul_div_floor(&env, shares, nav, total);
         Self::burn(&env, &owner, shares);
@@ -319,6 +363,9 @@ impl PosternVault {
                 }
             }
 
+            if sev >= SEV_SLOW && shared {
+                state.shared_hold = true;
+            }
             if sev >= SEV_SLOW {
                 let share_bps = if sev >= SEV_FULL {
                     10_000
@@ -374,6 +421,7 @@ impl PosternVault {
         state.status = ST_OPEN;
         state.first_seen = Map::new(&env);
         state.last_stage = 0;
+        state.shared_hold = false;
         st::set_adapter_state(&env, index, &state);
         ReopenEvent {
             adapter: a,
@@ -530,37 +578,43 @@ impl PosternVault {
             return false;
         }
 
-        // Book what came back.
+        // Capped bounty, sized on the position that left (in underlying
+        // units) and paid in the same mix of tokens that came back, so LP
+        // vaults, whose exits return the pool's two tokens, pay one too.
+        let mut bounty = math::mul_div_floor(env, out.position_out, tier.bounty_bps as i128, 10_000);
+        if bounty > tier.bounty_cap {
+            bounty = tier.bounty_cap;
+        }
+        let me = env.current_contract_address();
+
+        // Book what came back, less the caller's slice of each token.
         let mut got_under: i128 = 0;
         for (k, t) in out.tokens.iter().enumerate() {
             let amt = out.amounts.get_unchecked(k as u32);
             if amt <= 0 {
                 continue;
             }
+            let mut pay = math::mul_div_floor(env, amt, bounty, out.position_out);
+            // A leg the caller cannot receive (no trustline, a frozen token)
+            // stays with the depositors; it never blocks the exit.
+            if pay > 0 && token::Client::new(env, &t).try_transfer(&me, caller, &pay).is_err() {
+                pay = 0;
+            }
+            let keep = amt - pay;
             if t == under {
-                got_under = got_under.checked_add(amt).expect("overflow");
+                got_under = got_under.checked_add(keep).expect("overflow");
             } else {
-                Self::add_to_basket(env, &t, amt);
+                Self::add_to_basket(env, &t, keep);
             }
         }
-        let mut idle = st::idle(env).checked_add(got_under).expect("overflow");
-
-        // Capped bounty, paid from what came back in underlying.
-        let mut bounty = math::mul_div_floor(env, got_under, tier.bounty_bps as i128, 10_000);
-        if bounty > tier.bounty_cap {
-            bounty = tier.bounty_cap;
-        }
-        if bounty > 0 {
-            idle -= bounty;
-            token::Client::new(env, &under).transfer(&env.current_contract_address(), caller, &bounty);
-        }
+        let idle = st::idle(env).checked_add(got_under).expect("overflow");
         st::set_idle(env, idle);
 
         // Move mode: only after a full exit that no shared-risk rule drove.
         let mut moved = 0;
         if sev >= SEV_FULL && tier.move_on_exit && !shared {
             let before = st::idle(env);
-            Self::deploy(env, got_under - bounty);
+            Self::deploy(env, got_under);
             moved = before - st::idle(env);
         }
 
@@ -596,10 +650,19 @@ impl PosternVault {
         true
     }
 
-    /// Supply up to `amount` of idle underlying to open adapters in order.
+    /// Supply up to `amount` of idle underlying to open adapters in order,
+    /// unless a shared-risk hold is on.
     fn deploy(env: &Env, amount: i128) {
         if amount <= 0 {
             return;
+        }
+        // A shared-risk rule confirmed on one adapter may reach the others,
+        // so nothing new goes out until that adapter reopens.
+        let n = st::adapters(env).len();
+        for i in 0..n {
+            if st::adapter_state(env, i).shared_hold {
+                return;
+            }
         }
         let me = env.current_contract_address();
         let under = token::Client::new(env, &st::underlying(env));
@@ -643,6 +706,20 @@ impl PosternVault {
             left -= put;
             st::set_idle(env, st::idle(env) - put);
         }
+    }
+
+    /// NAV counting only readable positions, and how many adapters were
+    /// unreadable.
+    fn nav_readable(env: &Env) -> (i128, u32) {
+        let mut nav = st::idle(env);
+        let mut unreadable = 0u32;
+        for a in st::adapters(env).iter() {
+            match AdapterClient::new(env, &a).try_position_value() {
+                Ok(Ok(v)) => nav = nav.checked_add(v).expect("overflow"),
+                _ => unreadable += 1,
+            }
+        }
+        (nav, unreadable)
     }
 
     fn nav_or_panic(env: &Env) -> i128 {

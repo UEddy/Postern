@@ -32,6 +32,21 @@ pub fn mul_div_ceil(_env: &Env, a: i128, b: i128, c: i128) -> i128 {
     }
 }
 
+/// Move a stored reading `before` toward `cur`. A rise is taken at once; a
+/// fall is limited to `max_fall_bps` of `before` per step, so a sudden drop
+/// keeps showing against the stored value for several steps.
+pub fn step_down(env: &Env, before: i128, cur: i128, max_fall_bps: u32) -> i128 {
+    if cur >= before || before <= 0 {
+        return cur;
+    }
+    let floor = before - mul_div_floor(env, before, max_fall_bps as i128, 10_000);
+    if cur > floor {
+        cur
+    } else {
+        floor
+    }
+}
+
 /// Absolute distance between `a` and `b` in basis points of `reference`.
 pub fn dev_bps(env: &Env, a: i128, reference: i128) -> i128 {
     if reference <= 0 {
@@ -66,6 +81,15 @@ mod test {
         assert_eq!(dev_bps(&e, 110, 100), 1000);
         assert_eq!(dev_bps(&e, 90, 100), 1000);
         assert_eq!(dev_bps(&e, 1, 0), i128::MAX);
+    }
+
+    #[test]
+    fn step_down_limits_falls_only() {
+        let env = Env::default();
+        assert_eq!(step_down(&env, 1_000, 1_200, 750), 1_200);
+        assert_eq!(step_down(&env, 1_000, 960, 750), 960);
+        assert_eq!(step_down(&env, 1_000, 100, 750), 925);
+        assert_eq!(step_down(&env, 0, 50, 750), 50);
     }
 
     #[test]

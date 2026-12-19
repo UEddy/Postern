@@ -1,11 +1,17 @@
-// Checks that the page's Blend screen (src/lib/rules/blend.ts) gives the same
-// result as the deployed adapter's own screen() on testnet. Read only.
+// Checks that the page's screens (src/lib/rules/) give the same result as the
+// deployed adapters' own screen() on testnet: Blend (three pools), Aquarius,
+// Soroswap and DeFindex. Upshift has no testnet deployment to check against.
+// Read only.
 import { readFileSync } from "node:fs";
 import { Chain, asAddr, big } from "../src/lib/chain.ts";
 import { readBlend } from "../src/lib/rules/blend.ts";
+import { readAquaPool } from "../src/lib/rules/aquarius.ts";
+import { readPair } from "../src/lib/rules/soroswap.ts";
+import { readDefindex } from "../src/lib/rules/defindex.ts";
 import { keepDemoPricesFresh } from "../src/lib/vault.ts";
 
 const dep = JSON.parse(readFileSync(new URL("../../deployments/testnet.json", import.meta.url), "utf8"));
+const aqua = JSON.parse(readFileSync(new URL("../../deployments/aquarius-testnet.json", import.meta.url), "utf8"));
 const chain = new Chain("testnet", process.env.TESTNET_RPC_URL);
 // The demo oracle's prices go stale after 15 minutes; restamp them first (same
 // prices, current time), as the widget does, so both sides read live prices.
@@ -31,4 +37,52 @@ for (const [adapterKey, poolKey] of [
   if (!same) failed++;
   console.log(`${adapterKey}: adapter ${JSON.stringify(a)} page ${JSON.stringify(page.screen)} ${same ? "MATCH" : "DIFFER"}`);
 }
+type S = { pass: boolean; reasons: string[]; warnings: string[] };
+const norm = (x: any): S => ({ pass: !!x.pass, reasons: (x.reasons ?? []).map(String), warnings: (x.warnings ?? []).map(String) });
+function check(name: string, adapter: S, page: S) {
+  const same = JSON.stringify(adapter) === JSON.stringify(page);
+  if (!same) failed++;
+  console.log(`${name}: adapter ${JSON.stringify(adapter)} page ${JSON.stringify(page)} ${same ? "MATCH" : "DIFFER"}`);
+}
+// The page also shows the issuer-freeze rule, which the Soroswap and DeFindex
+// adapters raise as a signal (Soroswap's screen then says rule_firing). Drop
+// it from the page's side only when the adapter shows the same thing.
+function withoutFreeze(page: S, adapterFiring: boolean): S {
+  if (!page.reasons.includes("issuer_freeze")) return page;
+  if (!adapterFiring) return page;
+  const reasons = page.reasons.filter((r) => r !== "issuer_freeze");
+  return { ...page, reasons, pass: reasons.length === 0 };
+}
+
+// Aquarius: the pool Postern exited in `npm run aquarius`.
+{
+  const adapter = aqua.contracts.aquarius_adapter;
+  const params = (await chain.instance(adapter)).storage.get("Params");
+  const onChain = norm(await chain.view<any>(adapter, "screen"));
+  const page = await readAquaPool(chain, aqua.pool, aqua.tokens, {}, Number(params.drift_bps));
+  const pegged = !!params.pegged;
+  check(`aquarius (pegged ${pegged}, page reads ${page.kind})`, onChain, page.screen);
+}
+
+// Soroswap: a pair on Soroswap's testnet router, watched read only.
+if (dep.contracts.adapter_soroswap) {
+  const adapter = dep.contracts.adapter_soroswap;
+  const a = norm(await chain.view<any>(adapter, "screen"));
+  const firing = a.reasons.includes("rule_firing");
+  const adapterSide = { ...a, reasons: a.reasons.filter((r) => r !== "rule_firing") };
+  adapterSide.pass = adapterSide.reasons.length === 0;
+  const page = withoutFreeze((await readPair(chain, dep.contracts.soroswap_pair)).screen, firing);
+  check("soroswap", adapterSide, page);
+}
+
+// DeFindex: the DeFindex vault that holds Postern as a strategy.
+if (dep.defindex?.contracts?.postern_defindex_adapter) {
+  const adapter = dep.defindex.contracts.postern_defindex_adapter;
+  const a = norm(await chain.view<any>(adapter, "screen"));
+  const signals = (await chain.view<any[]>(adapter, "read_signals")) ?? [];
+  const firing = signals.some((x: any) => String(x.rule) === "issuer_freeze");
+  const page = withoutFreeze((await readDefindex(chain, dep.defindex.contracts.defindex_vault)).screen, firing);
+  check("defindex", a, page);
+}
+
 process.exit(failed ? 1 : 0);

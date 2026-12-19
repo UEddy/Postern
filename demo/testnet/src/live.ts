@@ -4,13 +4,19 @@
 //
 //   1. the entry screen keeps a guarded deposit out of a pool whose oracle
 //      has no max age and whose collateral includes a thin asset;
-//   2. backstop depositors queue 30% for withdrawal on the safe pool;
-//   3. a keeper pokes, waits out the hold, pokes again: Postern leaves the
-//      pool and records an exit receipt on chain;
-//   4. a third, healthy pool stays open, so new deposits from the widget
-//      still go to work;
-//   5. Postern runs as the strategy of a DeFindex vault created by DeFindex's
-//      own testnet factory (see defindex.ts).
+//   2. Postern runs as the strategy of a DeFindex vault created by DeFindex's
+//      own testnet factory (see defindex.ts), so DeFindex money sits in the
+//      safe pool through Postern too;
+//   3. backstop depositors queue 30% for withdrawal on the safe pool;
+//   4. a keeper pokes, then DeFindex's keeper harvests after the hold: that
+//      harvest pokes Postern, which leaves the pool and records an exit
+//      receipt on chain;
+//   5. the queue is a shared-risk rule (Blend backstops share one LP token),
+//      so a new deposit waits in the vault; the DeFindex user withdraws;
+//   6. the backstop queue is cancelled; after the quiet period Postern
+//      reopens the pool and puts the idle money back to work;
+//   7. a Soroswap pair and a DeFindex adapter are set up read only, so the
+//      page's ports can be checked against the adapters (`npm run parity`).
 //
 // Demo tokens (dUSDC, dBLND, dTHIN) are issued by a throwaway testnet
 // account; prices come from Postern's demo oracle (a mock). Keys are created
@@ -21,7 +27,7 @@ import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as N from "./net.ts";
-import { runDefindex } from "./defindex.ts";
+import { startDefindex, harvest, finishDefindex, dfxRecord, SOROSWAP_TESTNET_ROUTER } from "./defindex.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const wasm = (p: string) => readFileSync(join(ROOT, p));
@@ -36,6 +42,7 @@ const W = {
   factory: wasm("vendor/blend/pool_factory.wasm"),
   vault: wasm("target/wasm32v1-none/release/postern_vault.wasm"),
   blendAdapter: wasm("target/wasm32v1-none/release/postern_adapter_blend.wasm"),
+  soroswapAdapter: wasm("target/wasm32v1-none/release/postern_adapter_soroswap.wasm"),
   oracle: wasm("target/wasm32v1-none/release/postern_demo_oracle.wasm"),
   faucet: wasm("target/wasm32v1-none/release/postern_demo_faucet.wasm"),
 };
@@ -69,7 +76,7 @@ async function main() {
 
   // ---- Blend v2 from the vendored Wasm ----
   const h: Record<string, Buffer> = {};
-  for (const k of ["pool", "backstop", "emitter", "comet", "factory", "vault", "blendAdapter", "oracle", "faucet"] as const) {
+  for (const k of ["pool", "backstop", "emitter", "comet", "factory", "vault", "blendAdapter", "soroswapAdapter", "oracle", "faucet"] as const) {
     h[k] = await N.upload(admin, W[k], `upload ${k}`);
   }
   const emitter = await N.deploy(admin, h.emitter, null, null, "deploy emitter");
@@ -188,16 +195,27 @@ async function main() {
   const views = await N.view(admin.publicKey(), vaultId, S.vault, "adapters");
   say(`Alice deposits 1,000 dUSDC: risky pool ${fmt(views[0].value)}, safe pool ${fmt(views[1].value)}  (tx ${dep.hash})`);
 
+  // ---- a faucet so anyone can try the widget ----
+  const faucet = await N.deploy(admin, h.faucet, S.faucet, { token: usdc, amount: 1_000n * ONE }, "deploy demo faucet");
+  await N.callRaw(admin, usdc, "mint", [N.addr(faucet), N.i128(1_000_000n * ONE)], "fund demo faucet");
+  say(`demo faucet ${faucet}: 1,000 dUSDC once per address`);
+
+  // ---- DeFindex money goes into the same pool, through Postern ----
+  const dfx = await startDefindex({ vault: vaultId, dUSDC: usdc, faucet, oracle, xlm, asset: { code: "dUSDC", issuer: admin.publicKey() } });
+  const before = await N.view(admin.publicKey(), vaultId, S.vault, "adapters");
+  say(`Postern now holds ${fmt(before[1].value)} dUSDC in the safe pool: Alice's 1,000 and DeFindex's 900\n`);
+
   // ---- backstop run on the safe pool ----
   await prices();
-  await N.call(admin, backstopId, S.backstop, "queue_withdrawal", { from: admin.publicKey(), pool_address: safe, amount: 15_000n * ONE }, "backstop queues 30%");
+  const q = await N.call(admin, backstopId, S.backstop, "queue_withdrawal", { from: admin.publicKey(), pool_address: safe, amount: 15_000n * ONE }, "backstop queues 30%");
   const sig = await N.view(admin.publicKey(), aSafe, S.blendAdapter, "read_signals");
-  say(`backstop depositors queue 30% of the safe pool's backstop. Signals: ${sig.map((s: any) => `${s.rule} ${s.value} vs ${s.limit}`).join(", ")}`);
+  say(`backstop depositors queue 30% of the safe pool's backstop. Signals: ${sig.map((s: any) => `${s.rule} ${s.value} vs ${s.limit}`).join(", ")}  (tx ${q.hash})`);
   const p1 = await N.call(keeper, vaultId, S.vault, "poke", { caller: keeper.publicKey() }, "keeper poke 1");
   say(`keeper poke at ledger ${p1.ledger}: exits ${p1.ret} (rule seen, hold starts)  (tx ${p1.hash})`);
   await N.waitLedgers(3);
-  const p2 = await N.call(keeper, vaultId, S.vault, "poke", { caller: keeper.publicKey() }, "keeper poke 2");
-  say(`keeper poke at ledger ${p2.ledger}: exits ${p2.ret}  (tx ${p2.hash})`);
+  await prices();
+  const p2 = await harvest(dfx, "DeFindex keeper harvest (poke 2)");
+  say(`DeFindex's keeper harvests at ledger ${p2.ledger}; the harvest pokes Postern  (tx ${p2.hash})`);
   const count = await N.view(admin.publicKey(), vaultId, S.vault, "receipt_count");
   for (let i = 0; i < Number(count); i++) {
     const r = await N.view(admin.publicKey(), vaultId, S.vault, "receipt", { id: i });
@@ -205,20 +223,42 @@ async function main() {
   }
   say(`vault idle after the exit: ${fmt(await N.view(admin.publicKey(), vaultId, S.vault, "idle"))} dUSDC`);
 
-  // ---- the healthy pool still takes new money ----
+  // ---- a shared-risk rule holds new money in the vault ----
   await prices();
   await N.callRaw(admin, usdc, "mint", [N.addr(keeper.publicKey()), N.i128(500n * ONE)], "mint dUSDC to a second depositor");
   const dep2 = await N.call(keeper, vaultId, S.vault, "deposit", { from: keeper.publicKey(), amount: 500n * ONE }, "second depositor deposits 500 dUSDC");
-  const after = await N.view(admin.publicKey(), vaultId, S.vault, "adapters");
-  say(`a second depositor adds 500 dUSDC: it goes to the steady pool (${fmt(after[2].value)})  (tx ${dep2.hash})`);
+  const held = await N.view(admin.publicKey(), vaultId, S.vault, "adapters");
+  say(`a second depositor adds 500 dUSDC: the queue is a shared-risk rule, so it waits in the vault (steady pool ${fmt(held[2].value)}, idle ${fmt(await N.view(admin.publicKey(), vaultId, S.vault, "idle"))})  (tx ${dep2.hash})`);
+  const dw = await finishDefindex(dfx);
 
-  // ---- a faucet so anyone can try the widget ----
-  const faucet = await N.deploy(admin, h.faucet, S.faucet, { token: usdc, amount: 1_000n * ONE }, "deploy demo faucet");
-  await N.callRaw(admin, usdc, "mint", [N.addr(faucet), N.i128(1_000_000n * ONE)], "fund demo faucet");
-  say(`demo faucet ${faucet}: 1,000 dUSDC once per address`);
+  // ---- the run ends; after a quiet period the pool reopens ----
+  await prices();
+  const dq = await N.call(admin, backstopId, S.backstop, "dequeue_withdrawal", { from: admin.publicKey(), pool_address: safe, amount: 15_000n * ONE }, "backstop cancels its queue");
+  const p3 = await N.call(keeper, vaultId, S.vault, "poke", { caller: keeper.publicKey() }, "keeper poke 3 (quiet)");
+  say(`the backstop cancels its queue; a poke records the pool as quiet from ledger ${p3.ledger}  (tx ${dq.hash})`);
+  const tier = await N.view(admin.publicKey(), vaultId, S.vault, "tier");
+  say(`waiting ${tier.reopen_ledgers} ledgers of quiet before the pool can reopen...`);
+  await N.waitLedgers(Number(tier.reopen_ledgers) + 1);
+  await prices();
+  await N.call(keeper, vaultId, S.vault, "poke", { caller: keeper.publicKey() }, "keeper poke 4 (still quiet)");
+  const ro = await N.call(keeper, vaultId, S.vault, "reopen", { index: 1 }, "reopen the safe pool");
+  const open = await N.view(admin.publicKey(), vaultId, S.vault, "adapters");
+  say(`anyone reopens the safe pool at ledger ${ro.ledger}: it holds ${fmt(open[1].value)} dUSDC again, idle ${fmt(await N.view(admin.publicKey(), vaultId, S.vault, "idle"))}  (tx ${ro.hash})`);
 
-  // ---- Postern as a DeFindex strategy, through DeFindex's testnet factory ----
-  const defindex = await runDefindex({ vault: vaultId, dUSDC: usdc, faucet, oracle, xlm, asset: { code: "dUSDC", issuer: admin.publicKey() } });
+  // ---- a Soroswap pair, watched read only, for the page's parity check ----
+  await N.callRaw(admin, usdc, "mint", [N.addr(mm.publicKey()), N.i128(300n * ONE)], "mint dUSDC for a Soroswap pair");
+  const rSpec = await N.specOf(SOROSWAP_TESTNET_ROUTER);
+  await N.call(mm, SOROSWAP_TESTNET_ROUTER, rSpec, "add_liquidity", {
+    token_a: usdc, token_b: xlm, amount_a_desired: 300n * ONE, amount_b_desired: 1_000n * ONE,
+    amount_a_min: 0n, amount_b_min: 0n, to: mm.publicKey(), deadline: BigInt(Math.floor(Date.now() / 1000) + 3_600),
+  }, "add dUSDC/XLM liquidity on Soroswap");
+  const pair = (await N.view(mm.publicKey(), SOROSWAP_TESTNET_ROUTER, rSpec, "router_pair_for", { token_a: usdc, token_b: xlm })) as string;
+  const aPair = await N.deploy(admin, h.soroswapAdapter, S.soroswapAdapter, {
+    owner: admin.publicKey(),
+    pair,
+    params: { price_full_bps: 1_500, window: 3_600n, ref_max_move_bps: 200, drain_slow_bps: 1_500, drain_full_bps: 3_000, slippage_bps: 100 },
+  }, "deploy Postern Soroswap adapter (read only)");
+  say(`Soroswap pair ${pair}, watched by Postern adapter ${aPair} (for the parity check)`);
 
   const out = {
     network: "testnet",
@@ -227,11 +267,15 @@ async function main() {
       vault: vaultId, adapter_risky: aRisky, adapter_safe: aSafe, adapter_steady: aSteady,
       blend_pool_safe: safe, blend_pool_risky: risky, blend_pool_steady: steady, blend_backstop: backstopId, blend_pool_factory: factoryId,
       oracle, oracle_no_max_age: badOracle, dUSDC: usdc, faucet, xlm,
+      soroswap_router: SOROSWAP_TESTNET_ROUTER, soroswap_pair: pair, adapter_soroswap: aPair,
     },
     assets: { dUSDC: { code: "dUSDC", issuer: admin.publicKey() } },
     wasm_hashes: Object.fromEntries(Object.entries(h).map(([k, v]) => [k, Buffer.from(v).toString("hex")])),
-    key_transactions: { alice_deposit: dep.hash, poke_1: p1.hash, poke_2_exit: p2.hash, second_deposit: dep2.hash },
-    defindex,
+    key_transactions: {
+      alice_deposit: dep.hash, backstop_queue: q.hash, poke_1: p1.hash, poke_2_exit: p2.hash, second_deposit: dep2.hash,
+      backstop_dequeue: dq.hash, poke_3_quiet: p3.hash, reopen: ro.hash,
+    },
+    defindex: dfxRecord(dfx, { defindex_harvest_exit: p2.hash, defindex_withdraw: dw.hash }),
     transactions: N.log,
   };
   const dir = join(ROOT, "demo", "out");

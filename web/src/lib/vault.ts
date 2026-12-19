@@ -69,6 +69,9 @@ export interface VaultState {
   adapters: AdapterView[];
   receipts: Receipt[];
   basket: string[];
+  /** Adapters that cannot be read now; while above 0, `withdraw` stops and
+   *  `withdraw_now` is the way out, and `nav` counts only what can be read. */
+  unreadable: number;
 }
 export interface UserState {
   address: string;
@@ -86,7 +89,7 @@ export async function readVault(chain: Chain, vault: string): Promise<VaultState
     chain.latestLedger(),
     chain.view<Tier>(vault, "tier"),
     chain.view<string>(vault, "underlying"),
-    chain.view<bigint>(vault, "nav"),
+    chain.tryView<bigint>(vault, "nav"),
     chain.view<bigint>(vault, "idle"),
     chain.view<bigint>(vault, "total_shares"),
     chain.view<any[]>(vault, "adapters"),
@@ -101,27 +104,39 @@ export async function readVault(chain: Chain, vault: string): Promise<VaultState
       screen: await chain.tryView(asAddr(a.adapter), "screen"),
     })),
   );
+  const unreadable = views.filter((a) => !a.readable).length;
+  // `nav` reverts while an adapter cannot be read; show what can be read
+  const readNav = big(idle) + views.filter((a) => a.readable).reduce((t, a) => t + big(a.value), 0n);
   const ids = Array.from({ length: Number(count) }, (_, i) => i).reverse().slice(0, 25);
   const receipts = await Promise.all(ids.map((id) => chain.view<Receipt>(vault, "receipt", [nativeToScVal(id, { type: "u32" })])));
   return {
     ledger: ledger.sequence,
     tier,
     underlying: asAddr(underlying),
-    nav: big(nav),
+    nav: nav === undefined ? readNav : big(nav),
     idle: big(idle),
     totalShares: big(totalShares),
     adapters: views,
     receipts,
     basket: basket.map(asAddr),
+    unreadable,
   };
 }
 
-export async function readUser(chain: Chain, dep: Deployment, vault: string, underlying: string, basket: string[], who: string): Promise<UserState> {
+export async function readUser(
+  chain: Chain,
+  dep: Deployment,
+  vault: string,
+  underlying: string,
+  basket: string[],
+  who: string,
+  price?: { nav: bigint; totalShares: bigint },
+): Promise<UserState> {
   const funded = await chain.server.getAccount(who).then(() => true, () => false);
   const [bal, shares, value, claimed, ...owed] = await Promise.all([
     chain.tryView<bigint>(underlying, "balance", [addr(who)]),
     chain.view<bigint>(vault, "shares", [addr(who)]),
-    chain.view<bigint>(vault, "value_of", [addr(who)]),
+    chain.tryView<bigint>(vault, "value_of", [addr(who)]),
     dep.contracts.faucet ? chain.tryView<boolean>(dep.contracts.faucet, "claimed", [addr(who)]) : Promise.resolve(true),
     ...basket.map((t) => chain.view<bigint>(vault, "owed", [addr(who), addr(t)])),
   ]);
@@ -131,7 +146,8 @@ export async function readUser(chain: Chain, dep: Deployment, vault: string, und
     trustline: bal !== undefined,
     balance: big(bal ?? 0),
     shares: big(shares),
-    value: big(value),
+    // value_of reverts while an adapter cannot be read: use the readable price
+    value: value !== undefined ? big(value) : price && price.totalShares > 0n ? (big(shares) * price.nav) / price.totalShares : 0n,
     owed: Object.fromEntries(basket.map((t, i) => [t, big(owed[i])])),
     faucetClaimed: Boolean(claimed),
   };
@@ -191,6 +207,9 @@ export const deposit = (chain: Chain, s: Signer, vault: string, amount: bigint) 
   send(chain, s, call(vault, "deposit", addr(s.address), i128(amount)));
 export const withdraw = (chain: Chain, s: Signer, vault: string, shares: bigint) =>
   send(chain, s, call(vault, "withdraw", addr(s.address), i128(shares)));
+/** Leave while an adapter cannot be read: gives up the share of that position. */
+export const withdrawNow = (chain: Chain, s: Signer, vault: string, shares: bigint) =>
+  send(chain, s, call(vault, "withdraw_now", addr(s.address), i128(shares)));
 export const claim = (chain: Chain, s: Signer, vault: string) => send(chain, s, call(vault, "claim", addr(s.address)));
 export const poke = (chain: Chain, s: Signer, vault: string) => send(chain, s, call(vault, "poke", addr(s.address)));
 

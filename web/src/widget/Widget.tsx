@@ -11,6 +11,7 @@ import {
   readVault,
   statementCsv,
   withdraw,
+  withdrawNow,
   type Deployment,
   type UserState,
   type VaultState,
@@ -73,6 +74,7 @@ export function Widget() {
             s.underlying,
             s.basket,
             signer.address,
+            s,
           ),
         );
     } catch (e: any) {
@@ -149,6 +151,7 @@ export function Widget() {
               v.underlying,
               v.basket,
               s.address,
+              v,
             ),
           );
       },
@@ -181,11 +184,16 @@ export function Widget() {
       const all = u && amt >= u.value;
       const sh = all ? u!.shares : sharesFor(amt);
       step("Sign in your wallet");
-      const r = await withdraw(chain, signer, VAULT, sh);
+      const stuck = (v?.unreadable ?? 0) > 0;
+      const r = stuck
+        ? await withdrawNow(chain, signer, VAULT, sh)
+        : await withdraw(chain, signer, VAULT, sh);
       setAmount("");
       setMode("idle");
       return {
-        text: `Withdrew ${units(BigInt(r.ret ?? 0))} dUSDC.`,
+        text: stuck
+          ? `Withdrew ${units(BigInt(r.ret ?? 0))} dUSDC. Your share of the pool that cannot be read stays in the vault.`
+          : `Withdrew ${units(BigInt(r.ret ?? 0))} dUSDC.`,
         hash: r.hash,
       };
     });
@@ -255,9 +263,22 @@ export function Widget() {
             MAX {units(max)}
           </button>
         </label>
+        {(v?.unreadable ?? 0) > 0 && (
+          <p className="w-note err">
+            {m === "deposit"
+              ? "A pool this vault uses cannot be read right now, so deposits are paused."
+              : "A pool this vault uses cannot be read right now. You can still leave with your share of everything else; your share of that pool stays in the vault."}
+          </p>
+        )}
         <button
           className="primary wide"
-          disabled={!!busy || !amt || amt <= 0n || amt > max}
+          disabled={
+            !!busy ||
+            !amt ||
+            amt <= 0n ||
+            amt > max ||
+            (m === "deposit" && (v?.unreadable ?? 0) > 0)
+          }
           onClick={() => (setMode(m), submit())}
         >
           {busy ?? (m === "deposit" ? "Deposit" : "Withdraw")}

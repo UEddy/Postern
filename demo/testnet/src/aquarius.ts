@@ -81,6 +81,8 @@ async function main() {
     await N.classic(k, [Operation.changeTrust({ asset: new Asset(asset.code, asset.issuer) })], "dUSDC trustline");
     await N.callRaw(k, faucet, "claim", [N.addr(k.publicKey())], "claim 1,000 dUSDC from the demo faucet");
   }
+  // the keeper's bounty comes in both pool tokens
+  await N.classic(keeper, [Operation.changeTrust({ asset: new Asset(asset.code, asset.issuer) })], "keeper dUSDC trustline");
 
   // Aquarius charges 1 AQUA to create a standard pool; the whale buys it with XLM.
   const payToken = String(await nat(ROUTER, "get_init_pool_payment_token"));

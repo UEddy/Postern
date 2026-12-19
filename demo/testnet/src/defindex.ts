@@ -5,11 +5,17 @@
 //   2. create a DeFindex vault with it, using DeFindex's factory;
 //   3. a user deposits into the DeFindex vault, the manager invests it into
 //      the Postern strategy (so into Blend, through Postern's screen);
-//   4. a keeper harvests (which pokes Postern); the user withdraws everything.
+//   4. DeFindex's keeper harvests, which pokes Postern: in `make testnet` the
+//      second harvest is the one that exits the Blend pool, while this money
+//      sits in it;
+//   5. the user withdraws everything from the DeFindex vault.
+//
+// A Postern DeFindex adapter is also deployed on the DeFindex vault, read
+// only, so `npm run parity` (in web/) can check the page's DeFindex screen.
 //
 // Run alone with `npm run defindex` against deployments/testnet.json, or as
-// the last part of `make testnet`.
-import { Asset, Keypair, Operation, xdr } from "@stellar/stellar-sdk/axios";
+// part of `make testnet`.
+import { Asset, Keypair, Operation, contract, xdr } from "@stellar/stellar-sdk/axios";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,16 +39,30 @@ const say = (s: string) => console.log(`  ${s}`);
 const fmt = (x: bigint | number) =>
   (Number(x) / 1e7).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export async function runDefindex(c: Inputs) {
+export interface Dfx {
+  c: Inputs;
+  manager: Keypair;
+  user: Keypair;
+  keeper: Keypair;
+  strategy: string;
+  dfx: string;
+  adapter: string;
+  vSpec: contract.Spec;
+  txs: Record<string, string>;
+  strategyHash: string;
+}
+
+/** Steps 1 to 3: the strategy, a DeFindex vault, a deposit and an invest. */
+export async function startDefindex(c: Inputs): Promise<Dfx> {
   console.log("\nPostern as a DeFindex strategy\n");
   const manager = Keypair.random();
   const user = Keypair.random();
   const keeper = Keypair.random();
   for (const k of [manager, user, keeper]) await N.fund(k);
-
-  const restamp = async () => {
-    for (const a of [c.dUSDC, c.xlm]) await N.callRaw(keeper, c.oracle, "restamp", [N.addr(a)], "restamp demo oracle");
-  };
+  for (const k of [user, keeper]) {
+    await N.classic(k, [Operation.changeTrust({ asset: new Asset(c.asset.code, c.asset.issuer) })], "dUSDC trustline");
+  }
+  await restamp(c, keeper);
 
   // 1. the strategy
   const wasm = readFileSync(join(ROOT, "target/wasm32v1-none/release/postern_defindex_strategy.wasm"));
@@ -65,8 +85,17 @@ export async function runDefindex(c: Inputs) {
   say(`DeFindex vault ${dfx}, created by DeFindex's factory (tx ${created.hash})`);
   const vSpec = await N.specOf(dfx);
 
+  // a read-only Postern DeFindex adapter on that vault, for the page's parity check
+  const aw = readFileSync(join(ROOT, "target/wasm32v1-none/release/postern_adapter_defindex.wasm"));
+  const ah = await N.upload(manager, aw, "upload Postern DeFindex adapter");
+  const adapter = await N.deploy(manager, ah, contract.Spec.fromWasm(aw), {
+    owner: manager.publicKey(),
+    vault: dfx,
+    params: { pps_drop_bps: 200, idle_min_bps: 0, slippage_bps: 50 },
+  }, "deploy Postern DeFindex adapter (read only)");
+  say(`Postern DeFindex adapter ${adapter} watches the DeFindex vault (for the parity check)`);
+
   // 3. a user deposits; the manager invests through Postern
-  await N.classic(user, [Operation.changeTrust({ asset: new Asset(c.asset.code, c.asset.issuer) })], "user trustline");
   await N.callRaw(user, c.faucet, "claim", [N.addr(user.publicKey())], "user claims 1,000 dUSDC");
   const dep = await N.call(user, dfx, vSpec, "deposit", {
     amounts_desired: [1_000n * ONE],
@@ -75,7 +104,7 @@ export async function runDefindex(c: Inputs) {
     invest: false,
   }, "user deposits 1,000 dUSDC into DeFindex");
   say(`user deposits 1,000 dUSDC into the DeFindex vault (tx ${dep.hash})`);
-  await restamp();
+  await restamp(c, keeper);
   const inv = await N.call(manager, dfx, vSpec, "rebalance", {
     caller: manager.publicKey(),
     instructions: [{ tag: "Invest", values: [strategy, 900n * ONE] }],
@@ -83,29 +112,57 @@ export async function runDefindex(c: Inputs) {
   const held = await N.callRaw(keeper, strategy, "balance", [N.addr(dfx)], "read strategy balance");
   say(`manager invests 900 into the Postern strategy: DeFindex's balance there ${fmt(held.ret)} dUSDC (tx ${inv.hash})`);
 
-  // 4. a keeper harvests (Postern checks its rules); the user withdraws all
-  await restamp();
-  const hv = await N.callRaw(keeper, strategy, "harvest", [N.addr(keeper.publicKey()), xdr.ScVal.scvVoid()], "keeper harvests");
-  say(`keeper harvest runs Postern's checks (tx ${hv.hash})`);
-  const shares = (await N.view(user.publicKey(), dfx, vSpec, "balance", { id: user.publicKey() })) as bigint;
-  const wd = await N.call(user, dfx, vSpec, "withdraw", {
+  return {
+    c, manager, user, keeper, strategy, dfx, adapter, vSpec,
+    txs: { defindex_create: created.hash, defindex_deposit: dep.hash, defindex_invest: inv.hash },
+    strategyHash: Buffer.from(h).toString("hex"),
+  };
+}
+
+/** Step 4: DeFindex's keeper harvests, which runs Postern's poke. */
+export async function harvest(d: Dfx, step: string) {
+  await restamp(d.c, d.keeper);
+  const hv = await N.callRaw(d.keeper, d.strategy, "harvest", [N.addr(d.keeper.publicKey()), xdr.ScVal.scvVoid()], step);
+  return hv;
+}
+
+/** Step 5: the user withdraws all shares from the DeFindex vault. */
+export async function finishDefindex(d: Dfx) {
+  await restamp(d.c, d.keeper);
+  const shares = (await N.view(d.user.publicKey(), d.dfx, d.vSpec, "balance", { id: d.user.publicKey() })) as bigint;
+  const wd = await N.call(d.user, d.dfx, d.vSpec, "withdraw", {
     withdraw_shares: shares,
     min_amounts_out: [0n],
-    from: user.publicKey(),
+    from: d.user.publicKey(),
   }, "user withdraws everything from DeFindex");
-  say(`user withdraws all shares: ${fmt((wd.ret as bigint[])[0])} dUSDC back (tx ${wd.hash})`);
+  say(`DeFindex user withdraws all shares: ${fmt((wd.ret as bigint[])[0])} dUSDC back (tx ${wd.hash})`);
+  return wd;
+}
 
+export function dfxRecord(d: Dfx, extra: Record<string, string>) {
   return {
-    contracts: { postern_strategy: strategy, defindex_vault: dfx, defindex_factory: DEFINDEX_TESTNET_FACTORY },
-    key_transactions: {
-      defindex_create: created.hash,
-      defindex_deposit: dep.hash,
-      defindex_invest: inv.hash,
-      defindex_harvest: hv.hash,
-      defindex_withdraw: wd.hash,
+    contracts: {
+      postern_strategy: d.strategy,
+      defindex_vault: d.dfx,
+      defindex_factory: DEFINDEX_TESTNET_FACTORY,
+      postern_defindex_adapter: d.adapter,
     },
-    strategy_wasm_hash: Buffer.from(h).toString("hex"),
+    key_transactions: { ...d.txs, ...extra },
+    strategy_wasm_hash: d.strategyHash,
   };
+}
+
+async function restamp(c: Inputs, k: Keypair) {
+  for (const a of [c.dUSDC, c.xlm]) await N.callRaw(k, c.oracle, "restamp", [N.addr(a)], "restamp demo oracle");
+}
+
+/** All five steps in a row (no exit fires: the pool is healthy). */
+export async function runDefindex(c: Inputs) {
+  const d = await startDefindex(c);
+  const hv = await harvest(d, "keeper harvests");
+  say(`DeFindex keeper harvest runs Postern's checks (tx ${hv.hash})`);
+  const wd = await finishDefindex(d);
+  return dfxRecord(d, { defindex_harvest: hv.hash, defindex_withdraw: wd.hash });
 }
 
 // `npm run defindex`: against the recorded deployment.

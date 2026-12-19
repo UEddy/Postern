@@ -14,7 +14,8 @@
 //! * `drift`: for a pegged pair, the pool's own quote for token 0 in token 1
 //!   is further than a band from 1:1. Full.
 //! * `drain`: a reserve fell faster than a set share since the last stored
-//!   reading. Slow, then full above the second line.
+//!   reading. Slow, then full above the second line. The stored reading
+//!   falls slowly, so updating it does not hide a drain.
 //! * `a_ramp`: a stable pool's amplification changed. Slow.
 //! * `wasm`: the pool's code changed. Full.
 #![no_std]
@@ -274,7 +275,9 @@ impl AquariusAdapter {
         out
     }
 
-    /// Store a new reserve reading, at most once per `window`.
+    /// Store a new reserve reading, at most once per `window`. A reserve
+    /// that fell is lowered by at most half of `drain_slow_bps` per update,
+    /// so a drain followed by an update in the same transaction still shows.
     /// Permissionless; the caller supplies no value.
     pub fn update(env: Env) {
         bump(&env);
@@ -284,7 +287,14 @@ impl AquariusAdapter {
         if now < last.time + params.window {
             return;
         }
-        let r = Self::client(&env).get_reserves();
+        let cur = Self::client(&env).get_reserves();
+        let step = params.drain_slow_bps / 2;
+        let mut r: Vec<u128> = Vec::new(&env);
+        for i in 0..cur.len() {
+            let c = cur.get_unchecked(i) as i128;
+            let b = last.reserves.get(i).map(|x| x as i128).unwrap_or(c);
+            r.push_back(math::step_down(&env, b, c, step) as u128);
+        }
         env.storage()
             .instance()
             .set(&Key::Last, &Reading { time: now, reserves: r });

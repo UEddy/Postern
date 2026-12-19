@@ -207,6 +207,33 @@ fn drain_against_stored_reading_is_slow_first() {
 }
 
 #[test]
+fn update_right_after_a_drain_does_not_hide_it() {
+    let w = world();
+    provider(&w, 10_000 * ONE);
+    let big = Address::generate(&w.env);
+    StellarAssetClient::new(&w.env, &w.t0).mint(&big, &(300_000 * ONE));
+    StellarAssetClient::new(&w.env, &w.t1).mint(&big, &(300_000 * ONE));
+    w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
+    let lp = w.pool.deposit(
+        &big,
+        &vec![&w.env, (300_000 * ONE) as u128, (300_000 * ONE) as u128],
+        &0,
+    );
+    w.adapter.update();
+    // the window has passed: drain and update in the same breath
+    w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
+    w.pool.withdraw(&big, &lp, &vec![&w.env, 0, 0]);
+    w.adapter.update();
+    assert!(has(&w, "drain", SEV_FULL) || has(&w, "drain", SEV_SLOW));
+    // a lasting fall is absorbed over a few windows, so the vault can reopen
+    for _ in 0..30 {
+        w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
+        w.adapter.update();
+    }
+    assert!(!has(&w, "drain", SEV_SLOW) && !has(&w, "drain", SEV_FULL));
+}
+
+#[test]
 fn reading_is_rate_limited() {
     let w = world();
     let r0 = w.adapter.last_reading();

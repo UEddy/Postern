@@ -187,6 +187,26 @@ fn liquidity_leaving_is_a_slow_drain() {
 }
 
 #[test]
+fn update_right_after_a_drain_does_not_hide_it() {
+    let w = world();
+    provider(&w);
+    let big = Address::generate(&w.env);
+    w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
+    let lp = seed(&w.env, &w.pair, &w.t0, &w.t1, 300_000 * ONE, 60_000 * ONE, &big);
+    w.adapter.update();
+    w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
+    TokenClient::new(&w.env, &w.pair.address).transfer(&big, &w.pair.address, &lp);
+    w.pair.withdraw(&big);
+    w.adapter.update();
+    assert!(has(&w, "drain", SEV_FULL) || has(&w, "drain", SEV_SLOW));
+    for _ in 0..30 {
+        w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
+        w.adapter.update();
+    }
+    assert!(!has(&w, "drain", SEV_SLOW) && !has(&w, "drain", SEV_FULL));
+}
+
+#[test]
 fn reference_moves_slowly() {
     let w = world();
     provider(&w);

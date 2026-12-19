@@ -44,8 +44,8 @@ A depositor puts USDC (or LP shares, for an AMM instance) into a Postern vault. 
 1. Each adapter reads its protocol's public state and reports the rules that fire.
 2. A rule must read true at two observations at least `hold_ledgers` apart. A single read never moves money, so a swap and swap back in one ledger cannot farm the bounty.
 3. A confirmed slow rule (a backstop queue rising, high utilization, a draining pool) exits a share of the position per stage. A confirmed hard rule (a pool leaving Active, an oracle price jump, bad debt, a pause warning, a code upgrade) exits everything the protocol will release.
-4. The exit is recorded as a receipt (rule, readings, ledger, share, tokens back) and the caller gets a capped bounty.
-5. Anyone can `reopen` once every rule has stayed false for `reopen_ledgers`.
+4. The exit is recorded as a receipt (rule, readings, ledger, share, tokens back) and the caller gets a capped bounty: a share of the position that left, paid in the same tokens that came back, so an LP vault pays one too.
+5. Anyone can `reopen` once every rule has stayed false for `reopen_ledgers`. While a rule marked as shared risk is confirmed (a Blend backstop queue, since Blend backstops share one LP token), new deposits wait in the vault instead of going to another pool.
 
 Before money goes in at all, an entry screen checks each pool. For Blend: the pool's oracle must enforce a maximum price age, every thin collateral asset that carries more than a small share of the pool's borrowable liquidity must be on the tier's allowlist of deep-market assets, and the pool must be Active. This is what keeps funds out of a YieldBlox-style pool, measured on real exposure rather than on supply caps (mainnet caps are set far above real liquidity).
 
@@ -135,7 +135,7 @@ The page loads the committed snapshot (`web/public/mainnet-snapshot.json`, refre
 
 ### Locally (replay of the attacks)
 
-`make demo` replays five scenarios on the real contract code in a local Soroban host, in about a minute:
+`make demo` replays five scenarios on the real contract code in a local Soroban host. The first run compiles for two to three minutes; later runs take seconds:
 
 1. **Poisoned oracle rounds (YieldBlox-style):** the screen keeps the guarded deposit out of the risky pool; an attacker posts a 1,000x price for a thin asset and drains it; a plain Blend supplier cannot withdraw; the guarded depositor gets everything back.
 2. **Backstop run (Comet-style):** a staged exit at 15% queued, a full exit at 30%, and no move into another Blend pool, because Blend backstops share the same Comet LP token.
@@ -201,7 +201,9 @@ The site deploys to Vercel as a static build: root directory `web`, install `npm
 - Upshift: `redeem` reverts once a vault is paused, so the adapter leaves on the earliest warning it can see (an admin or operator change); balances the operator reports for wallet subaccounts cannot be checked on chain.
 - DeFindex: `withdraw` reverts if a strategy cannot unwind.
 - A slow price drag inside the reference band is followed by the reference and does not fire; the price rule targets jumps.
-- On mainnet today, Blend coverage is effectively one live pool (Fixed v2.1).
+- On mainnet today, two Blend-family pools pass the Conservative screen (Blend Fixed v2.1 and BLNT V3 Fixed); the entry screen refuses the others.
+- If an adapter cannot read its protocol, there is no fair share price, so deposits and `withdraw` stop. `withdraw_now` lets a depositor leave anyway with their share of the idle cash and every readable position; their share of the unreadable one stays with the other holders, and no fee is charged on it.
+- After a shared-risk exit, new deposits wait in the vault until that pool reopens, and exited money earns nothing in the meantime.
 - A paused protocol is recorded and new deposits stop, but funds already locked stay where they are until it reopens.
 - Postern is unaudited. It is not for real funds before an audit.
 

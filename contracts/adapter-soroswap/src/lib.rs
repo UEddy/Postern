@@ -9,7 +9,8 @@
 //! * `price`: the reserve ratio moved beyond a band around a rate limited
 //!   reference. Full.
 //! * `drain`: a reserve fell faster than a set share since the last stored
-//!   reading. Slow, then full.
+//!   reading. Slow, then full. The stored reading falls slowly, so updating
+//!   it does not hide a drain.
 //! * `wasm`: the pair's code changed. Full.
 #![no_std]
 #![allow(clippy::inconsistent_digit_grouping, clippy::zero_prefixed_literal)]
@@ -190,7 +191,8 @@ impl SoroswapAdapter {
     }
 
     /// Move the reference price (at most `ref_max_move_bps`) and store a new
-    /// reserve reading, at most once per `window`. Permissionless.
+    /// reserve reading, at most once per `window`. A reserve that fell is
+    /// lowered by at most half of `drain_slow_bps` per update. Permissionless.
     pub fn update(env: Env) {
         bump(&env);
         let params: SoroswapParams = get(&env, Key::Params);
@@ -199,16 +201,19 @@ impl SoroswapAdapter {
         if now < last.time + params.window {
             return;
         }
-        let (r0, r1) = Self::client(&env).get_reserves();
-        let p = price_of(&env, r0, r1);
+        let (c0, c1) = Self::client(&env).get_reserves();
+        let p = price_of(&env, c0, c1);
         let step = math::mul_div_floor(&env, last.price, params.ref_max_move_bps as i128, BPS);
         let price = p.clamp(last.price - step, last.price + step);
+        // a reserve that fell comes down slowly, so an update right after a
+        // drain does not hide it
+        let fall = params.drain_slow_bps / 2;
         env.storage().instance().set(
             &Key::Last,
             &PairReading {
                 time: now,
-                r0,
-                r1,
+                r0: math::step_down(&env, last.r0, c0, fall),
+                r1: math::step_down(&env, last.r1, c1, fall),
                 price,
             },
         );

@@ -8,7 +8,7 @@ use crate::{PosternVault, PosternVaultClient, Tier, VaultError, MIN_LOCKED_SHARE
 use postern_shared::{ExitOut, Screen, Signal, SEV_FULL, SEV_SLOW};
 use soroban_sdk::{
     contract, contractimpl, contracttype, symbol_short,
-    testutils::{storage::Persistent as _, Address as _, Ledger as _},
+    testutils::{storage::Persistent as _, Address as _, IssuerFlags, Ledger as _},
     token::{StellarAssetClient, TokenClient},
     vec, Address, Env, Symbol, Vec,
 };
@@ -25,6 +25,7 @@ enum MKey {
     Signals,
     Pass,
     Broken,
+    ValueBroken,
     Held,
 }
 
@@ -40,6 +41,7 @@ impl MockAdapter {
         env.storage().instance().set(&MKey::Signals, &Vec::<Signal>::new(&env));
         env.storage().instance().set(&MKey::Pass, &true);
         env.storage().instance().set(&MKey::Broken, &false);
+        env.storage().instance().set(&MKey::ValueBroken, &false);
         env.storage().instance().set(&MKey::Held, &0i128);
     }
     pub fn set_signals(env: Env, s: Vec<Signal>) {
@@ -50,6 +52,11 @@ impl MockAdapter {
     }
     pub fn set_broken(env: Env, b: bool) {
         env.storage().instance().set(&MKey::Broken, &b);
+    }
+    /// Make every getter revert, the position value included.
+    pub fn set_value_broken(env: Env, b: bool) {
+        env.storage().instance().set(&MKey::Broken, &b);
+        env.storage().instance().set(&MKey::ValueBroken, &b);
     }
     /// Simulate yield or loss: the mock's position value is its underlying balance.
     pub fn underlying(env: Env) -> Address {
@@ -78,6 +85,10 @@ impl MockAdapter {
     }
     pub fn update(_env: Env) {}
     pub fn position_value(env: Env) -> i128 {
+        let broken: bool = env.storage().instance().get(&MKey::ValueBroken).unwrap();
+        if broken {
+            panic!("pool getter reverts");
+        }
         let u: Address = env.storage().instance().get(&MKey::Under).unwrap();
         TokenClient::new(&env, &u).balance(&env.current_contract_address())
     }
@@ -154,7 +165,10 @@ fn setup<'a>(allow: bool) -> F<'a> {
     env.ledger().set_sequence_number(1_000);
     let admin = Address::generate(&env);
     let usdc = env.register_stellar_asset_contract_v2(admin.clone()).address();
-    let other = env.register_stellar_asset_contract_v2(admin.clone()).address();
+    let other_sac = env.register_stellar_asset_contract_v2(admin.clone());
+    // revocable, so a test can bar an account from holding it
+    other_sac.issuer().set_flag(IssuerFlags::RevocableFlag);
+    let other = other_sac.address();
     let vault_addr = Address::generate(&env);
     let a0 = env.register(MockAdapter, (vault_addr.clone(), usdc.clone(), other.clone()));
     let a1 = env.register(MockAdapter, (vault_addr.clone(), usdc.clone(), other.clone()));
@@ -401,15 +415,34 @@ fn full_exit_after_hold_pays_capped_bounty_and_moves() {
     assert_eq!(r.position_out, 1_000_0000000);
     assert_eq!(r.amounts.get_unchecked(0), 900_0000000);
     assert_eq!(r.amounts.get_unchecked(1), 100_0000000);
-    // 10 bps of 900 = 0.9 USDC, under the cap
-    assert_eq!(r.bounty, 9000000);
+    // 10 bps of the 1,000 that left = 1.0, under the cap, paid in the same
+    // mix as the exit: 0.9 USDC and 0.1 of the other token
+    assert_eq!(r.bounty, 1_0000000);
     assert_eq!(bal(&f, &f.usdc, &f.keeper), 9000000);
+    assert_eq!(bal(&f, &f.other, &f.keeper), 1000000);
     // move mode put the underlying into the second adapter
     assert_eq!(r.moved, 900_0000000 - 9000000);
     assert_eq!(f.a1.position_value(), 900_0000000 - 9000000);
     let views = f.vault.adapters();
     assert_eq!(views.get_unchecked(0).status, ST_EXITED);
     assert_eq!(views.get_unchecked(1).status, ST_OPEN);
+}
+
+#[test]
+fn a_bounty_leg_the_caller_cannot_take_never_blocks_the_exit() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    f.vault.deposit(&u, &1_000_0000000);
+    // the keeper is not allowed to hold the other token
+    StellarAssetClient::new(&f.env, &f.other).set_authorized(&f.keeper, &false);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "status", SEV_FULL, false)]);
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 3);
+    assert_eq!(f.vault.poke(&f.keeper), 1);
+    assert_eq!(bal(&f, &f.usdc, &f.keeper), 9000000);
+    assert_eq!(bal(&f, &f.other, &f.keeper), 0);
+    // that leg stays with the depositor
+    assert!((f.vault.owed(&u, &f.other) - 100_0000000).abs() <= 1_000);
 }
 
 #[test]
@@ -436,6 +469,18 @@ fn shared_risk_rule_never_moves() {
     assert_eq!(f.vault.receipt(&0).moved, 0);
     assert_eq!(f.a1.position_value(), 0);
     assert_eq!(f.vault.idle(), 900_0000000 - 9000000);
+    // new deposits wait too: the risk may reach adapter 1
+    let v = user(&f, 100_0000000);
+    f.vault.deposit(&v, &100_0000000);
+    assert_eq!(f.a1.position_value(), 0);
+    assert_eq!(f.vault.idle(), 1_000_0000000 - 9000000);
+    // once adapter 0 has been quiet long enough and reopens, idle goes out
+    f.a0.set_signals(&Vec::new(&f.env));
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 50);
+    f.vault.poke(&f.keeper);
+    f.vault.reopen(&0);
+    assert_eq!(f.vault.idle(), 0);
 }
 
 #[test]
@@ -477,6 +522,58 @@ fn unreadable_protocol_is_a_full_signal() {
 }
 
 #[test]
+fn unreadable_adapter_leaves_a_way_out() {
+    let f = setup(false);
+    // u's deposit goes to adapter 0; v's to adapter 1 while 0 fails its screen
+    let u = user(&f, 1_000_0000000);
+    f.vault.deposit(&u, &1_000_0000000);
+    f.a0.set_pass(&false);
+    let v = user(&f, 1_000_0000000);
+    f.vault.deposit(&v, &1_000_0000000);
+    f.a0.set_pass(&true);
+    assert_eq!(f.a1.position_value(), 1_000_0000000);
+
+    // nothing unreadable: withdraw_now is refused, use withdraw
+    assert_eq!(f.vault.unreadable(), 0);
+    let vs = f.vault.shares(&v);
+    assert_eq!(
+        f.vault.try_withdraw_now(&v, &vs).err().unwrap().unwrap(),
+        VaultError::NotReady.into()
+    );
+
+    // adapter 0 stops answering: no fair price, so deposits and withdraw stop
+    f.a0.set_value_broken(&true);
+    assert_eq!(f.vault.unreadable(), 1);
+    let w = user(&f, 10_0000000);
+    assert_eq!(
+        f.vault.try_deposit(&w, &10_0000000).err().unwrap().unwrap(),
+        VaultError::AdapterUnreadable.into()
+    );
+    assert_eq!(
+        f.vault.try_withdraw(&v, &vs).err().unwrap().unwrap(),
+        VaultError::AdapterUnreadable.into()
+    );
+
+    // withdraw_now pays v's half of what can be read (adapter 1 holds 1,000)
+    // and leaves v's half of adapter 0 with the remaining holders
+    let total = f.vault.total_shares();
+    let got = f.vault.withdraw_now(&v, &vs);
+    assert_eq!(got, 1_000_0000000 * vs / total);
+    assert_eq!(bal(&f, &f.usdc, &v), got);
+    assert_eq!(f.vault.shares(&v), 0);
+
+    // once adapter 0 answers again, u holds all of it plus the rest of adapter 1
+    f.a0.set_value_broken(&false);
+    let left = f.vault.value_of(&u);
+    assert!(left > 1_000_0000000 + (1_000_0000000 - got) - 1_0000000);
+    let us = f.vault.shares(&u);
+    f.vault.withdraw(&u, &us);
+    assert_eq!(bal(&f, &f.usdc, &u), left);
+    // what v left behind is not yield: no fee on it
+    assert_eq!(f.vault.shares(&f.maintainer), 0);
+}
+
+#[test]
 fn exit_basket_is_claimed_pro_rata_and_not_by_later_depositors() {
     let f = setup(false);
     let a = user(&f, 1_000_0000000);
@@ -487,14 +584,15 @@ fn exit_basket_is_claimed_pro_rata_and_not_by_later_depositors() {
     f.vault.poke(&f.keeper);
     advance(&f.env, 3);
     f.vault.poke(&f.keeper);
-    // 10% of 4000 came back as the other token
     let late = user(&f, 1_000_0000000);
     f.vault.deposit(&late, &1_000_0000000);
     let ca = f.vault.claim(&a);
     let cb = f.vault.claim(&b);
     let cl = f.vault.claim(&late);
-    assert!((ca.get_unchecked(0) - 100_0000000).abs() <= 1_000);
-    assert!((cb.get_unchecked(0) - 300_0000000).abs() <= 1_000);
+    // 400 of the other token came back; the keeper's 10 bps slice is 0.4
+    assert_eq!(bal(&f, &f.other, &f.keeper), 4000000);
+    assert!((ca.get_unchecked(0) - 99_9000000).abs() <= 1_000);
+    assert!((cb.get_unchecked(0) - 299_7000000).abs() <= 1_000);
     assert_eq!(cl.get_unchecked(0), 0);
     assert_eq!(bal(&f, &f.other, &a), ca.get_unchecked(0));
     // withdrawing keeps an unclaimed basket claim
