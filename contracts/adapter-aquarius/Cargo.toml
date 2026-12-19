@@ -16,6 +16,7 @@ ripcord-shared = { workspace = true }
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
 ripcord-vault = { path = "../vault" }
+ripcord-testkit = { path = "../testkit" }
 
 [features]
 # Tests against the real Aquarius Wasm fetched from mainnet by
