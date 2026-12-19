@@ -1,6 +1,6 @@
 html,
 body {
-  background: transparent;
+  background: var(--void);
 }
 body {
   display: flex;
@@ -64,13 +64,19 @@ body::after {
   color: var(--ash);
   font-size: 14px;
 }
+.w-big.num {
+  font-family: var(--display);
+  font-weight: 700;
+}
 .w-big {
-  font-size: 56px;
-  letter-spacing: -0.04em;
+  font-size: 76px;
+  letter-spacing: 0;
   margin: 2px 0 22px;
   line-height: 1;
 }
 .w-big span {
+  font-family: var(--body);
+  font-weight: 400;
   font-size: 16px;
   letter-spacing: 0;
   color: var(--ash);
@@ -110,7 +116,7 @@ body::after {
   margin-top: 16px;
   height: 30px;
   padding: 0 12px;
-  border-radius: 99px;
+  border-radius: 12px 12px 4px 4px;
   border: 1px solid var(--line);
   background: none;
   font-size: 13px;

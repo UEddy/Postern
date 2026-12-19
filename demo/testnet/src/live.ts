@@ -137,9 +137,9 @@ async function main() {
     await N.call(admin, pool, S.pool, "update_status", {}, `${name} update status`);
     return pool;
   }
-  const safe = await newPool("safe", oracle, false);
-  const risky = await newPool("risky", badOracle, true);
-  const steady = await newPool("steady", oracle, false);
+  const safe = await newPool("Harbor", oracle, false);
+  const risky = await newPool("Shallows", badOracle, true);
+  const steady = await newPool("Steady", oracle, false);
   say(`pools: safe ${safe}, risky ${risky}, steady ${steady}`);
 
   // liquidity from a market maker, and thin collateral in the risky pool

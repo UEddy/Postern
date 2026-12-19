@@ -53,7 +53,7 @@
   max-width: 11ch;
 }
 .lead .n {
-  color: var(--torch);
+  color: var(--bone);
 }
 .toggle {
   display: inline-flex;
@@ -268,32 +268,62 @@
 /* Hierarchy: pools that pass lead, wide and lit; the rest sit back as compact rows. */
 .tile.in {
   grid-column: span 2;
-  min-height: 236px;
+  min-height: 180px;
   border-color: var(--bone-2);
 }
 .tile.in .tile-name {
   font-size: 48px;
 }
+.tile.in .tile-why {
+  color: var(--ash);
+}
 .tile.out,
 .tile.muted {
-  min-height: 0;
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  min-height: 48px;
   background: transparent;
-  padding: 14px 18px;
+  padding: 10px 18px;
+  border-radius: 10px;
+}
+.tile.out .tile-why,
+.tile.muted .tile-why {
+  flex: 1;
+  color: var(--bone-2);
+}
+.tile.out .tile-fam,
+.tile.muted .tile-fam {
+  margin: 0;
+  padding: 0;
+}
+.tile.out:hover,
+.tile.muted:hover {
+  transform: none;
 }
 .tile.out .tile-top,
 .tile.muted .tile-top {
-  margin-bottom: 8px;
+  margin-bottom: 0;
+  min-width: 118px;
 }
 .tile.out .tile-name,
 .tile.muted .tile-name {
   font-size: 22px;
 }
-.tile.out .tile-fam,
-.tile.muted .tile-fam {
-  padding-top: 6px;
-}
+
 @media (max-width: 640px) {
   .tile.in {
     grid-column: auto;
+  }
+  .tile.out,
+  .tile.muted {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+  .tile.out .tile-why,
+  .tile.muted .tile-why {
+    flex-basis: 100%;
+    order: 3;
   }
 }

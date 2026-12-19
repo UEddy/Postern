@@ -10,7 +10,10 @@ import { compact, pct, shortId, toNum } from "../ui/format.ts";
 type Snap = Snapshot & { live?: boolean };
 type B = Snap["blend"][number];
 type A = Snap["aquarius"][number];
-const plain = (s: Snapshot): Snap => JSON.parse(JSON.stringify(s, (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
+const plain = (s: Snapshot): Snap =>
+  JSON.parse(
+    JSON.stringify(s, (_k, v) => (typeof v === "bigint" ? v.toString() : v)),
+  );
 const EXPLORER = NETWORKS.mainnet.explorer;
 const DRAW = [0.16, 1, 0.3, 1] as const;
 
@@ -29,7 +32,9 @@ const WORST: Record<string, string> = {
 export function PullMap() {
   const [snap, setSnap] = useState<Snap | null>(null);
   const [tab, setTab] = useState<"blend" | "aqua">("blend");
-  const [open, setOpen] = useState<{ kind: "blend"; b: B } | { kind: "aqua"; a: A } | null>(null);
+  const [open, setOpen] = useState<
+    { kind: "blend"; b: B } | { kind: "aqua"; a: A } | null
+  >(null);
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
@@ -38,7 +43,9 @@ export function PullMap() {
       .then((r) => (r.ok ? r.json() : null))
       .then((s) => !stop && s && setSnap((cur) => cur ?? s))
       .catch(() => {});
-    scanMainnet(new Chain("mainnet", import.meta.env.VITE_MAINNET_RPC_URL || undefined))
+    scanMainnet(
+      new Chain("mainnet", import.meta.env.VITE_MAINNET_RPC_URL || undefined),
+    )
       .then((s) => !stop && setSnap({ ...plain(s), live: true }))
       .catch(() => {});
     return () => {
@@ -52,10 +59,21 @@ export function PullMap() {
     return () => removeEventListener("keydown", k);
   }, []);
 
-  const blend = useMemo(() => (snap ? [...snap.blend].sort((x, y) => Number(y.screen.pass) - Number(x.screen.pass)) : []), [snap]);
+  const blend = useMemo(
+    () =>
+      snap
+        ? [...snap.blend].sort(
+            (x, y) => Number(y.screen.pass) - Number(x.screen.pass),
+          )
+        : [],
+    [snap],
+  );
   const aquaAll = snap?.aquarius ?? [];
   const aquaHeld = useMemo(
-    () => aquaAll.filter((a) => a.covered).sort((x, y) => Number(y.screen.pass) - Number(x.screen.pass)),
+    () =>
+      aquaAll
+        .filter((a) => a.covered)
+        .sort((x, y) => Number(y.screen.pass) - Number(x.screen.pass)),
     [aquaAll],
   );
   const unsupported = aquaAll.length - aquaHeld.length;
@@ -70,7 +88,9 @@ export function PullMap() {
         <Wordmark />
         <span className="status num">
           {snap?.live ? <i className="dot" /> : null}
-          {snap ? `${snap.live ? "LIVE" : "SNAPSHOT"} · LEDGER ${snap.ledger.toLocaleString("en-US")}` : "READING MAINNET"}
+          {snap
+            ? `${snap.live ? "LIVE" : "SNAPSHOT"} · LEDGER ${snap.ledger.toLocaleString("en-US")}`
+            : "READING MAINNET"}
         </span>
       </header>
 
@@ -79,11 +99,13 @@ export function PullMap() {
           {snap ? (
             tab === "blend" ? (
               <>
-                <span className="n">{passB}</span> of {blend.length} Blend pools pass.
+                <span className="n">{passB}</span> of {blend.length} Blend pools
+                pass.
               </>
             ) : (
               <>
-                <span className="n">{passA}</span> of {aquaHeld.length} Aquarius pools pass.
+                <span className="n">{passA}</span> of {aquaHeld.length} Aquarius
+                pools pass.
               </>
             )
           ) : (
@@ -92,9 +114,21 @@ export function PullMap() {
         </h1>
         <div className="toggle" role="tablist">
           {(["blend", "aqua"] as const).map((t) => (
-            <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
+            <button
+              key={t}
+              role="tab"
+              aria-selected={tab === t}
+              className={tab === t ? "on" : ""}
+              onClick={() => setTab(t)}
+            >
               {t === "blend" ? "Blend" : "Aquarius"}
-              {tab === t && <motion.span layoutId="tabpill" className="pill" transition={{ duration: 0.35, ease: DRAW }} />}
+              {tab === t && (
+                <motion.span
+                  layoutId="tabpill"
+                  className="pill"
+                  transition={{ duration: 0.35, ease: DRAW }}
+                />
+              )}
             </button>
           ))}
         </div>
@@ -109,24 +143,48 @@ export function PullMap() {
                 pass={b.screen.pass}
                 name={b.label || shortId(b.pool)}
                 family={b.family}
-                why={b.screen.pass ? (b.screen.warnings.length ? WARNING[b.screen.warnings[0]] ?? "" : "All four checks pass") : WORST[b.screen.reasons[0]] ?? b.screen.reasons[0]}
+                why={
+                  b.screen.pass
+                    ? b.screen.warnings.length
+                      ? (WARNING[b.screen.warnings[0]] ?? "")
+                      : "All four checks pass"
+                    : (WORST[b.screen.reasons[0]] ?? b.screen.reasons[0])
+                }
                 onOpen={() => setOpen({ kind: "blend", b })}
               />
             ))
-          : (showAll ? [...aquaHeld, ...aquaAll.filter((a) => !a.covered)] : aquaHeld).map((a, i) => (
+          : (showAll
+              ? [...aquaHeld, ...aquaAll.filter((a) => !a.covered)]
+              : aquaHeld
+            ).map((a, i) => (
               <Tile
                 key={a.pool}
                 i={i}
                 pass={a.covered && a.screen.pass}
                 muted={!a.covered}
                 name={a.tokens.map(sym).join(" / ")}
-                family={a.kind === "stable" ? "Stable pool" : a.kind === "constant_product" ? "Standard pool" : "Concentrated, no adapter yet"}
-                why={!a.covered ? "Not supported" : a.screen.pass ? "Swaps and deposits on" : WORST[a.screen.reasons[0]] ?? a.screen.reasons[0]}
+                family={
+                  a.kind === "stable"
+                    ? "Stable pool"
+                    : a.kind === "constant_product"
+                      ? "Standard pool"
+                      : "Concentrated, no adapter yet"
+                }
+                why={
+                  !a.covered
+                    ? "Not supported"
+                    : a.screen.pass
+                      ? "Swaps and deposits on"
+                      : (WORST[a.screen.reasons[0]] ?? a.screen.reasons[0])
+                }
                 onOpen={() => setOpen({ kind: "aqua", a })}
               />
             ))}
         {tab === "aqua" && unsupported > 0 && (
-          <button className="textlink more" onClick={() => setShowAll((v) => !v)}>
+          <button
+            className="textlink more"
+            onClick={() => setShowAll((v) => !v)}
+          >
             {showAll ? "Hide unsupported" : `Show ${unsupported} unsupported`}
           </button>
         )}
@@ -135,7 +193,13 @@ export function PullMap() {
       <AnimatePresence>
         {open && snap && (
           <>
-            <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(null)} />
+            <motion.div
+              className="scrim"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setOpen(null)}
+            />
             <motion.aside
               className="sheet"
               role="dialog"
@@ -145,10 +209,18 @@ export function PullMap() {
               exit={{ x: "100%" }}
               transition={{ duration: 0.45, ease: DRAW }}
             >
-              <button className="close" onClick={() => setOpen(null)} aria-label="Close">
+              <button
+                className="close"
+                onClick={() => setOpen(null)}
+                aria-label="Close"
+              >
                 ×
               </button>
-              {open.kind === "blend" ? <BlendSheet b={open.b} snap={snap} /> : <AquaSheet a={open.a} snap={snap} />}
+              {open.kind === "blend" ? (
+                <BlendSheet b={open.b} snap={snap} />
+              ) : (
+                <AquaSheet a={open.a} snap={snap} />
+              )}
             </motion.aside>
           </>
         )}
@@ -157,27 +229,51 @@ export function PullMap() {
   );
 }
 
-function Tile(p: { i: number; pass: boolean; muted?: boolean; name: string; family: string; why: string; onOpen: () => void }) {
+function Tile(p: {
+  i: number;
+  pass: boolean;
+  muted?: boolean;
+  name: string;
+  family: string;
+  why: string;
+  onOpen: () => void;
+}) {
   return (
     <motion.button
       className={`tile ${p.pass ? "in" : "out"} ${p.muted ? "muted" : ""}`}
       onClick={p.onOpen}
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: Math.min(p.i, 12) * 0.04, duration: 0.5, ease: DRAW }}
+      transition={{
+        delay: Math.min(p.i, 12) * 0.04,
+        duration: 0.5,
+        ease: DRAW,
+      }}
     >
       <span className="tile-top">
         <Arch state={p.pass ? "open" : "bricked"} />
-        <span className="verdict">{p.muted ? "NO ADAPTER" : p.pass ? "ENTER" : "STAY OUT"}</span>
+        <span className="verdict">
+          {p.muted ? "NO ADAPTER" : p.pass ? "ENTER" : "STAY OUT"}
+        </span>
       </span>
       <span className="tile-name">{p.name}</span>
-      <span className="tile-why">{p.why}</span>
+      <span className="tile-why">
+        {p.pass && p.why ? `Note: ${p.why}` : p.why}
+      </span>
       <span className="tile-fam">{p.family}</span>
     </motion.button>
   );
 }
 
-function Check({ ok, label, detail }: { ok: boolean; label: string; detail?: string }) {
+function Check({
+  ok,
+  label,
+  detail,
+}: {
+  ok: boolean;
+  label: string;
+  detail?: string;
+}) {
   return (
     <li className={ok ? "ok" : "no"}>
       <span className="mark">{ok ? "PASS" : "FAIL"}</span>
@@ -192,21 +288,39 @@ function Check({ ok, label, detail }: { ok: boolean; label: string; detail?: str
 function BlendSheet({ b, snap }: { b: B; snap: Snap }) {
   const r = new Set(b.screen.reasons);
   const odec = b.oracleDecimals ?? 7;
-  const value = b.reserves.reduce((s, x) => s + (x.price ? toNum(x.supplied, x.decimals) * toNum(x.price, odec) : 0), 0);
+  const value = b.reserves.reduce(
+    (s, x) =>
+      s + (x.price ? toNum(x.supplied, x.decimals) * toNum(x.price, odec) : 0),
+    0,
+  );
   return (
     <div className="sheet-body">
       <p className="fam">{b.family}</p>
       <h2 className="display">{b.label || shortId(b.pool)}</h2>
-      <p className="ash">${compact(value)} supplied · {BLEND_STATUS[b.status] ?? `status ${b.status}`}</p>
+      <p className="ash">
+        ${compact(value)} supplied ·{" "}
+        {BLEND_STATUS[b.status] ?? `status ${b.status}`}
+      </p>
       <ul className="checks">
         <Check ok={!r.has("not_active")} label="Pool is active" />
         <Check
           ok={!r.has("oracle_no_max_age") && !r.has("oracle_age_too_long")}
           label="Oracle refuses old prices"
-          detail={b.oracleMaxAge ? `Max age ${Number(b.oracleMaxAge) / 60} min` : "No max age"}
+          detail={
+            b.oracleMaxAge
+              ? `Max age ${Number(b.oracleMaxAge) / 60} min`
+              : "No max age"
+          }
         />
-        <Check ok={!r.has("thin_collateral")} label="Collateral is deep" detail={`Thin assets may back at most ${snap.tier.exposureBps / 100}% of borrowing`} />
-        <Check ok={!r.has("collateral_unpriced")} label="Every collateral has a price" />
+        <Check
+          ok={!r.has("thin_collateral")}
+          label="Collateral is deep"
+          detail={`Thin assets may back at most ${snap.tier.exposureBps / 100}% of borrowing`}
+        />
+        <Check
+          ok={!r.has("collateral_unpriced")}
+          label="Every collateral has a price"
+        />
       </ul>
       {b.screen.warnings.map((w) => (
         <p key={w} className="warn">
@@ -225,13 +339,22 @@ function BlendSheet({ b, snap }: { b: B; snap: Snap }) {
                 {snap.tokens[x.asset]?.symbol ?? shortId(x.asset)}
                 <Power t={snap.tokens[x.asset]} />
               </td>
-              <td className="num r">{compact(toNum(x.supplied, x.decimals))}</td>
-              <td className="num r ash">{x.utilBps === null ? "" : `${pct(x.utilBps, 0)} lent`}</td>
+              <td className="num r">
+                {compact(toNum(x.supplied, x.decimals))}
+              </td>
+              <td className="num r ash">
+                {x.utilBps === null ? "" : `${pct(x.utilBps, 0)} lent`}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
-      <a className="textlink addr num" href={`${EXPLORER}/contract/${b.pool}`} target="_blank" rel="noreferrer">
+      <a
+        className="textlink addr num"
+        href={`${EXPLORER}/contract/${b.pool}`}
+        target="_blank"
+        rel="noreferrer"
+      >
         {shortId(b.pool)} on Stellar Expert
       </a>
     </div>
@@ -252,7 +375,15 @@ function AquaSheet({ a, snap }: { a: A; snap: Snap }) {
         <ul className="checks">
           <Check ok={!r.has("killed")} label="Swaps and deposits are on" />
           <Check ok={!r.has("empty")} label="Pool holds reserves" />
-          {a.pegged && <Check ok={!r.has("off_peg")} label="Quotes near one to one" detail={a.driftBps === null ? undefined : `${pct(a.driftBps, 2)} away`} />}
+          {a.pegged && (
+            <Check
+              ok={!r.has("off_peg")}
+              label="Quotes near one to one"
+              detail={
+                a.driftBps === null ? undefined : `${pct(a.driftBps, 2)} away`
+              }
+            />
+          )}
         </ul>
       )}
       <p className="sub">Reserves</p>
@@ -264,12 +395,19 @@ function AquaSheet({ a, snap }: { a: A; snap: Snap }) {
                 {sym(t)}
                 <Power t={snap.tokens[t]} />
               </td>
-              <td className="num r">{compact(toNum(a.reserves[i] ?? 0, dec(t)))}</td>
+              <td className="num r">
+                {compact(toNum(a.reserves[i] ?? 0, dec(t)))}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
-      <a className="textlink addr num" href={`${EXPLORER}/contract/${a.pool}`} target="_blank" rel="noreferrer">
+      <a
+        className="textlink addr num"
+        href={`${EXPLORER}/contract/${a.pool}`}
+        target="_blank"
+        rel="noreferrer"
+      >
         {shortId(a.pool)} on Stellar Expert
       </a>
     </div>
@@ -280,7 +418,11 @@ function AquaSheet({ a, snap }: { a: A; snap: Snap }) {
 function Power({ t }: { t?: Snap["tokens"][string] }) {
   const p = issuerPower(t);
   if (!p) return null;
-  return <span className="power" title={`${p.who}, issuer ${t?.issuer}`}>{p.power === "freeze" ? "issuer can freeze" : "issuer can claw back"}</span>;
+  return (
+    <span className="power" title={`${p.who}, issuer ${t?.issuer}`}>
+      {p.power === "freeze" ? "issuer can freeze" : "issuer can claw back"}
+    </span>
+  );
 }
 
 export { REASON, SHORT };

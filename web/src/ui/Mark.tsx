@@ -9,7 +9,7 @@ export function Mark({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
       <rect x="4" y="4" width="24" height="24" fill="var(--bone)" />
-      <path d="M17 28 V21 A4 4 0 0 1 25 21 V28 Z" fill="var(--torch)" />
+      <path d="M16 28 V18 A5 5 0 0 1 26 18 V28 Z" fill="var(--torch)" />
     </svg>
   );
 }

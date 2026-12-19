@@ -93,7 +93,7 @@ function Before() {
 }
 
 const SIGNS = [
-  ["FROZEN", "The pool stops lending."],
+  ["DEPOSITS FROZEN", "New deposits and loans stop. Withdrawals stay open."],
   ["QUEUE RISING", "The pool's backers line up to leave."],
   ["NO PRICE AGE LIMIT", "Old prices can be passed off as new."],
   ["THIN COLLATERAL", "Loans backed by assets nobody can sell."],
@@ -179,7 +179,7 @@ function After() {
     <section className="act after">
       <div className="act-copy">
         <h2 className="display">Anyone can open the gate.</h2>
-        <p>The caller earns a capped bounty. The exit is written on chain.</p>
+        <p>Whoever opens it earns a capped bounty.</p>
       </div>
       <div className="gate-scene" ref={ref}>
         <svg viewBox="0 0 520 360" aria-hidden="true">
@@ -240,7 +240,7 @@ function After() {
             </text>
             {[
               ["OUT", "1,000 dUSDC", "#EDE6D6"],
-              ["BOUNTY", "TO CALLER", "#FF4B1F"],
+              ["BOUNTY", "TO CALLER", "#EDE6D6"],
             ].map(([k, v, c], i) => (
               <g key={k}>
                 <line
@@ -286,7 +286,7 @@ function After() {
           target="_blank"
           rel="noreferrer"
         >
-          Receipt #0 on testnet, tx 77672897
+          See receipt #0 on testnet
         </a>
       </div>
     </section>

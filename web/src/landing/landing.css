@@ -11,7 +11,8 @@ main {
   align-items: center;
   padding: 0 clamp(20px, 4vw, 48px);
   z-index: 20;
-  mix-blend-mode: difference;
+  background: var(--void);
+  border-bottom: 1px solid var(--line);
 }
 .wordmark {
   display: inline-flex;
@@ -65,9 +66,8 @@ main {
   display: inline-block;
   margin-right: 0.2em;
 }
-.hw:nth-child(4),
-.hw:nth-child(5) {
-  color: var(--torch);
+.hw {
+  color: var(--bone);
 }
 .hero-copy p {
   font-size: 19px;
@@ -105,7 +105,7 @@ main {
 }
 
 .torch {
-  color: var(--torch);
+  color: var(--bone-2);
 }
 .hovered {
   margin-top: 18px !important;
@@ -200,7 +200,39 @@ main {
     order: 0;
   }
   .windows {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px 10px;
+  }
+  .window svg {
+    width: 88px;
+  }
+  .window span {
+    font-size: 14px;
+  }
+  .top {
+    height: 56px;
+  }
+  .hero {
+    padding-top: 72px;
+    row-gap: 32px;
+    min-height: auto;
+  }
+  .act {
+    padding-top: 80px;
+    padding-bottom: 48px;
+    min-height: auto;
+  }
+  .gates svg {
+    width: 22px;
+    height: 22px;
+  }
+  .gates {
+    gap: 8px;
+  }
+}
+@media (max-width: 480px) {
+  .scene .scene-label {
+    display: none;
   }
 }
 
