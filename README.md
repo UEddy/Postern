@@ -12,7 +12,7 @@ Postern is an exit layer for Stellar DeFi. It holds a wallet's or treasury's pos
 
 **The market.** On mainnet at ledger 66,094,726, venues that Postern has adapters for and whose entry screen they pass hold about $236M: $96.0M supplied to Blend Fixed v2.1 and $139.6M in the two Upshift-code vaults, including $17.3M of USDC that users keep in the two DeFindex vaults named Meru. At today's liquidity, one Postern vault has room for about $688K across Fixed v2.1 and Gami Labs earnUSDC, plus Sentora USDC, whose $104.1M is all idle and redeemable now ([the market](#the-market)).
 
-**Breadth.** Five protocols, 26 on-chain exit rules, staged and full exits, a held bounty that pays nobody for a spike, and six replayed scenarios, of which the YieldBlox oracle attack is one.
+**Breadth.** Five protocols, 26 on-chain exit rules, staged and full exits, a held bounty that pays nobody for a spike, six replayed scenarios, and the YieldBlox oracle attack replayed on its real timeline: Postern leaves on any read between the first poisoned round and the borrow ([the replay](#the-yieldblox-replay)).
 
 **Bank runs:** Postern sizes each Blend position to a share of the pool's free liquidity and leaves while the whole position still fits; in demo scene 6 it takes all 10,000 out before the pool runs dry. `drain` waits out a short hold first, so other withdrawals in that window can still go first, and a race inside one ledger is a coin flip. **Fast attacks:** new money is spread across pools with a cap per pool, and code, oracle, admin and freeze signals and a 50% price jump exit on the first read; an attack inside one transaction is still out of reach ([details](#bank-runs-and-fast-attacks)).
 
@@ -22,7 +22,7 @@ Site: [trypostern.vercel.app](https://trypostern.vercel.app). Built for Stellar 
 
 ## Who it's for
 
-- **Wallets and treasury apps** that park their users' USDC in Stellar DeFi and cannot watch every pool around the clock. For example Meru, a non-custodial USDC wallet for small businesses and remote workers in Latin America that has Blend integrated (SDF case study), and wallets built on DeFindex vaults. They embed the vault or call it from their app ([docs/INTEGRATE.md](docs/INTEGRATE.md)).
+- **Wallets and treasury apps** that park their users' USDC in Stellar DeFi and cannot watch every pool around the clock. For example Meru, a non-custodial USDC wallet for small businesses and remote workers in Latin America that has Blend integrated (SDF case study), and wallets built on DeFindex vaults. They embed the vault or call it from their app ([docs/INTEGRATE.md](docs/INTEGRATE.md)). What a Meru user would see, and what it costs them: [docs/WALLET.md](docs/WALLET.md).
 - **Their users**, who hold the deposit: they see where their money sits and get a receipt when it leaves a pool.
 - **Liquidity providers** in Aquarius and Soroswap pools, through an LP instance of the vault.
 
@@ -72,7 +72,7 @@ Set against that, a YieldBlox-style event costs the depositors in that pool thei
 
 ```bash
 make demo      # six scenarios replayed on the real contract code in a local Soroban host
-make test      # 114 tests
+make test      # 115 tests
 make testnet   # fresh deployment on testnet and a live exit
 ```
 
@@ -88,6 +88,8 @@ make testnet   # fresh deployment on testnet and a live exit
 | A full exit from a real Aquarius pool on a reserve drain; the keeper's bounty paid in both tokens a hold period later | [tx `b02d5427`](https://stellar.expert/explorer/testnet/tx/b02d5427edff160f6d7732480246bb5a6af16cc25ca0109e221f36bf69f1e420), [tx `6e4d1cfe`](https://stellar.expert/explorer/testnet/tx/6e4d1cfe56f88f23c90221de6fa4db1b5889241c4521eae70f8b4a9da9a09038) |
 | A DeFindex vault holding Postern as a strategy, created by DeFindex's factory | [tx `16906d81`](https://stellar.expert/explorer/testnet/tx/16906d81caee68c73a00978c1eaf4e6bfc5c98cedf610f922eae200d1b91d16d) |
 | Upshift's real vault code (Gami Labs' mainnet build, deployed on testnet): a pending admin change exits on the first poke; the bounty is paid a hold period later | [tx `a9ab7aee`](https://stellar.expert/explorer/testnet/tx/a9ab7aee8f32e84a5f055dcec43a880742eca7d9eda44ca96d9f71862905b917), [tx `80915bd4`](https://stellar.expert/explorer/testnet/tx/80915bd47c7bbb562520966a732f409d481478f428e9ab5a89a75aec11f84517) |
+
+**The YieldBlox day, replayed:** `cargo test -p postern-adapter-blend yieldblox -- --nocapture` runs 22 Feb 2026 on its real timeline against the real Blend v2 pool code and prints when Postern left and what each depositor got back ([the replay](#the-yieldblox-replay)). What a wallet's user would see: [docs/WALLET.md](docs/WALLET.md).
 
 **See it on mainnet (read only):** [the Pools page](https://trypostern.vercel.app/pools.html) runs the entry screen on Blend-family, Aquarius, Soroswap, DeFindex and Upshift contracts from the browser. `npm run backtest` (in `web/`) replays the Blend rules on Fixed v2.1's last seven days of mainnet history: no exit at any size ([details](#on-mainnet-history-a-backtest-of-blend-fixed-v21)).
 
@@ -262,6 +264,22 @@ Upshift has no testnet deployment, so `npm run upshift` (in `demo/testnet`) depl
 
 `web/widget.html` is the embeddable deposit widget: tier, where the money is, live signals with their hold progress, exit status, receipts, and a CSV statement export. `web/embed.html` shows it inside a wallet page with the one-line iframe to copy. It signs with Freighter (set to Testnet) or with a burner testnet key created in the browser tab; "Get 1,000 test dUSDC" funds the account with friendbot, adds the trustline and claims from the demo faucet.
 
+### The YieldBlox replay
+
+`yieldblox_replayed_on_its_real_timeline` (in `contracts/adapter-blend`) replays 22 Feb 2026 on the vendored Blend v2 pool code, the same build as mainnet's Fixed v2.1 pool.
+
+From the public record ([Rekt](https://rekt.news/yieldblox-rekt), [BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain)): USTRY traded at about $1.06 until a trade at 00:10:21 UTC pushed its SDEX price to $106.74. Reflector, the pool's oracle, published that price in its 00:15 and 00:20 rounds. At 00:24:27 the attacker, with about 153,000 USTRY posted as collateral, borrowed 1,000,196 USDC, then 61.2M XLM.
+
+Modelled: the pool's size (set so that the most it lets anyone borrow, 95% utilisation, is the real 1,000,196 USDC once Postern has left), USTRY's collateral factor (0.9), a 250,000 USDC depositor, and ledger numbers at 5 seconds a ledger from 00:10:00. The XLM borrow is left out, because a USDC vault holds no XLM. The pool passes Postern's entry screen before the attack, as the real one would have with little USTRY supplied.
+
+| Run | Postern left | Attacker took | Depositor got back |
+|---|---|---|---|
+| Keeper reads at 00:15:05, just after the first poisoned round | ledger +61, 112 ledgers before the borrow | 1,000,195.94 USDC | 249,974.99 of 250,000 (25 to the keeper as the bounty) |
+| Keeper reads at 00:24:22, the last ledger before the borrow | ledger +172, 1 ledger before | 1,000,195.94 USDC | 249,974.99 of 250,000 |
+| No Postern: the same 250,000 supplied straight to the pool | | 1,237,695.94 USDC | 0: Blend refuses the withdrawal once the pool is at its utilisation cap |
+
+So the window is about 9.5 minutes, 113 ledgers: one read anywhere in it takes the position out on the first sight of the price (the 50% price rule exits on the first read). The keeper on GitHub Actions reads in a short burst every 10 minutes, which leaves gaps of about 7 minutes, inside that window; GitHub can run a scheduled job late, which is why anyone can poke and earn the bounty. Postern cannot see the poisoned trade itself at 00:10:21; it reads what the pool's oracle publishes.
+
 ### Locally (replay of the attacks)
 
 `make demo` replays six scenarios on the real contract code in a local Soroban host. The first run compiles for two to three minutes; later runs take seconds:
@@ -275,12 +293,12 @@ Upshift has no testnet deployment, so `npm run upshift` (in `demo/testnet`) depl
 
 ### Tests
 
-114 tests: `make test`. The CI workflow (`.github/workflows/ci.yml`) is set to run them on every push, with `cargo fmt --check`, clippy with warnings as errors, `make demo` and the web build. Protocol code is real wherever it can be:
+115 tests: `make test`. The CI workflow (`.github/workflows/ci.yml`) is set to run them on every push, with `cargo fmt --check`, clippy with warnings as errors, `make demo` and the web build. Protocol code is real wherever it can be:
 
 | Component | Tested against |
 |---|---|
 | Core vault (37 tests) | a scriptable mock adapter: deposits that read each pool's rules in the same call, light deposits that go out only on a recent quiet poke, `deploy_idle`, `poke_for` paying the named account, 12 random sequences of deposits, withdrawals, yield, exits and reopens checking that what holders can claim never exceeds what the vault holds (this found and fixed `value_of` overstating by the fee not yet charged), withdrawals, pro-rata accounting, fee on yield and high water mark, inflation attack, donation, allowlist, even spread, position limits, share-of-value cap, an adapter's own room, hold rule, first-read exits for firm rules, max gap reset, staged and full exits, bounty cap and bounty legs in every returned token, a bounty leg the caller cannot take, shared-risk no-move and deposit hold, unreadable protocol and `withdraw_now`, exit token claims, reopen, TTL archive and restore |
-| Blend adapter (25) | the vendored Blend v2 Wasm, including a BLNT V3 shaped backstop, money parked for one update that cannot fake a drain, deposits sized to free liquidity, `cover`, `drain` against other suppliers only, utilization above `max_util`, bad debt parked on the backstop after a real liquidation, a sharp price jump on the first poke, the drill run twice (a poisoned round on an open oracle exits on the first read, then a reopen puts the money back), the backstop screen and pinned code (pool, backstop, emitter, Comet, factory); `vendor/blend/pool.wasm` has the same SHA-256 as mainnet Fixed v2.1's pool (`a41fc53d...4ec1350e`) |
+| Blend adapter (26) | the vendored Blend v2 Wasm, including the YieldBlox attack on its real timeline, a BLNT V3 shaped backstop, money parked for one update that cannot fake a drain, deposits sized to free liquidity, `cover`, `drain` against other suppliers only, utilization above `max_util`, bad debt parked on the backstop after a real liquidation, a sharp price jump on the first poke, the drill run twice (a poisoned round on an open oracle exits on the first read, then a reopen puts the money back), the backstop screen and pinned code (pool, backstop, emitter, Comet, factory); `vendor/blend/pool.wasm` has the same SHA-256 as mainnet Fixed v2.1's pool (`a41fc53d...4ec1350e`) |
 | Upshift adapter (9 + 2) | a model (including the upgradeable screen), then Gami Labs' and Stellar DeFi Hub's real mainnet builds |
 | DeFindex adapter (4) | DeFindex's real mainnet vault and Blend strategy Wasm, on the Blend v2 Wasm |
 | Soroswap adapter (6) | Soroswap's real mainnet factory and pair Wasm, including an update right after a drain and liquidity parked for one update that cannot fake one |
@@ -347,7 +365,7 @@ The site deploys to Vercel as a static build: root directory `web`, install `npm
 - If an adapter cannot read its protocol, there is no fair share price, so deposits and `withdraw` stop. `withdraw_now` lets a depositor leave anyway with their share of the idle cash and every readable position; their share of the unreadable one stays with the other holders, and no fee is charged on it.
 - After a shared-risk exit, new deposits wait in the vault until that pool reopens, and exited money earns nothing in the meantime.
 - A signal someone can switch on and off cheaply (a backstop queue that is later cancelled, liquidity pulled and added back) can force an exit. That costs depositors the yield of the idle time until a keeper reopens the pool. The held bounty pays the person forcing it nothing if the signal is gone a hold period later, and stored readings rise as slowly as they fall, so liquidity added for one update and then pulled does not register as a drain.
-- The backtest covers one pool (Blend Fixed v2.1, the one that passes the screen) over the seven days the mainnet RPC keeps, and only the rules that need no oracle history. A week with no exit is not proof that the run rules (`drain`, `cover`, `over_max_util`) never fire on an ordinary day; each such exit would cost the yield of the idle time until reopen. Older history (the YieldBlox attack in February, the DeFindex pauses) needs a history archive, which this build did not read.
+- The backtest covers one pool (Blend Fixed v2.1, the one that passes the screen) over the seven days the mainnet RPC keeps, and only the rules that need no oracle history. A week with no exit is not proof that the run rules (`drain`, `cover`, `over_max_util`) never fire on an ordinary day; each such exit would cost the yield of the idle time until reopen. Older history (the YieldBlox attack in February, the DeFindex pauses) needs a history archive, which this build did not read; the YieldBlox replay is built from the public record of that day instead.
 - Spreading money and capping each pool lowers yield when one pool pays much more than the others, and money that no pool has room for waits idle.
 - The backstop check reads the backstop's value from Blend's own `pool_data` (its LP tokens at the stored spot price, or its USDC side times five); it has been tested on the vendored Blend Wasm, not yet against mainnet pools.
 - A paused protocol is recorded and new deposits stop, but funds already locked stay where they are until it reopens.

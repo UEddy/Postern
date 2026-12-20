@@ -1283,3 +1283,213 @@ fn the_drill_exits_on_a_poisoned_round_and_can_run_again() {
         );
     }
 }
+
+// -------------------------------------------------------------------
+// YieldBlox, 22 Feb 2026, on its real timeline.
+//
+// Public record (Rekt, BlockSec, Script3): USTRY's SDEX price was pushed from
+// about $1.06 to $106.74 in a trade at 00:10:21 UTC. Reflector, the pool's
+// oracle, published that price in its 00:15 and 00:20 rounds. At 00:24:27 the
+// attacker, holding about 153k USTRY as collateral, borrowed 1,000,196 USDC
+// (then 61.2M XLM, left out here: a USDC vault holds no XLM).
+//
+// Modelled, because the history hosts are not reachable from here: the
+// pool's size (sized so that the most the pool lets anyone borrow, 95%
+// utilisation, is the real 1,000,196 USDC once Postern has left), USTRY's
+// collateral factor (0.9), the depositor's 250,000 USDC and the ledger
+// numbers (5 s per ledger, counted from 00:10:00).
+
+/// 00:10:00 UTC, 22 Feb 2026.
+const YB_T0: u64 = 1_771_719_000;
+const YB_BORROW: i128 = 1_000_196 * ONE;
+const YB_COLLATERAL: i128 = 153_000 * ONE;
+const YB_DEPOSIT: i128 = 250_000 * ONE;
+
+struct YbRun {
+    /// ledger after 00:10:00 at which Postern left, if it did
+    exit_at: Option<u32>,
+    /// USDC the attacker took
+    taken: i128,
+    /// USDC the depositor got back afterwards
+    back: i128,
+}
+
+fn yb_clock(w: &World, secs_after_t0: u64) {
+    w.env.ledger().set_timestamp(YB_T0 + secs_after_t0);
+    w.env.ledger().set_sequence_number(10_000 + (secs_after_t0 / 5) as u32);
+}
+
+fn yb_hms(secs_after_t0: u64) -> std::string::String {
+    let s = 10 * 60 + secs_after_t0;
+    std::format!("00:{:02}:{:02}", s / 60, s % 60)
+}
+
+/// One run of the day. `read_at`: when a keeper first reads the vault after
+/// the poisoned round (seconds after 00:10:00), or None for a depositor who
+/// supplied the same USDC straight to the pool with no Postern.
+fn yieldblox_day(read_at: Option<u64>) -> YbRun {
+    let w = world();
+    let env = &w.env;
+    let usdc = &w.usdc;
+    let ustry = &w.thin;
+    // the day before: the pool, its oracle (900 s max age, like the one in
+    // front of the pool today) and the depositor
+    yb_clock(&w, 0);
+    env.ledger().set_timestamp(YB_T0 - 86_400);
+    let reflector = DemoOracleClient::new(env, &env.register(DemoOracle, (w.admin.clone(), 7u32, 900u64)));
+    let round = |p: i128| {
+        reflector.set_price(usdc, &ONE);
+        reflector.set_price(&w.xlm, &0_3000000);
+        reflector.set_price(ustry, &p);
+    };
+    round(1_0600000);
+    let pool = new_pool(&w, &reflector.address, true);
+    let p = pool::Client::new(env, &pool);
+    // the other suppliers: 95% of all supplied USDC is the real borrow
+    let others = YB_BORROW * 100 / 95 + ONE - 100_000 * ONE;
+    other_supplier(&w, &pool, others);
+    let depositor = user(&w, YB_DEPOSIT);
+    let g = read_at.map(|_| {
+        let g = guarded_with(
+            &w,
+            &pool,
+            BlendParams {
+                watch: vec![env, w.xlm.clone(), ustry.clone()],
+                ..run_params(&w)
+            },
+        );
+        assert!(adapter(&w, &g, 0).screen().pass, "the pool passes the screen");
+        g.vault.deposit(&depositor, &YB_DEPOSIT);
+        assert_eq!(adapter(&w, &g, 0).position_value(), YB_DEPOSIT);
+        g
+    });
+    if g.is_none() {
+        other_supplier_from(&w, &pool, &depositor, YB_DEPOSIT);
+    }
+
+    // 00:10:00 a clean round, $1.06
+    yb_clock(&w, 0);
+    round(1_0600000);
+    let keeper = Address::generate(env);
+    if let Some(g) = &g {
+        assert_eq!(g.vault.poke(&keeper), 0, "00:10 nothing to see");
+    }
+    // 00:15:00 and 00:20:00: Reflector publishes the poisoned $106.74
+    let mut exit_at = None;
+    for (t, price) in [(300u64, 106_7400000i128), (600, 106_7400000)] {
+        yb_clock(&w, t);
+        round(price);
+        if let (Some(g), Some(r)) = (&g, read_at) {
+            if exit_at.is_none() && r < t + 300 {
+                yb_clock(&w, r);
+                if g.vault.poke(&keeper) == 1 {
+                    exit_at = Some(env.ledger().sequence() - 10_000);
+                    let s = g.vault.receipt(&0).signals.get_unchecked(0);
+                    assert_eq!((s.rule, s.severity), (Symbol::new(env, "price"), SEV_FIRM));
+                }
+            }
+        }
+    }
+    // 00:24:27 the attacker posts USTRY and borrows all the pool allows
+    yb_clock(&w, 14 * 60 + 27);
+    let atk = Address::generate(env);
+    StellarAssetClient::new(env, ustry).mint(&atk, &YB_COLLATERAL);
+    let r = p.get_reserve(usdc);
+    let supplied = r.data.b_supply * r.data.b_rate / 1_000_000_000_000;
+    let owed = r.data.d_supply * r.data.d_rate / 1_000_000_000_000;
+    let taken = supplied * 95 / 100 - owed - ONE;
+    p.submit(
+        &atk,
+        &atk,
+        &atk,
+        &vec![
+            env,
+            pool::Request {
+                address: ustry.clone(),
+                amount: YB_COLLATERAL,
+                request_type: 2,
+            },
+            pool::Request {
+                address: usdc.clone(),
+                amount: taken,
+                request_type: 4,
+            },
+        ],
+    );
+    // afterwards: the depositor tries to get their USDC back
+    let before = TokenClient::new(env, usdc).balance(&depositor);
+    match &g {
+        Some(g) => {
+            let sh = g.vault.shares(&depositor);
+            g.vault.withdraw(&depositor, &sh);
+        }
+        None => {
+            // Blend refuses a withdrawal that pushes the pool past its
+            // utilisation cap, which the borrow already reached
+            let _ = p.try_submit(
+                &depositor,
+                &depositor,
+                &depositor,
+                &vec![
+                    env,
+                    pool::Request {
+                        address: usdc.clone(),
+                        amount: YB_DEPOSIT,
+                        request_type: 1,
+                    },
+                ],
+            );
+        }
+    }
+    let back = TokenClient::new(env, usdc).balance(&depositor) - before;
+    YbRun { exit_at, taken, back }
+}
+
+fn other_supplier_from(w: &World, pool: &Address, who: &Address, amount: i128) {
+    pool::Client::new(&w.env, pool).submit(
+        who,
+        who,
+        who,
+        &vec![
+            &w.env,
+            pool::Request {
+                address: w.usdc.clone(),
+                amount,
+                request_type: 0,
+            },
+        ],
+    );
+}
+
+#[test]
+fn yieldblox_replayed_on_its_real_timeline() {
+    let usd = |x: i128| std::format!("{}.{:02}", x / ONE, (x % ONE) / 100_000);
+    // a keeper that reads just after the first poisoned round, and one that
+    // reads one ledger before the borrow: the window is 00:15:00 to 00:24:22
+    let early = yieldblox_day(Some(305));
+    let late = yieldblox_day(Some(14 * 60 + 22));
+    let plain = yieldblox_day(None);
+    for (name, r, read) in [("early read", &early, 305u64), ("late read", &late, 14 * 60 + 22)] {
+        let at = r.exit_at.expect("Postern left before the borrow");
+        std::println!(
+            "{name}: read at {}, left at ledger +{at} ({} before the borrow at 00:24:27); attacker took {} USDC; depositor got back {} of {} (25 paid as the bounty)",
+            yb_hms(read),
+            { let n = (14 * 60 + 27 - read) / 5; std::format!("{n} ledger{}", if n == 1 { "" } else { "s" }) },
+            usd(r.taken),
+            usd(r.back),
+            usd(YB_DEPOSIT),
+        );
+        assert!(at < (14 * 60 + 27) / 5, "{name}: before the borrow's ledger");
+        // all of it, less the bounty (capped at 25 USDC) for whoever read it
+        assert!(r.back >= YB_DEPOSIT - 26 * ONE, "{name}: all of it back");
+        assert!((r.taken - YB_BORROW).abs() < 2 * ONE, "{name}: the real borrow");
+    }
+    std::println!(
+        "no Postern: attacker took {} USDC; depositor got back {} of {}",
+        usd(plain.taken),
+        usd(plain.back),
+        usd(YB_DEPOSIT)
+    );
+    assert!(plain.taken > early.taken + YB_DEPOSIT * 9 / 10);
+    assert!(plain.back < YB_DEPOSIT / 3, "most of it stuck behind bad debt");
+}
