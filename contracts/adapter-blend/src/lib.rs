@@ -50,7 +50,7 @@ use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FIRM, SEV_FULL, SEV
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contractclient, contracterror, contractimpl, contracttype, panic_with_error, token, vec, Address, BytesN,
-    Env, Executable, IntoVal, Symbol, Val, Vec,
+    Env, Executable, IntoVal, Map, Symbol, TryFromVal, Val, Vec,
 };
 
 pub mod pool {
@@ -58,6 +58,39 @@ pub mod pool {
 }
 pub mod backstop {
     soroban_sdk::contractimport!(file = "../../vendor/blend/backstop.wasm");
+}
+
+/// What the adapter reads from a backstop's `pool_data`, by field name, so
+/// both shapes work: Blend v2 returns `{blnd, q4w_pct, shares,
+/// token_spot_price, tokens, usdc}`; BLNT V3's backstop returns
+/// `{active_value, q4w_pct, tiers}` (read on mainnet, backstop CAHCUKBP...).
+pub struct BackstopRead {
+    /// Share of backstop deposits queued for withdrawal, SCALAR_7.
+    pub q4w_pct: i128,
+    /// Backstop value in USDC, 7 decimals, when the shape gives one.
+    pub value: Option<i128>,
+}
+
+pub fn read_backstop(env: &Env, backstop: &Address, pool: &Address) -> BackstopRead {
+    let m: Map<Symbol, Val> =
+        env.invoke_contract(backstop, &Symbol::new(env, "pool_data"), vec![env, pool.into_val(env)]);
+    let num = |k: &str| {
+        m.get(Symbol::new(env, k))
+            .and_then(|v| i128::try_from_val(env, &v).ok())
+    };
+    let q4w_pct = num("q4w_pct").expect("backstop pool_data has no q4w_pct");
+    let value = if let Some(v) = num("active_value") {
+        Some(v)
+    } else {
+        match (num("tokens"), num("token_spot_price"), num("usdc")) {
+            // its LP tokens at the backstop's spot price
+            (Some(t), Some(p), _) if p > 0 => Some(math::mul_div_floor(env, t, p, SCALAR_7)),
+            // or its USDC leg (20% of a Comet 80/20 pool) times five
+            (_, _, Some(u)) => Some(u.checked_mul(5).expect("overflow")),
+            _ => None,
+        }
+    };
+    BackstopRead { q4w_pct, value }
 }
 
 /// Blend v2 fixed point scale for b_rate and d_rate.
@@ -397,18 +430,12 @@ impl BlendAdapter {
         // (d) first-loss cover: the backstop against the pool's debt
         if params.backstop_min_bps > 0 {
             let backstop_addr: Address = get(&env, Key::Backstop);
-            let bd = backstop::Client::new(&env, &backstop_addr).pool_data(&pool_addr);
+            let bd = read_backstop(&env, &backstop_addr, &pool_addr);
             let decimals = oracle.try_decimals().ok().and_then(|r| r.ok());
-            match decimals {
-                Some(d) if d <= 30 => {
-                    // backstop value in USDC (7 decimals): its LP tokens at the
-                    // backstop's spot price, or its USDC leg (20% of a Comet
-                    // 80/20 pool) times five when no spot price is kept
-                    let bvalue = if bd.token_spot_price > 0 {
-                        math::mul_div_floor(&env, bd.tokens, bd.token_spot_price, SCALAR_7)
-                    } else {
-                        bd.usdc.checked_mul(5).expect("overflow")
-                    };
+            match (decimals, bd.value) {
+                (_, None) => reasons.push_back(Symbol::new(&env, "backstop_unread")),
+                (Some(d), Some(bvalue)) if d <= 30 => {
+                    // backstop value in USDC (7 decimals), see read_backstop
                     let scale = 10i128.checked_pow(d).expect("overflow");
                     let debt7 = math::mul_div_floor(&env, debt, SCALAR_7, scale);
                     if bvalue.checked_mul(BPS).expect("overflow")
@@ -453,7 +480,7 @@ impl BlendAdapter {
         }
 
         let backstop_addr: Address = get(&env, Key::Backstop);
-        let bd = backstop::Client::new(&env, &backstop_addr).pool_data(&pool_addr);
+        let bd = read_backstop(&env, &backstop_addr, &pool_addr);
         let q4w_bps = bd.q4w_pct / 1_000;
         if q4w_bps >= params.q4w_full_bps as i128 {
             out.push_back(sig(&env, "q4w", SEV_FULL, q4w_bps, params.q4w_full_bps as i128, true));

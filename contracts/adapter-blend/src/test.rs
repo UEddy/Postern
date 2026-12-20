@@ -10,9 +10,10 @@ use postern_demo_oracle::{DemoOracle, DemoOracleClient};
 use postern_shared::{SEV_FIRM, SEV_FULL, SEV_SLOW};
 use postern_vault::{PosternVault, PosternVaultClient, Tier, ST_EXITED, ST_OPEN, ST_STAGED};
 use soroban_sdk::{
+    contract, contractimpl, symbol_short,
     testutils::{Address as _, BytesN as _, Ledger as _},
     token::{StellarAssetClient, TokenClient},
-    vec, Address, BytesN, Env, String, Symbol, Vec,
+    vec, Address, BytesN, Env, IntoVal, Map, String, Symbol, Val, Vec,
 };
 
 mod backstop {
@@ -1079,6 +1080,66 @@ fn screen_checks_backstop_against_pool_debt() {
         "{:?}",
         s.reasons
     );
+}
+
+/// A backstop with BLNT V3's `pool_data` shape (read from mainnet backstop
+/// CAHCUKBP...): `{active_value, q4w_pct, tiers}`.
+#[contract]
+pub struct BlntShapeBackstop;
+
+#[contractimpl]
+impl BlntShapeBackstop {
+    pub fn set(env: Env, active_value: i128, q4w_pct: i128) {
+        env.storage().instance().set(&symbol_short!("av"), &active_value);
+        env.storage().instance().set(&symbol_short!("q4w"), &q4w_pct);
+    }
+    pub fn pool_data(env: Env, _pool: Address) -> Map<Symbol, Val> {
+        let av: i128 = env.storage().instance().get(&symbol_short!("av")).unwrap();
+        let q: i128 = env.storage().instance().get(&symbol_short!("q4w")).unwrap();
+        let mut m = Map::new(&env);
+        m.set(Symbol::new(&env, "active_value"), av.into_val(&env));
+        m.set(Symbol::new(&env, "q4w_pct"), q.into_val(&env));
+        m.set(Symbol::new(&env, "tiers"), Vec::<Val>::new(&env).into_val(&env));
+        m
+    }
+}
+
+#[test]
+fn reads_a_blnt_v3_shaped_backstop() {
+    let w = world();
+    let p1 = new_pool(&w, &w.oracle.address, false);
+    borrow(&w, &p1, 50_000 * ONE);
+    let bs = w.env.register(BlntShapeBackstop, ());
+    let bsc = BlntShapeBackstopClient::new(&w.env, &bs);
+    let make = |min_bps: u32| {
+        let a = w.env.register(
+            BlendAdapter,
+            (
+                Address::generate(&w.env),
+                p1.clone(),
+                w.usdc.clone(),
+                bs.clone(),
+                BlendParams {
+                    backstop_min_bps: min_bps,
+                    ..params(&w)
+                },
+            ),
+        );
+        BlendAdapterClient::new(&w.env, &a)
+    };
+    // 10,000 USDC of cover against 50,000 of debt: 20%
+    bsc.set(&(10_000 * ONE), &0);
+    assert!(make(500).screen().pass);
+    let thin = make(3_000).screen();
+    assert!(
+        thin.reasons.contains(Symbol::new(&w.env, "backstop_thin")),
+        "{:?}",
+        thin.reasons
+    );
+    // the queue is read from the same shape: 30% queued fires q4w in full
+    bsc.set(&(10_000 * ONE), &3_000_000);
+    let a = make(500);
+    assert!(has(&a.read_signals(), &w.env, "q4w", SEV_FULL));
 }
 
 #[test]

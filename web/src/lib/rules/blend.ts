@@ -140,13 +140,19 @@ export async function readBlend(chain: Chain, pool: string, p: BlendScreenParams
   for (const r of rows) {
     if (r.price !== null) debt += div(r.borrowedFloor, r.price, 10n ** BigInt(r.decimals));
   }
+  // Blend v2's pool_data is {tokens, token_spot_price, usdc, ...}; BLNT V3's
+  // backstop returns {active_value, q4w_pct, tiers}. Read whichever is there,
+  // as the adapter's read_backstop does.
   let backstopValue: bigint | null = null;
   if (bd) {
-    const spot = big(bd.token_spot_price);
-    backstopValue = spot > 0n ? div(big(bd.tokens), spot, SCALAR_7) : big(bd.usdc) * 5n;
+    if (bd.active_value !== undefined) backstopValue = big(bd.active_value);
+    else if (bd.token_spot_price !== undefined && big(bd.token_spot_price) > 0n && bd.tokens !== undefined)
+      backstopValue = div(big(bd.tokens), big(bd.token_spot_price), SCALAR_7);
+    else if (bd.usdc !== undefined) backstopValue = big(bd.usdc) * 5n;
   }
   if (p.backstopMinBps && p.backstopMinBps > 0) {
-    if (odec === undefined || odec > 30) reasons.push("oracle_no_decimals");
+    if (backstopValue === null) reasons.push("backstop_unread");
+    else if (odec === undefined || odec > 30) reasons.push("oracle_no_decimals");
     else {
       const debt7 = div(debt, SCALAR_7, 10n ** BigInt(odec));
       if ((backstopValue ?? 0n) * BPS < debt7 * BigInt(p.backstopMinBps)) reasons.push("backstop_thin");
