@@ -64,18 +64,23 @@ function demoRounds(): [string, string][] {
   return out;
 }
 
+const RESTAMP_AGE = 120;
+
 async function restampStale(k: Keypair) {
   for (const [o, a] of demoRounds()) {
     const s = await specFor(o);
+    // re-post rounds older than RESTAMP_AGE, so they stay under the demo
+    // oracles' 15-minute max age until the next run of a 10-minute schedule
     let fresh = false;
     try {
-      fresh = (await N.view(k.publicKey(), o, s, "lastprice", { asset: { tag: "Stellar", values: [a] } })) != null;
+      const pd: any = await N.view(k.publicKey(), o, s, "lastprice", { asset: { tag: "Stellar", values: [a] } });
+      fresh = pd != null && Date.now() / 1000 - Number(pd.timestamp) < RESTAMP_AGE;
     } catch {
       fresh = false;
     }
     if (fresh) continue;
     const r = await N.call(k, o, s, "restamp", { asset: a }, `restamp ${o.slice(0, 6)}`);
-    say(`${o.slice(0, 8)} restamped a stale demo round  (tx ${r.hash})`);
+    say(`${o.slice(0, 8)} restamped a demo round  (tx ${r.hash})`);
   }
 }
 

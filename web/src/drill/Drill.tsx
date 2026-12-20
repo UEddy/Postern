@@ -234,10 +234,11 @@ function Console({ d }: { d: DrillDeployment }) {
       <div className={`price ${off ? "off" : ""}`}>
         <p className="w-label">XLM on Target's oracle</p>
         <p className="price-big num">
-          {s.price === null ? "stale" : price(s.price)}
+          {s.price === null ? "–" : price(s.price)}
           <span> dUSDC</span>
         </p>
         <p className="ash small">
+          {s.price === null ? "No round in the last 15 minutes; the next step re-posts it. " : ""}
           Postern's reference {price(s.reference)}
           {s.deviationBps !== null && s.deviationBps > 0 ? ` · ${(s.deviationBps / 100).toFixed(0)}% off` : ""}
         </p>
