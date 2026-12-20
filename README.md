@@ -10,7 +10,7 @@ Postern is an exit layer for Stellar DeFi. It holds a wallet's or treasury's pos
 
 **Try the attack yourself.** The [drill page](https://trypostern.vercel.app/drill.html) lets anyone post a poisoned XLM price to a testnet pool's oracle and poke Postern: it leaves the pool on the first read, and the exit receipt names the visitor's key. About a minute, no wallet.
 
-**Money it can guard today.** On mainnet at ledger 66,094,726, venues that Postern has adapters for and whose entry screen they pass hold about $236M: $96.0M supplied to Blend Fixed v2.1 and $139.6M in the two Upshift-code vaults. $17.3M of it is USDC that users keep in the two DeFindex vaults named Meru, which invest in those same venues ([the market](#the-market)).
+**The market.** On mainnet at ledger 66,094,726, venues that Postern has adapters for and whose entry screen they pass hold about $236M: $96.0M supplied to Blend Fixed v2.1 and $139.6M in the two Upshift-code vaults, including $17.3M of USDC that users keep in the two DeFindex vaults named Meru. At today's liquidity, one Postern vault has room for about $688K across Fixed v2.1 and Gami Labs earnUSDC, plus Sentora USDC, whose $104.1M is all idle and redeemable now ([the market](#the-market)).
 
 **Breadth.** Five protocols, 26 on-chain exit rules, staged and full exits, a held bounty that pays nobody for a spike, and six replayed scenarios, of which the YieldBlox oracle attack is one.
 
@@ -40,9 +40,27 @@ From Stellar mainnet at ledger 66,094,726 (20 Dec 2026), in the snapshot the Poo
 
 The DeFindex rows sit inside the others: the Meru vault's strategies supply USDC to Blend Fixed v2.1 (and to the YieldBlox pool, now on ice), and Meru Earn USDC's go to Gami, Sentora, Fixed v2.1 and two Precept pools. So the first two rows, about $236M, are the total; about two thirds of it is USDC. Meru is the clearest case for Postern: a USDC wallet for small businesses and remote workers, whose users' deposits sit in vaults that Postern's DeFindex adapter reads today, one of which still holds a strategy in a pool on ice.
 
+**What one Postern vault can hold today.** Postern sizes each position to what the venue can pay back at once, so its room follows the venue's liquidity:
+
+| Venue | Room today | Limit behind it |
+|---|---|---|
+| Blend Fixed v2.1, USDC | about $464K | the position stays under 20% of the pool's free USDC, its own deposit included ($1.86M free before it) |
+| Gami Labs earnUSDC | about $224K | the vault's idle balance ($111.9K) covers at least half the position |
+| Sentora USDC | up to its $104.1M | all of it is idle, so every share can be redeemed now |
+
+The room grows with the venues: each $1M of new free USDC in Fixed v2.1 adds $250K of room.
+
 **What it has cost.** YieldBlox, 22 Feb 2026: over $10M drained, $1M in USDC and $9.85M in XLM borrowed against a poisoned price, in about seven transactions ([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain)). Today 10 of the 18 DeFindex vaults that hold real money have a paused strategy.
 
-**How Postern earns.** A fee on yield above the high water mark, set per vault and paid to the maintainer in shares (10% in the demo tier). It grows with the money guarded: on Meru's $17.3M, each point of yield is about $173,000 a year, and a 10% fee is about $17,300 of that. A wallet pays nothing up front; its users pay only out of what they earn. Set against that, a YieldBlox-style event costs the depositors in that pool their principal.
+**How Postern earns.** A fee on yield above the high water mark, set per vault and paid to the maintainer in shares (10% in the demo tier). A wallet pays nothing up front; its users pay only out of what they earn. Projected at a 10% yield (Gami's realized rate for earnUSDC, as its page showed on 19 Dec 2026):
+
+| Money guarded | Yield a year | Postern's 10% fee a year |
+|---|---|---|
+| $688K, the room in Fixed v2.1 and earnUSDC today | $68,800 | $6,880 |
+| $17.3M, Meru's two DeFindex vaults | $1.73M | $173,000 |
+| $236M, every venue that passes the screen today | $23.6M | $2.36M |
+
+Set against that, a YieldBlox-style event costs the depositors in that pool their principal.
 
 ## For the judges
 
