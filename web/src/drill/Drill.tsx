@@ -12,11 +12,11 @@ import {
   type DrillDeployment,
   type DrillState,
 } from "../lib/drill.ts";
-import type { Receipt } from "../lib/vault.ts";
+import { lastCheck, type Receipt } from "../lib/vault.ts";
 import { accountExists, burner, friendbot, type Signer } from "../lib/wallet.ts";
 import { ThemeToggle } from "../ui/Theme.tsx";
 import { Wordmark } from "../ui/Mark.tsx";
-import { units } from "../ui/format.ts";
+import { ledgersAgo, units } from "../ui/format.ts";
 import { RULE } from "../ui/words.ts";
 
 const EXPLORER = NETWORKS.testnet.explorer;
@@ -111,10 +111,13 @@ function Console({ d }: { d: DrillDeployment }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string; hash?: string } | null>(null);
   const [mine, setMine] = useState<number | null>(null);
+  const [checked, setChecked] = useState<number | null>(null);
 
   const refresh = useCallback(async () => {
     try {
-      setS(await readDrill(chain, d));
+      const next = await readDrill(chain, d);
+      setS(next);
+      lastCheck(chain, d.contracts.vault, next.vault.adapters.length).then(setChecked, () => {});
     } catch (e: any) {
       setNote({ ok: false, text: `Could not read the drill. ${e?.message ?? e}` });
     }
@@ -221,6 +224,12 @@ function Console({ d }: { d: DrillDeployment }) {
   return (
     <div className="console">
       <p className="console-label">DRILL · TESTNET</p>
+      {checked && (
+        <p className="ash small checked">
+          A keeper on GitHub Actions reads this vault every 10 minutes. Last read {ledgersAgo(s.vault.ledger - checked)}, at
+          ledger {checked.toLocaleString("en-US")}.
+        </p>
+      )}
 
       <div className={`price ${off ? "off" : ""}`}>
         <p className="w-label">XLM on Target's oracle</p>

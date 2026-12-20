@@ -8,6 +8,7 @@ import {
   getTestFunds,
   keepDemoPricesFresh,
   readUser,
+  lastCheck,
   readVault,
   statementCsv,
   withdraw,
@@ -24,7 +25,7 @@ import {
 } from "../lib/wallet.ts";
 import { Mark } from "../ui/Mark.tsx";
 import { RULE } from "../ui/words.ts";
-import { pct, shortId, units } from "../ui/format.ts";
+import { ledgersAgo, pct, shortId, units } from "../ui/format.ts";
 
 const dep = dep0 as unknown as Deployment;
 const VAULT =
@@ -60,11 +61,13 @@ export function Widget() {
   const [mode, setMode] = useState<Mode>("idle");
   const [amount, setAmount] = useState("");
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [checked, setChecked] = useState<number | null>(null);
 
   const refresh = useCallback(async () => {
     try {
       const s = await readVault(chain, VAULT);
       setV(s);
+      lastCheck(chain, VAULT, s.adapters.length).then(setChecked, () => {});
       if (signer)
         setU(
           await readUser(
@@ -360,6 +363,11 @@ export function Widget() {
           <span> dUSDC</span>
         </motion.p>
         <Split v={v} total={total} names={names} />
+        {v && checked && (
+          <p className="w-checked">
+            A keeper last read these pools {ledgersAgo(v.ledger - checked)}.
+          </p>
+        )}
         {signer && v && v.receipts.length > 0 && (
           <button className="w-chip" onClick={() => setSheet("receipts")}>
             <span className="tick" />

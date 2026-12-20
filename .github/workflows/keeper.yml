@@ -1,0 +1,34 @@
+# A keeper for the testnet vaults (demo/testnet/src/keeper.ts), so they are
+# watched without anyone at a keyboard: every 10 minutes it restamps stale
+# demo oracle rounds, pokes while a rule fires, reopens pools that have been
+# quiet long enough and keeps references moving. Testnet only; with no
+# POSTERN_KEEPER_SECRET set it uses a fresh friendbot key each run.
+name: keeper
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: keeper
+  cancel-in-progress: false
+jobs:
+  keep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        working-directory: demo/testnet
+        run: npm ci
+      - name: Keep watch (4 rounds a minute apart)
+        working-directory: demo/testnet
+        env:
+          POSTERN_KEEPER_ROUNDS: "4"
+          POSTERN_KEEPER_SECONDS: "60"
+          POSTERN_KEEPER_SECRET: ${{ secrets.POSTERN_KEEPER_SECRET }}
+        run: npm run --silent keeper

@@ -12,15 +12,21 @@
 //   - when money waits in the vault and a simulation shows `deploy_idle`
 //     would put some to work, it calls it;
 //   - once an hour it calls `update`, so drain readings and price references
-//     keep moving.
+//     keep moving;
+//   - before any of that, it restamps the demo oracles' rounds that have gone
+//     stale (same prices, new time), because on testnet a stale demo price
+//     would read as a danger sign of its own. A real oracle needs no restamp.
 // Calls that would do nothing are skipped, so a quiet vault costs nothing.
 //
 // Key: POSTERN_KEEPER_SECRET (a testnet secret key, kept in memory only), or
 // a fresh friendbot key for this run. Vaults: POSTERN_VAULTS (comma
-// separated), or the vaults in deployments/testnet.json and
-// deployments/aquarius-testnet.json. POSTERN_KEEPER_SECONDS sets the round
+// separated), or the vaults in deployments/testnet.json,
+// deployments/aquarius-testnet.json and deployments/drill-testnet.json. POSTERN_KEEPER_SECONDS sets the round
 // length (default 30); POSTERN_KEEPER_ROUNDS stops after that many rounds
 // (default: run until stopped).
+//
+// .github/workflows/keeper.yml runs it on GitHub Actions every 10 minutes,
+// so the testnet vaults are watched without anyone at a keyboard.
 import { Keypair, contract } from "@stellar/stellar-sdk/axios";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -28,13 +34,55 @@ import { fileURLToPath } from "node:url";
 import * as N from "./net.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
-const spec = contract.Spec.fromWasm(readFileSync(join(ROOT, "target/wasm32v1-none/release/postern_vault.wasm")));
 const ST_OPEN = 0;
+const DEPLOYMENTS = ["deployments/testnet.json", "deployments/aquarius-testnet.json", "deployments/drill-testnet.json"];
+
+// Each vault's interface, read from its Wasm on chain, so the keeper runs
+// without a local contract build (as on GitHub Actions).
+const specs = new Map<string, contract.Spec>();
+async function specFor(id: string): Promise<contract.Spec> {
+  let s = specs.get(id);
+  if (!s) {
+    s = await N.specOf(id);
+    specs.set(id, s);
+  }
+  return s;
+}
+
+/** Demo oracle rounds the recorded deployments read: [oracle, asset]. */
+function demoRounds(): [string, string][] {
+  const out: [string, string][] = [];
+  for (const f of DEPLOYMENTS) {
+    const p = join(ROOT, f);
+    if (!existsSync(p)) continue;
+    const c = JSON.parse(readFileSync(p, "utf8")).contracts ?? {};
+    for (const o of [c.oracle, c.oracle_drill, c.oracle_calm]) {
+      if (!o) continue;
+      for (const a of [c.dUSDC, c.xlm]) if (a) out.push([o, a]);
+    }
+  }
+  return out;
+}
+
+async function restampStale(k: Keypair) {
+  for (const [o, a] of demoRounds()) {
+    const s = await specFor(o);
+    let fresh = false;
+    try {
+      fresh = (await N.view(k.publicKey(), o, s, "lastprice", { asset: { tag: "Stellar", values: [a] } })) != null;
+    } catch {
+      fresh = false;
+    }
+    if (fresh) continue;
+    const r = await N.call(k, o, s, "restamp", { asset: a }, `restamp ${o.slice(0, 6)}`);
+    say(`${o.slice(0, 8)} restamped a stale demo round  (tx ${r.hash})`);
+  }
+}
 
 function vaults(): string[] {
   if (process.env.POSTERN_VAULTS) return process.env.POSTERN_VAULTS.split(",").map((v) => v.trim()).filter(Boolean);
   const out: string[] = [];
-  for (const f of ["deployments/testnet.json", "deployments/aquarius-testnet.json"]) {
+  for (const f of DEPLOYMENTS) {
     const p = join(ROOT, f);
     if (existsSync(p)) {
       const d = JSON.parse(readFileSync(p, "utf8"));
@@ -49,6 +97,7 @@ const say = (s: string) => console.log(`${stamp()}  ${s}`);
 
 async function round(k: Keypair, vault: string, lastUpdate: Map<string, number>, lastPoke: Map<string, number>) {
   const me = k.publicKey();
+  const spec = await specFor(vault);
   const [views, tier] = await Promise.all([N.view(me, vault, spec, "adapters"), N.view(me, vault, spec, "tier")]);
   const ledger = (await N.server.getLatestLedger()).sequence;
   const firing = views.some((a: any) => !a.readable || a.signals.length > 0);
@@ -95,6 +144,11 @@ async function main() {
   const lastUpdate = new Map<string, number>();
   const lastPoke = new Map<string, number>();
   for (let n = 1; rounds === 0 || n <= rounds; n++) {
+    try {
+      await restampStale(k);
+    } catch (e: any) {
+      say(`restamp failed: ${String(e.message ?? e).slice(0, 120)}`);
+    }
     for (const v of list) {
       try {
         await round(k, v, lastUpdate, lastPoke);

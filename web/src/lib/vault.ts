@@ -1,5 +1,5 @@
 // Reads and actions for one Postern vault on testnet.
-import { Asset, Contract, Keypair, Operation, nativeToScVal } from "@stellar/stellar-sdk";
+import { Address, Asset, Contract, Keypair, Operation, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { Chain, addr, asAddr, big, i128, sep40 } from "./chain.ts";
 import { burnerFrom, friendbot, send, type Signer } from "./wallet.ts";
 
@@ -244,4 +244,34 @@ function units7(v: bigint | number | string) {
   const b = BigInt(v);
   const s = (b < 0n ? -b : b).toString().padStart(8, "0");
   return `${b < 0n ? "-" : ""}${s.slice(0, -7)}.${s.slice(-7)}`;
+}
+
+/**
+ * The ledger of the vault's latest reading of its pools: every poke (and a
+ * deposit or reopen that reads rules) records it per adapter as `last_obs`.
+ * Read straight from the vault's storage, so it shows whether a keeper is
+ * watching. null when no adapter has been read yet.
+ */
+export async function lastCheck(chain: Chain, vault: string, adapters: number): Promise<number | null> {
+  const keys = Array.from({ length: adapters }, (_, i) =>
+    xdr.LedgerKey.contractData(
+      new xdr.LedgerKeyContractData({
+        contract: new Address(vault).toScAddress(),
+        key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("State"), xdr.ScVal.scvU32(i)]),
+        durability: xdr.ContractDataDurability.persistent,
+      }),
+    ),
+  );
+  if (!keys.length) return null;
+  const res = await chain.server.getLedgerEntries(...keys);
+  let best = 0;
+  for (const e of res.entries) {
+    try {
+      const v = scValToNative((e.val as any).contractData.val);
+      best = Math.max(best, Number(v?.last_obs ?? 0));
+    } catch {
+      // an entry that does not decode is skipped
+    }
+  }
+  return best || null;
 }

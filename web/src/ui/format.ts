@@ -36,3 +36,11 @@ export function ago(iso: string): string {
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
   return `${Math.round(s / 86400)} days ago`;
 }
+
+/** "4 min ago" from a ledger gap (Stellar closes a ledger about every 5 s). */
+export function ledgersAgo(gap: number): string {
+  const s = Math.max(0, gap) * 5;
+  if (s < 90) return "just now";
+  if (s < 5400) return `${Math.round(s / 60)} min ago`;
+  return `${Math.round(s / 3600)} h ago`;
+}

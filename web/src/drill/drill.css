@@ -81,6 +81,9 @@
   letter-spacing: 0.12em;
   color: var(--ash);
 }
+.checked {
+  margin: -6px 0 16px;
+}
 .w-label {
   margin: 0;
   color: var(--ash);
