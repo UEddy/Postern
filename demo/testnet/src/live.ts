@@ -219,7 +219,7 @@ async function main() {
   say(`keeper poke at ledger ${p1.ledger}: exits ${p1.ret} (rule seen, hold starts)  (tx ${p1.hash})`);
   await N.waitLedgers(3);
   await prices();
-  const p2 = await harvest(dfx, "DeFindex keeper harvest (poke 2)");
+  const p2 = await harvest(dfx, "harvest call on the strategy (poke 2)");
   say(`a harvest on the DeFindex strategy at ledger ${p2.ledger} pokes Postern  (tx ${p2.hash})`);
   const count = await N.view(admin.publicKey(), vaultId, S.vault, "receipt_count");
   for (let i = 0; i < Number(count); i++) {

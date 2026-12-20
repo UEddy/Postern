@@ -159,8 +159,9 @@ pub struct BlendParams {
     pub drain_slow_bps: u32,
     /// Free liquidity fell this much (bps) since the stored reading: full. 0 = off.
     pub drain_full_bps: u32,
-    /// Screen: the backstop must be worth at least this share (bps) of the
-    /// pool's total debt. 0 = off.
+    /// Screen: warn (`backstop_thin`) when the backstop is worth less than
+    /// this share (bps) of the pool's total debt. A warning, not a refusal.
+    /// 0 = off.
     pub backstop_min_bps: u32,
     /// Screen: the pool's code must be one of these builds (Wasm hashes), so
     /// an unknown or upgradeable fork fails. Empty = off.
@@ -433,7 +434,7 @@ impl BlendAdapter {
             let bd = read_backstop(&env, &backstop_addr, &pool_addr);
             let decimals = oracle.try_decimals().ok().and_then(|r| r.ok());
             match (decimals, bd.value) {
-                (_, None) => reasons.push_back(Symbol::new(&env, "backstop_unread")),
+                (_, None) => warnings.push_back(Symbol::new(&env, "backstop_unread")),
                 (Some(d), Some(bvalue)) if d <= 30 => {
                     // backstop value in USDC (7 decimals), see read_backstop
                     let scale = 10i128.checked_pow(d).expect("overflow");
@@ -441,7 +442,10 @@ impl BlendAdapter {
                     if bvalue.checked_mul(BPS).expect("overflow")
                         < debt7.checked_mul(params.backstop_min_bps as i128).expect("overflow")
                     {
-                        reasons.push_back(Symbol::new(&env, "backstop_thin"));
+                        // a warning, not a refusal: on mainnet today even
+                        // Blend's main pool sits under the line (Fixed v2.1:
+                        // about 0.9% at ledger 66,092,970)
+                        warnings.push_back(Symbol::new(&env, "backstop_thin"));
                     }
                 }
                 _ => reasons.push_back(Symbol::new(&env, "oracle_no_decimals")),

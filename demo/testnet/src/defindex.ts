@@ -161,8 +161,8 @@ async function restamp(c: Inputs, k: Keypair) {
 /** All five steps in a row (no exit fires: the pool is healthy). */
 export async function runDefindex(c: Inputs) {
   const d = await startDefindex(c);
-  const hv = await harvest(d, "keeper harvests");
-  say(`DeFindex keeper harvest runs Postern's checks (tx ${hv.hash})`);
+  const hv = await harvest(d, "harvest call on the strategy");
+  say(`a harvest call, the one DeFindex keepers make, runs Postern's checks (tx ${hv.hash})`);
   const wd = await finishDefindex(d);
   return dfxRecord(d, { defindex_harvest: hv.hash, defindex_withdraw: wd.hash });
 }

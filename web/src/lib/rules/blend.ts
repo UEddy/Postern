@@ -151,11 +151,11 @@ export async function readBlend(chain: Chain, pool: string, p: BlendScreenParams
     else if (bd.usdc !== undefined) backstopValue = big(bd.usdc) * 5n;
   }
   if (p.backstopMinBps && p.backstopMinBps > 0) {
-    if (backstopValue === null) reasons.push("backstop_unread");
+    if (backstopValue === null) warnings.push("backstop_unread");
     else if (odec === undefined || odec > 30) reasons.push("oracle_no_decimals");
     else {
       const debt7 = div(debt, SCALAR_7, 10n ** BigInt(odec));
-      if ((backstopValue ?? 0n) * BPS < debt7 * BigInt(p.backstopMinBps)) reasons.push("backstop_thin");
+      if ((backstopValue ?? 0n) * BPS < debt7 * BigInt(p.backstopMinBps)) warnings.push("backstop_thin"); // a warning, not a refusal
     }
   }
 

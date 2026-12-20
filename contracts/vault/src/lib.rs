@@ -779,16 +779,38 @@ impl PosternVault {
         }
         let tier = st::tier(env);
         let limits = st::limits(env);
-        let (nav, _) = Self::nav_readable(env);
+        let adapters = st::adapters(env);
+        // One read of every position, used for the vault's value and below.
+        let mut values: Vec<Option<i128>> = Vec::new(env);
+        let mut nav = st::idle(env);
+        for a in adapters.iter() {
+            let v = AdapterClient::new(env, &a)
+                .try_position_value()
+                .ok()
+                .and_then(|r| r.ok());
+            if let Some(x) = v {
+                nav = nav.checked_add(x).expect("overflow");
+            }
+            values.push_back(v);
+        }
         let nav_cap = math::mul_div_floor(env, nav, tier.max_share_bps as i128, 10_000);
 
-        // Room per eligible adapter.
+        // Room per eligible adapter: open, no rule seen at the last poke
+        // (`poke` keeps the rules; reading them again here would push a
+        // deposit that arrives through another protocol, such as a DeFindex
+        // rebalance, over Soroban's per-transaction budget), and passing its
+        // entry screen now.
         let mut eligible: Vec<(Address, i128)> = Vec::new(env);
-        for (i, a) in st::adapters(env).iter().enumerate() {
+        for (i, a) in adapters.iter().enumerate() {
             let i = i as u32;
-            if st::adapter_state(env, i).status != ST_OPEN {
+            let state = st::adapter_state(env, i);
+            if state.status != ST_OPEN || !state.first_seen.is_empty() {
                 continue;
             }
+            let value = match values.get_unchecked(i) {
+                Some(v) => v,
+                None => continue,
+            };
             let c = AdapterClient::new(env, &a);
             let screen_ok = c
                 .try_screen()
@@ -796,19 +818,9 @@ impl PosternVault {
                 .and_then(|r| r.ok())
                 .map(|s| s.pass)
                 .unwrap_or(false);
-            let quiet = c
-                .try_read_signals()
-                .ok()
-                .and_then(|r| r.ok())
-                .map(|v| v.is_empty())
-                .unwrap_or(false);
-            if !screen_ok || !quiet {
+            if !screen_ok {
                 continue;
             }
-            let value = match c.try_position_value() {
-                Ok(Ok(v)) => v,
-                _ => continue,
-            };
             let mut room = limits.get_unchecked(i) - value;
             let by_nav = nav_cap - value;
             if by_nav < room {

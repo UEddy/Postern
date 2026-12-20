@@ -46,6 +46,8 @@ export const WARNING: Record<string, string> = {
   operator_reported_aum: "Part of the money is in operator wallets",
   withdraw_needs_strategy_unwind: "Withdrawals unwind the vault's strategies",
   upgradeable: "The vault's admin can replace its code",
+  backstop_thin: "The backstop is worth less than 5% of what the pool has lent out",
+  backstop_unread: "The backstop's size could not be read",
 };
 
 export const RULE: Record<string, { name: string; unit: "bps" | "raw" | "none"; what: string }> = {

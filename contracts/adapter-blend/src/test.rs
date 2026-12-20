@@ -1075,10 +1075,12 @@ fn screen_checks_backstop_against_pool_debt() {
         },
     );
     let s = adapter(&w, &strict, 0).screen();
+    // a thin backstop is a warning: the pool still passes
+    assert!(s.pass, "{:?}", s.reasons);
     assert!(
-        s.reasons.contains(Symbol::new(&w.env, "backstop_thin")),
+        s.warnings.contains(Symbol::new(&w.env, "backstop_thin")),
         "{:?}",
-        s.reasons
+        s.warnings
     );
 }
 
@@ -1132,9 +1134,9 @@ fn reads_a_blnt_v3_shaped_backstop() {
     assert!(make(500).screen().pass);
     let thin = make(3_000).screen();
     assert!(
-        thin.reasons.contains(Symbol::new(&w.env, "backstop_thin")),
+        thin.pass && thin.warnings.contains(Symbol::new(&w.env, "backstop_thin")),
         "{:?}",
-        thin.reasons
+        thin.warnings
     );
     // the queue is read from the same shape: 30% queued fires q4w in full
     bsc.set(&(10_000 * ONE), &3_000_000);
