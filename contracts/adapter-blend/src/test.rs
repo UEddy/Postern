@@ -432,7 +432,7 @@ fn screen_fails_thin_collateral_by_measured_exposure() {
 /// YieldBlox-style replay: an unscreened pool reads a thin asset through an
 /// oracle with no max age. The attacker posts a poisoned price for the thin
 /// asset and borrows the pool's USDC. The guarded vault never entered that
-/// pool; a plain supplier in it is left unable to withdraw.
+/// pool, and the attack leaves that pool unable to pay out a withdrawal.
 #[test]
 fn poisoned_rounds_screen_keeps_funds_out() {
     let w = world();
@@ -445,13 +445,13 @@ fn poisoned_rounds_screen_keeps_funds_out() {
     assert_eq!(adapter(&w, &g, 0).position_value(), 0);
     assert!(adapter(&w, &g, 1).position_value() > 0);
 
-    // a plain Blend supplier in the risky pool
-    let plain = user(&w, 10_000 * ONE);
+    // a supplier in the risky pool, used to test whether it can still pay out
+    let probe = user(&w, 10_000 * ONE);
     let rp = pool::Client::new(&w.env, &risky);
     rp.submit(
-        &plain,
-        &plain,
-        &plain,
+        &probe,
+        &probe,
+        &probe,
         &vec![
             &w.env,
             pool::Request {
@@ -498,11 +498,11 @@ fn poisoned_rounds_screen_keeps_funds_out() {
     );
     assert!(TokenClient::new(&w.env, &w.usdc).balance(&atk) >= drain);
 
-    // the plain supplier cannot get their 10,000 out
+    // the pool can no longer pay out 10,000
     let res = rp.try_submit(
-        &plain,
-        &plain,
-        &plain,
+        &probe,
+        &probe,
+        &probe,
         &vec![
             &w.env,
             pool::Request {

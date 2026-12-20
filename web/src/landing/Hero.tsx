@@ -317,7 +317,7 @@ export function Hero() {
           ))}
         </h1>
         <p id="heroline" style={{ opacity: 0 }}>
-          They guard a pool. Postern guards your money across every pool.
+          Postern guards your money across every pool.
         </p>
         <a
           id="herocta"

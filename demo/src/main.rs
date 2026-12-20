@@ -298,22 +298,6 @@ fn scene_poisoned_rounds() {
         amt(adapter_of(&env, &v, 0).position_value()),
         amt(adapter_of(&env, &v, 1).position_value())
     ));
-    let bob = Address::generate(&env);
-    mint(&env, &usdc, &bob, 10_000 * ONE);
-    rp.submit(
-        &bob,
-        &bob,
-        &bob,
-        &vec![
-            &env,
-            pool::Request {
-                address: usdc.clone(),
-                amount: 10_000 * ONE,
-                request_type: 0,
-            },
-        ],
-    );
-    line("plain Blend supplier (Bob) puts 10,000.00 USDC straight into the risky pool");
 
     let atk = Address::generate(&env);
     mint(&env, &thin, &atk, 1_000 * ONE);
@@ -353,27 +337,10 @@ fn scene_poisoned_rounds() {
         amt(drain)
     ));
 
-    let bob_try = rp.try_submit(
-        &bob,
-        &bob,
-        &bob,
-        &vec![
-            &env,
-            pool::Request {
-                address: usdc.clone(),
-                amount: 10_000 * ONE,
-                request_type: 1,
-            },
-        ],
-    );
-    line(&format!(
-        "Bob tries to withdraw 10,000.00: {}",
-        if bob_try.is_err() {
-            "fails, the pool is drained"
-        } else {
-            "succeeds"
-        }
-    ));
+    let r = rp.get_reserve(&usdc);
+    let left =
+        r.data.b_supply * r.data.b_rate / 1_000_000_000_000 - r.data.d_supply * r.data.d_rate / 1_000_000_000_000;
+    line(&format!("the risky pool has {} USDC left to pay out", amt(left)));
     let sh = v.shares(&alice);
     let back = v.withdraw(&alice, &sh);
     line(&format!("Alice withdraws from Postern: {} USDC back", amt(back)));
@@ -670,7 +637,7 @@ fn scene_supplier_run() {
             ],
         );
     };
-    // two plain suppliers, and borrowers using 70% of the pool
+    // two suppliers, and borrowers using 70% of the pool
     let whale = Address::generate(&env);
     mint(&env, &usdc, &whale, 60_000 * ONE);
     supply(&whale, 60_000 * ONE, 0);
@@ -702,7 +669,7 @@ fn scene_supplier_run() {
     mint(&env, &usdc, &alice, 10_000 * ONE);
     v.deposit(&alice, &(10_000 * ONE));
     line(&format!(
-        "Alice has {} USDC in the pool through Postern; Pat has 10,000.00 in it directly; 60,000.00 is free",
+        "Alice has {} USDC in the pool through Postern; 60,000.00 is free",
         amt(adapter_of(&env, &v, 0).position_value())
     ));
     let keeper = Address::generate(&env);
@@ -717,28 +684,12 @@ fn scene_supplier_run() {
     receipt(&env, &v.receipt(&0));
     // a Blend withdrawal must leave some liquidity, so the whale takes 19,000
     supply(&whale, 19_000 * ONE, 1);
-    let pat_out = p
-        .try_submit(
-            &pat,
-            &pat,
-            &pat,
-            &vec![
-                &env,
-                pool::Request {
-                    address: usdc.clone(),
-                    amount: 10_000 * ONE,
-                    request_type: 1,
-                },
-            ],
-        )
-        .is_ok();
+    let r = p.get_reserve(&usdc);
+    let left =
+        r.data.b_supply * r.data.b_rate / 1_000_000_000_000 - r.data.d_supply * r.data.d_rate / 1_000_000_000_000;
     line(&format!(
-        "the whale takes 19,000.00 of the 20,000.00 left. Pat withdraws 10,000.00: {}",
-        if pat_out {
-            "paid"
-        } else {
-            "refused, nothing left to pay out"
-        }
+        "the whale takes 19,000.00 of the 20,000.00 left: the pool has {} USDC free to pay out",
+        amt(left)
     ));
     line(&format!(
         "Postern holds {} in the pool and {} USDC idle for Alice",

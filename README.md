@@ -1,16 +1,16 @@
 # Postern
 
-**They guard a pool. Postern guards your money across every pool.**
+**Postern guards your money across every pool.**
 
-Postern is an exit layer for Stellar DeFi. It holds a wallet's or treasury's position in Blend, Upshift, DeFindex, Aquarius or Soroswap, reads each protocol's own on-chain danger signals, and leaves before the damage reaches its depositors: in stages for slow warnings, in full for hard ones. Every exit leaves a receipt on chain. Postern works from the depositor's side, in any pool, including ones that will never add a guard of their own.
+Postern is an exit layer for Stellar DeFi. It holds a wallet's or treasury's position in Blend, Upshift, DeFindex, Aquarius or Soroswap, reads each protocol's own on-chain danger signals, and leaves before the damage reaches its depositors: in stages for slow warnings, in full for hard ones. Every exit leaves a receipt on chain. Postern works from the depositor's side, so it needs nothing from the pool: no install, no admin role, no change to the pool's code.
 
 **A risk map of Stellar right now.** The [Pools page](https://trypostern.vercel.app/pools.html) runs Postern's entry screen on live mainnet data. At ledger 66,094,726 (20 Dec 2026): 10 of the 18 DeFindex vaults that hold real money have a paused strategy; every Precept-build pool fails the oracle check (its oracle sets no maximum price age); YieldBlox is on ice; and only one Blend-family pool, Fixed v2.1, passes, with a warning that its backstop is 0.9% of what it has lent out.
 
 **Real protocol contracts working with it, on testnet.** A DeFindex vault created by DeFindex's own factory invested through Postern's strategy, and a harvest call, the one DeFindex keepers make, set off a full exit from Blend while that money sat in the pool. A real Aquarius pool, created by Aquarius' own router, lost 89% of its reserves when a large provider withdrew, and Postern exited it and paid the keeper in both tokens. A Soroswap pair made by Soroswap's router took a large swap, and Postern exited it the same way. Upshift's mainnet vault code, deployed on testnet, exited on a pending admin change.
 
-**Breadth, not one story.** Five protocols, 26 on-chain exit rules, staged and full exits, a held bounty that pays nobody for a spike, and six replayed scenarios, of which the YieldBlox oracle attack is one.
+**Breadth.** Five protocols, 26 on-chain exit rules, staged and full exits, a held bounty that pays nobody for a spike, and six replayed scenarios, of which the YieldBlox oracle attack is one.
 
-**Bank runs:** Postern sizes each Blend position to a share of the pool's free liquidity and leaves while the whole position still fits; in demo scene 6 a plain supplier who waits is then refused. `drain` waits out a short hold first, so a plain supplier watching just as closely could still leave first, and a race inside one ledger is a coin flip. **Fast attacks:** new money is spread across pools with a cap per pool, and code, oracle, admin and freeze signals and a 50% price jump exit on the first read; an attack inside one transaction is still out of reach ([details](#bank-runs-and-fast-attacks)).
+**Bank runs:** Postern sizes each Blend position to a share of the pool's free liquidity and leaves while the whole position still fits; in demo scene 6 it takes all 10,000 out before the pool runs dry. `drain` waits out a short hold first, so other withdrawals in that window can still go first, and a race inside one ledger is a coin flip. **Fast attacks:** new money is spread across pools with a cap per pool, and code, oracle, admin and freeze signals and a 50% price jump exit on the first read; an attack inside one transaction is still out of reach ([details](#bank-runs-and-fast-attacks)).
 
 **Who gets it through DeFindex:** a wallet built on DeFindex can offer guarded deposits by creating a DeFindex vault with Postern's strategy, through DeFindex's factory. DeFindex fixes a vault's strategies when the vault is created (its mainnet vault code has no call to add one), so this means a new DeFindex vault, plus a Postern vault, its adapters and a keeper. Meru, a USDC wallet with Blend integrated, is the kind of wallet it is for.
 
@@ -62,7 +62,7 @@ A depositor puts USDC (or LP shares, for an AMM instance) into a Postern vault. 
 4. The exit is recorded as a receipt (rule, readings, ledger, share, tokens back). The caller earns a capped bounty: a share of the position that left, in the same tokens that came back, so an LP vault pays one too. It is held for another `hold_ledgers` and paid only if the rule still reads true then; otherwise it goes back to the depositors. A spike someone switches on and off forces at most an exit that a keeper later reopens, and pays nobody.
 5. Anyone can `reopen` once every rule has stayed false for `reopen_ledgers`; it reads the pool's rules itself and puts the idle money back into it. While a rule marked as shared risk is confirmed (a Blend backstop queue, since Blend backstops share one LP token), new deposits wait in the vault instead of going to another pool.
 
-Before money goes in at all, an entry screen checks each pool. For Blend: the pool's oracle must enforce a maximum price age, every thin collateral asset that carries more than a small share of the pool's borrowable liquidity must be on the tier's allowlist of deep-market assets, the pool must be Active, and, when the tier pins builds, its code must be one of them. A backstop worth less than a set share of the pool's debt is shown as a warning. This is what keeps funds out of a YieldBlox-style pool, measured on real exposure rather than on supply caps (mainnet caps are set far above real liquidity).
+Before money goes in at all, an entry screen checks each pool. For Blend: the pool's oracle must enforce a maximum price age, every thin collateral asset that carries more than a small share of the pool's borrowable liquidity must be on the tier's allowlist of deep-market assets, the pool must be Active, and, when the tier pins builds, its code must be one of them. A backstop worth less than a set share of the pool's debt is shown as a warning. This is what keeps funds out of a YieldBlox-style pool. It is measured on the collateral actually supplied; mainnet supply caps sit far above real liquidity, so the screen does not use them.
 
 New money is spread evenly across the open adapters that pass their screen and fire no rule when read in the deposit's own call, up to each adapter's limit, the tier's share of the vault's value (`max_share_bps`) and the adapter's own `room`. The Blend adapter's room keeps each position under a set share of the pool's free liquidity.
 
@@ -81,7 +81,7 @@ Postern can come out ahead in most bank runs. It cannot escape an attack that dr
 
 **Fast attacks.** Blend v2 has flash loans, and an admin can upgrade some contracts and drain them in the same call. Nothing reacts inside one transaction, so Postern limits what one attack can take beforehand:
 
-- **Spread and capped:** money is split across pools instead of filling the first one, and `max_share_bps` caps any one pool's share of the vault.
+- **Spread and capped:** money is split across pools, and `max_share_bps` caps any one pool's share of the vault.
 - **Backstop against debt:** the Blend screen warns (`backstop_thin`) when a pool's backstop, its first-loss capital, is worth less than `backstop_min_bps` of what it has lent out. It is a warning, not a refusal: on mainnet today Blend's main pool, Fixed v2.1, holds a backstop of about $107,400 against $11.9M lent out, 0.9%, under the 5% line.
 - **Pinned code:** a Blend tier can list the pool builds it accepts (`code_allow`), so an unknown or upgradeable fork fails the screen. The Upshift adapter's `allow_upgrade: false` would fail Upshift vaults, whose admin can replace their code; the Conservative tier as built sets it to `true`, so it only warns (`upgradeable`), and both mainnet Upshift-code vaults pass with that warning.
 - **Sharp price jumps on the first read:** a watched price past `price_firm_bps` (50% in the demo, as in a poisoned round) exits at once. The YieldBlox attack took seven transactions before bridging out (trades on the DEX, an oracle update, then borrows; [BlockSec's analysis](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain)), so there is a gap between steps, but a keeper whose poke lands in the same ledger as the borrow has no better than an even chance of going first.
@@ -221,12 +221,12 @@ Upshift has no testnet deployment, so `npm run upshift` (in `demo/testnet`) depl
 
 `make demo` replays six scenarios on the real contract code in a local Soroban host. The first run compiles for two to three minutes; later runs take seconds:
 
-1. **Poisoned oracle rounds (YieldBlox-style):** the screen keeps the guarded deposit out of the risky pool; an attacker posts a 1,000x price for a thin asset and drains it; a plain Blend supplier cannot withdraw; the guarded depositor gets everything back.
+1. **Poisoned oracle rounds (YieldBlox-style):** the screen keeps the guarded deposit out of the risky pool; an attacker posts a 1,000x price for a thin asset and drains it, leaving the risky pool unable to pay out; the guarded depositor gets everything back.
 2. **Backstop run (Comet-style):** a staged exit at 15% queued, a full exit at 30%, and no move into another Blend pool, because Blend backstops share the same Comet LP token.
 3. **Stable depeg in an Aquarius pool:** the exit does not revert, the receipt records the token mix, the bad leg is not sold, each depositor claims both legs.
 4. **Upshift vault on Gami Labs' mainnet code:** a pending admin change triggers a full exit; one ledger later the vault is paused and a redeem would revert.
 5. **Bounty farming and reopen:** a one-ledger price spike pays nothing; a pool the admin puts on ice exits on the first poke; reopen is refused until the quiet period passes.
-6. **Supplier run:** a whale pulls half the pool's free liquidity; Postern's `drain` rule takes the whole position out while it still fits; the whale then takes nearly all that is left and a plain supplier's withdrawal is refused.
+6. **Supplier run:** a whale pulls half the pool's free liquidity; Postern's `drain` rule takes the whole position out while it still fits; the whale then takes nearly all that is left, and the pool has almost nothing free to pay out.
 
 ### Tests
 
@@ -295,7 +295,7 @@ The site deploys to Vercel as a static build: root directory `web`, install `npm
 - Upshift: `redeem` reverts once a vault is paused, so the adapter leaves on the earliest warning it can see (an admin or operator change); balances the operator reports for wallet subaccounts cannot be checked on chain.
 - DeFindex: `withdraw` reverts if a strategy cannot unwind.
 - A slow price drag inside the reference band is followed by the reference and does not fire; the price rule targets jumps.
-- On mainnet at ledger 66,094,726, one Blend-family pool passes the Conservative screen (Blend Fixed v2.1, with warnings); the entry screen refuses the others. So a Blend-only wallet would sit in one pool today, and spreading across pools needs other protocols.
+- On mainnet at ledger 66,094,726, one Blend-family pool passes the Conservative screen (Blend Fixed v2.1, with warnings); the entry screen refuses the others. So with Blend alone a Postern vault would sit in one pool today; spreading across pools needs other protocols.
 - If an adapter cannot read its protocol, there is no fair share price, so deposits and `withdraw` stop. `withdraw_now` lets a depositor leave anyway with their share of the idle cash and every readable position; their share of the unreadable one stays with the other holders, and no fee is charged on it.
 - After a shared-risk exit, new deposits wait in the vault until that pool reopens, and exited money earns nothing in the meantime.
 - A signal someone can switch on and off cheaply (a backstop queue that is later cancelled, liquidity pulled and added back) can force an exit. That costs depositors the yield of the idle time until a keeper reopens the pool. The held bounty pays the person forcing it nothing if the signal is gone a hold period later, and stored readings rise as slowly as they fall, so liquidity added for one update and then pulled does not register as a drain.
