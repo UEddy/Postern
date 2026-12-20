@@ -189,7 +189,7 @@ The page loads the committed snapshot (`web/public/mainnet-snapshot.json`, refre
 
 ### Tests
 
-102 tests: `make test`. CI runs them on every push, with `cargo fmt --check`, clippy with warnings as errors, `make demo` and the web build. Protocol code is real wherever it can be:
+102 tests: `make test`. The CI workflow (`.github/workflows/ci.yml`) runs them on every push, with `cargo fmt --check`, clippy with warnings as errors, `make demo` and the web build. Protocol code is real wherever it can be:
 
 | Component | Tested against |
 |---|---|
