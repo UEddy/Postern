@@ -1237,6 +1237,7 @@ fn the_drill_exits_on_a_poisoned_round_and_can_run_again() {
             w.usdc.clone(),
             Tier {
                 reopen_ledgers: 20,
+                max_share_bps: 5_000,
                 ..tier(env, false)
             },
             list,
@@ -1277,7 +1278,7 @@ fn the_drill_exits_on_a_poisoned_round_and_can_run_again() {
         g.vault.reopen(&0);
         assert_eq!(g.vault.adapters().get_unchecked(0).status, ST_OPEN);
         assert!(
-            adapter(&w, &g, 0).position_value() > 0,
+            adapter(&w, &g, 0).position_value() >= before - ONE,
             "round {round}: money back in Target"
         );
     }

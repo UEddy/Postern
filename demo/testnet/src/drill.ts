@@ -12,8 +12,9 @@
 //     period, and a reopen that puts the money back into Target.
 //
 // The vault does not move exited money to the other pool (`move_on_exit`
-// false), so each reopen puts it back into Target and the next visitor can
-// run the drill again. Keys are created for this run and never saved; the
+// false), and no pool may hold more than half the vault (`max_share_bps`
+// 5,000), so each reopen puts all of it back into Target and the next
+// visitor can run the drill again. Keys are created for this run and never saved; the
 // drill oracle needs none, and the demo oracles' prices can be restamped by
 // anyone. Writes deployments/drill-testnet.json.
 import { Asset, Keypair, Operation, contract } from "@stellar/stellar-sdk/axios";
@@ -147,7 +148,7 @@ async function main() {
   const aSteady = await N.deploy(admin, h.blendAdapter, S.blendAdapter, { owner: vaultId, pool: steady, asset: usdc, backstop: backstopId, params }, "deploy adapter (Steady)");
   await N.deploy(admin, h.vault, S.vault, {
     underlying: usdc,
-    tier: { name: "drill", hold_ledgers: 3, max_gap_ledgers: 60, reopen_ledgers: 20, stage_bps: 2_500, stage_interval: 10, bounty_bps: 10, bounty_cap: 25n * ONE, fee_bps: 1_000, move_on_exit: false, max_share_bps: 10_000 },
+    tier: { name: "drill", hold_ledgers: 3, max_gap_ledgers: 60, reopen_ledgers: 20, stage_bps: 2_500, stage_interval: 10, bounty_bps: 10, bounty_cap: 25n * ONE, fee_bps: 1_000, move_on_exit: false, max_share_bps: 5_000 },
     adapters: [aTarget, aSteady],
     limits: [1_000_000n * ONE, 1_000_000n * ONE],
     maintainer: admin.publicKey(),
@@ -181,6 +182,7 @@ async function main() {
   const reopen = await N.call(visitor, vaultId, S.vault, "reopen", { index: 0 }, "reopen Target");
   const v1 = await N.view(admin.publicKey(), vaultId, S.vault, "adapters");
   say(`after 20 quiet ledgers anyone reopens Target: Target ${fmt(v1[0].value)}, Steady ${fmt(v1[1].value)}  (tx ${reopen.hash})`);
+  if (BigInt(v1[0].value) < BigInt(v0[0].value) - ONE) throw new Error("the reopen did not put Target's money back");
 
   const out = {
     network: "testnet",
