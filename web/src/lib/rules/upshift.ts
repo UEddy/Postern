@@ -38,6 +38,8 @@ export async function readUpshift(chain: Chain, vault: string): Promise<UpshiftR
   if (paused) reasons.push("paused");
   if (pending !== undefined && pending !== null) reasons.push("admin_pending");
   if (frozen > 0) reasons.push("issuer_freeze");
+  // the vault's admin can replace its code; a tier with allow_upgrade off refuses it
+  warnings.push("upgradeable");
   if (deployed !== undefined && big(deployed) > 0n) warnings.push("operator_reported_aum");
   return {
     vault,
