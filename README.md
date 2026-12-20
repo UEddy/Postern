@@ -93,7 +93,7 @@ make testnet   # fresh deployment on testnet and a live exit
 
 **See it on mainnet (read only):** [the Pools page](https://trypostern.vercel.app/pools.html) runs the entry screen on Blend-family, Aquarius, Soroswap, DeFindex and Upshift contracts from the browser. `npm run backtest` (in `web/`) replays the Blend rules on Fixed v2.1's last seven days of mainnet history: no exit at any size ([details](#on-mainnet-history-a-backtest-of-blend-fixed-v21)).
 
-**What is not real yet:** the demo oracle and test tokens, and the limits listed under [What is mocked or unfinished](#what-is-mocked-or-unfinished). Postern is unaudited and has no mainnet deployment; the watch-only one is a single command away ([plans for mainnet](#plans-for-mainnet-a-watch-only-postern)).
+**What is not real yet:** the demo oracle and test tokens, and the limits listed under [What is mocked or unfinished](#what-is-mocked-or-unfinished). Postern is unaudited and has no mainnet deployment; the watch-only one is a single command away ([plans for mainnet](#plans-for-mainnet)).
 
 ## What it does
 
@@ -389,9 +389,21 @@ Postern is non-custodial infrastructure. There is no admin key and no upgrade pa
 
 Adapters for Sushi and Curve on Stellar once their source is public, Aquarius concentrated pools, Phoenix, Comet and K2; an SCF application; an audit before any mainnet funds.
 
-### Plans for mainnet: a watch-only Postern
+### Plans for mainnet
 
-Nothing of Postern is deployed on mainnet yet. The first step holds no deposits, and its script is ready: `npm run watch-mainnet` (in `demo/testnet`) builds the lean version below. Without `--send` it only prices the run on mainnet and sends nothing; with `--send` and a funded account's key in `MAINNET_SECRET` it uploads the three adapter Wasm files, puts adapters on Blend Fixed v2.1, the Meru, Meru Earn USDC and Vaquita USDC DeFindex vaults and Gami Labs earnUSDC, reads each one back and writes `deployments/mainnet-watch.json`; `--update` moves their reference prices (hourly). It would put Postern's adapters on real pools and keep a keeper reading them, so the Pools page can show live rule readings and hold counters next to the screen it shows now.
+Nothing of Postern is deployed on mainnet yet. The plan has five stages, and each starts only once the one before has met its bar. Postern's contracts have no admin and no upgrade path, so a stage's limits (each adapter's deposit limit, the depositor allowlist, the tier) are set when its vault is deployed. Raising a limit or fixing a bug means a new vault, which depositors move to by withdrawing and depositing; `withdraw` stays open the whole time.
+
+| Stage | What runs | Money at risk | Moves on when |
+|---|---|---|---|
+| 1. Watch only | adapters on real pools, no vault | none | four weeks of mainnet readings with no false exit |
+| 2. Audit | the same, while the code is reviewed | none | every critical, high and medium finding fixed and re-checked |
+| 3. Capped deposits | one vault, allowlisted, small limits | the team's and named testers' own USDC | eight weeks with every exit explained and every withdrawal paid |
+| 4. Wallet pilot | a DeFindex vault with Postern's strategy, for one wallet | that wallet's users, up to each venue's room | the Audit Bank's follow-up review at $10M deposited |
+| 5. Open | open vaults, more venues | anyone's | |
+
+#### 1. Watch only
+
+This stage holds no deposits, and its script is ready: `npm run watch-mainnet` (in `demo/testnet`) builds the lean version below. Without `--send` it only prices the run on mainnet and sends nothing; with `--send` and a funded account's key in `MAINNET_SECRET` it uploads the three adapter Wasm files, puts adapters on Blend Fixed v2.1, the Meru, Meru Earn USDC and Vaquita USDC DeFindex vaults and Gami Labs earnUSDC, reads each one back and writes `deployments/mainnet-watch.json`; `--update` moves their reference prices (hourly). It would put Postern's adapters on real pools and keep a keeper reading them, so the Pools page can show live rule readings and hold counters next to the screen it shows now.
 
 - **Full version:** a vault with no deposits, plus adapters on Blend Fixed v2.1, three DeFindex vaults and one Upshift vault, with a keeper calling `update` hourly and `poke` every 10 minutes. This would also put the Upshift adapter on a mainnet vault; its testnet run is on Upshift's own code deployed on testnet.
 - **Lean version** (what `npm run watch-mainnet` builds): the adapters only, five of them across the three adapter types. The keeper calls `update` hourly, and anyone can read each adapter's `read_signals` by simulation, which costs nothing. The Pools page does not show those readings yet.
@@ -405,6 +417,33 @@ What it would cost, from mainnet on 2026-12-20 (nothing was sent):
 | Keeper calls through Dec 29 | 3 to 35 XLM | about 3 XLM | a testnet poke paid 0.002 XLM on a quiet pool and 0.026 XLM with a rule firing; `stellar network settings` shows the same fee rates on both networks except rent |
 | Account minimum balance | 1 XLM | 1 XLM | two base reserves of 0.5 XLM |
 | **Total** | **about 155 to 190 XLM** | **about 100 XLM** | |
+
+The bar: four weeks of readings, from a keeper reading every adapter at least every 10 minutes, in which each rule that fires is checked by hand against the pool's own state, and no rule reaches a full exit at the Conservative tier without a cause someone can name. The Pools page shows the live readings next to the entry screen by then.
+
+#### 2. Audit
+
+Scope: the vault, the shared math, the five adapters and the DeFindex strategy, 3,583 lines of contract code not counting tests. If the first round has to be smaller, the Aquarius and Soroswap adapters can follow in a second. The code is frozen first and comes with a threat model in the STRIDE form that the audit programme asks for.
+
+The route is an application to the Stellar Community Fund, whose [Soroban Audit Bank](https://stellar.org/grants-and-funding/soroban-audit-bank) pays for a funded project's first audit from one of its partner firms. The project pays 5% of the audit's cost up front, refunded if every critical, high and medium finding is fixed within 20 business days of the report, and further audits are covered at $10M and $100M deposited. The report goes in the repo.
+
+#### 3. Capped deposits
+
+One vault on Blend Fixed v2.1, Gami Labs earnUSDC and Sentora USDC at the Conservative tier, deployed from the audited code:
+
+- **Limits:** $25,000 per adapter and an allowlist of the team's own accounts and named testers. A wallet pilot needs a new vault anyway, so these never need raising.
+- **Keepers:** two, on different hosts, each reading every Reflector round, plus anyone who pokes for the bounty. Not GitHub's timer alone: on testnet, the 10-minute schedule had not started an hour after it was set up, and GitHub says scheduled jobs can run late or be dropped when it is busy. An alert fires when no read lands for two rounds, and every `exit` event is sent to the team.
+- **Cost:** about 150 XLM for the Wasm uploads and contract instances, as priced for stage 1's full version, then about 0.6 XLM a day per vault for keeper calls on quiet pools (288 rounds at the 0.002 XLM a quiet poke cost on testnet), more on days a rule fires.
+- **A runbook** for each kind of exit: who checks the receipt, what the team tells depositors, when a pool is reopened by hand and when the vault is replaced instead. It is rehearsed on testnet with the drill before any deposit.
+
+The bar: eight weeks with no loss, every exit receipt explained, and a withdrawal at each venue's cap paid in full.
+
+#### 4. Wallet pilot
+
+One wallet creates a new DeFindex vault through DeFindex's factory with Postern's strategy in it, as [docs/WALLET.md](docs/WALLET.md) walks through for a wallet like Meru. Each adapter's limit is set to that venue's room at the time (about $464K in Fixed v2.1 and $224K in earnUSDC at today's liquidity, more in Sentora while its balance stays idle), the wallet runs its own keeper beside Postern's two, and the wallet shows its users the last read time and the exit notices. The bar is the Audit Bank's follow-up review at $10M deposited.
+
+#### 5. Open
+
+Vaults without an allowlist, and more venues as they pass the entry screen: other Blend pools, and LP vaults on Aquarius and Soroswap once their adapters have had their own audit round.
 
 ## License
 
