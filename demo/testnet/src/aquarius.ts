@@ -10,7 +10,9 @@
 //      exits: the adapter burns the LP shares at the pool for both tokens;
 //   4. Alice claims her XLM and USDC from the vault.
 //
-// Router id from Aquarius' docs; pools are found through the router.
+// Router id from Aquarius' docs (docs.aqua.network, Code examples >
+// Prerequisites & basics, which also gives the mainnet router CBQDHNBF...,
+// the one in vendor/mainnet.lock); pools are found through the router.
 import { Account, Asset, BASE_FEE, Keypair, Operation, StrKey, TransactionBuilder, contract, rpc, scValToNative, xdr } from "@stellar/stellar-sdk/axios";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

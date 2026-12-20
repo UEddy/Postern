@@ -276,8 +276,9 @@ impl AquariusAdapter {
     }
 
     /// Store a new reserve reading, at most once per `window`. A reserve
-    /// that fell is lowered by at most half of `drain_slow_bps` per update,
-    /// so a drain followed by an update in the same transaction still shows.
+    /// moves by at most half of `drain_slow_bps` per update, up or down, so
+    /// a drain followed by an update in the same transaction still shows, and
+    /// liquidity added for one update and then pulled does not fake a drain.
     /// Permissionless; the caller supplies no value.
     pub fn update(env: Env) {
         bump(&env);
@@ -293,7 +294,7 @@ impl AquariusAdapter {
         for i in 0..cur.len() {
             let c = cur.get_unchecked(i) as i128;
             let b = last.reserves.get(i).map(|x| x as i128).unwrap_or(c);
-            r.push_back(math::step_down(&env, b, c, step) as u128);
+            r.push_back(math::step_toward(&env, b, c, step) as u128);
         }
         env.storage()
             .instance()

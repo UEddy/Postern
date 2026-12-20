@@ -1,11 +1,11 @@
 {
   "network": "testnet",
-  "created": "2026-12-20T10:51:56.878Z",
+  "created": "2026-12-20T11:41:27.231Z",
   "upshift_wasm": "4b3d9f6b09f7127b0ce81b0ce9d8428f3f960e4e3ce13c11c1cbb446cccc9e73",
   "contracts": {
-    "upshift_vault": "CDNJC7U4S3DDTJPZ7UHTAHRZUDJ5KCEB67QMZUAGFYCSHQYPN6CR2MQ2",
-    "vault": "CBVZVNEZEMRBXSOYGCI3NMVMVS3YQWFJPDSALQRTIOOKYHBPSQGAMMGE",
-    "upshift_adapter": "CBNFIOMPXJSRHLXVGNBTQKCJ32B77WKFOYUCFQTJV43OVS4KZUC7DRWE"
+    "upshift_vault": "CDOYIPIM45I3S6B22ZM2ZYUWKHFGJZU6B7D7YJSBIC7E5DSGYEC5PGN6",
+    "vault": "CDYIWDIVCFOMFPABFDXOWANUGM5V4QW22KWORQOKJ6E7ZRBCEKUFZBPT",
+    "upshift_adapter": "CCU357N2536SZKVPNF7XEQFCPDBEOMTMOVYOX5HH7ASYQFUOFARTIYCZ"
   },
   "receipt_0": {
     "rule": [
@@ -15,74 +15,74 @@
     "bounty": "5000000"
   },
   "key_transactions": {
-    "alice_deposit": "6eecd2b612e80f78b51abf8e4f134bd26971fa94be58374e6a2d8a1e1b08c545",
-    "propose_admin": "7f38f9f64b1f43c49ca81718f9446d31af35fd415136f595c3170611aa1e4a64",
-    "poke_1_exit": "56e16903aabadaa52c3784805437db5707eccdaf686ff502e3f06ac362ac873f",
-    "bounty_paid": "c1d062547b719fae2f76e5ded513eae2cb9ff4b4cdccb6530e5979ab9012e55a",
-    "alice_withdraw": "d7552c990e12841b08463fbc6e7e98f2549dfd4773ff0452cc51885355786889"
+    "alice_deposit": "8b2b48bf5a9c12cd25fd6f6dbb2dfa89104ee68258ae106b468e02d98eeaa3e2",
+    "propose_admin": "3df1f5bf889b28e8ed8671fac33f6ffaaa0ba3cffaa9595a2067b06f6188d723",
+    "poke_1_exit": "a9ab7aee8f32e84a5f055dcec43a880742eca7d9eda44ca96d9f71862905b917",
+    "bounty_paid": "80915bd47c7bbb562520966a732f409d481478f428e9ab5a89a75aec11f84517",
+    "alice_withdraw": "e4c94efb5c98236e48e24deadafc667a26002f5ae9dfe7a5ed0ea0a9f8f5d024"
   },
   "bounty_paid_units": "5000000",
   "alice_withdrew_units": "4994999001",
   "transactions": [
     {
       "step": "dUSDC trustline",
-      "hash": "3745e5d7770cb302e62291e885ce9c0972e1e2c9d653cf25b7146ca4338cf7dc"
+      "hash": "74e8fcdfe90d7efe253f7667dd239ffad7cc7a2e07d96631d880cdae97e4340a"
     },
     {
       "step": "dUSDC trustline",
-      "hash": "1b2de8da40159a5be6bbf812778d11d8257e64d2f3ee8ac236ebb0a65e458704"
+      "hash": "5bbf471d7dafb76bb2f37cd250e7c92037eb687f51ff5f9369714aee9429fb5b"
     },
     {
       "step": "claim 1,000 dUSDC from the demo faucet",
-      "hash": "cc9e1ce61e93c5f5c277adc228280ef522b62a00b4e540509e7362ee8648ce3b"
+      "hash": "5c378b2a994f6d8ad451ad8397f51668d182357857a43c4340c72e9803e5fa74"
     },
     {
       "step": "upload Upshift vault Wasm (Gami Labs earnUSDC build)",
-      "hash": "c7a2042ef9d285223ca699b4c9f8b688d211b39da1b8c4de8da61d80999c4424"
+      "hash": "1101a4dfa7d16ef9bf89c65e5ac89a91b1edefa10b6dfed8cbc55dfb5b3283be"
     },
     {
       "step": "deploy Upshift vault",
-      "hash": "db57a29d12be93ade611a7432850ef2fb707f4d6b8a43c9e80ceb39a0751768d"
+      "hash": "36f8e21a9542dbbb3f0744c93c351b67fca9ee2e3d5689b119c93ac7b9002f25"
     },
     {
       "step": "Upshift admin sets the operator",
-      "hash": "0b706491e981358cb908e6fefb629c892f67cf8bdd30feeede7b514587e357da"
+      "hash": "85e4ffc85e885e2fbe6de5a51f125d69381e8f86967f759170fd96fc04588406"
     },
     {
       "step": "upload vault",
-      "hash": "706ff33a8a9a247a3dcc8fb41348716e79a15ff1de9a21608d492d8b582c84e0"
+      "hash": "f15602e69581c3135271dd7eb620b091630c4d20cb39d7f0c774f72f29aa7961"
     },
     {
       "step": "upload Upshift adapter",
-      "hash": "a88a86e8e5ca28d3c4151f20fcac5f20a8e2cd3931d0b431e3eab25b81356da6"
+      "hash": "ce107713472c2cae891d75ebe74fdd3fea3f2c128c375c7abd346dd565ba979d"
     },
     {
       "step": "deploy Upshift adapter",
-      "hash": "efe232c4509bb14cb16402e3687a3f2a0ab9468776375925fceca91e02ab4298"
+      "hash": "ac233d2d2172cd22a674f55e22dc24f429c604f4cbc5c920fa42cc9206add142"
     },
     {
       "step": "deploy Postern vault",
-      "hash": "4028accdb1443d0e2c493debb202aee0ae1b3dc841e898666832b04ee95de177"
+      "hash": "d40e268f9f88f34ab9395c0b7733251ed3951c376539085a633f4f2749f37910"
     },
     {
       "step": "Alice deposits 500 dUSDC",
-      "hash": "6eecd2b612e80f78b51abf8e4f134bd26971fa94be58374e6a2d8a1e1b08c545"
+      "hash": "8b2b48bf5a9c12cd25fd6f6dbb2dfa89104ee68258ae106b468e02d98eeaa3e2"
     },
     {
       "step": "Upshift admin proposes a new admin",
-      "hash": "7f38f9f64b1f43c49ca81718f9446d31af35fd415136f595c3170611aa1e4a64"
+      "hash": "3df1f5bf889b28e8ed8671fac33f6ffaaa0ba3cffaa9595a2067b06f6188d723"
     },
     {
       "step": "keeper poke 1 (exit)",
-      "hash": "56e16903aabadaa52c3784805437db5707eccdaf686ff502e3f06ac362ac873f"
+      "hash": "a9ab7aee8f32e84a5f055dcec43a880742eca7d9eda44ca96d9f71862905b917"
     },
     {
       "step": "keeper poke 2 (bounty settles)",
-      "hash": "c1d062547b719fae2f76e5ded513eae2cb9ff4b4cdccb6530e5979ab9012e55a"
+      "hash": "80915bd47c7bbb562520966a732f409d481478f428e9ab5a89a75aec11f84517"
     },
     {
       "step": "Alice withdraws everything",
-      "hash": "d7552c990e12841b08463fbc6e7e98f2549dfd4773ff0452cc51885355786889"
+      "hash": "e4c94efb5c98236e48e24deadafc667a26002f5ae9dfe7a5ed0ea0a9f8f5d024"
     }
   ]
 }

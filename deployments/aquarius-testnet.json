@@ -1,17 +1,17 @@
 {
   "network": "testnet",
-  "created": "2026-12-20T10:54:37.161Z",
+  "created": "2026-12-20T11:44:06.890Z",
   "aquarius_router": "CBCFTQSPDBAIZ6R6PJQKSQWKNKWH2QIV3I4J72SHWBIK3ADRRAM5A6GD",
-  "pool": "CAXUVJ7EKTHYXQTP63F6I5LOBJAXWCG5BCWUYQIIHHPYPKVTP4ZIJWFD",
-  "share_token": "CDCIH5Y4KM5SQBTE2WUNS2JR7HR5MLRMOEXH432H2AIOKKDA77JTHNTL",
+  "pool": "CC7C6QYZRCAM57NZ5YSIWDKJ46EJJRTDIGT7IUX3TTXNMIIDE3UYQDS3",
+  "share_token": "CAANS3WNCOMV35GHEUAELP224SRM4PTW3H7O754CUBH43MT7KXFXPFHB",
   "tokens": [
-    "CB6HZM3MBCAYVIR73IEX5ZX7H37B3OAV7NTON7BBZUUTYGHXVE43UKNO",
+    "CCH7ZSCRM75KSWHRGKLI7GJMBYUCH7D6O5N7C5TJKDKJJLC6SJXNEJYZ",
     "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
   ],
   "contracts": {
-    "vault": "CC6PV4YKU3JU2XQ3Y6VWABCKGIHALC5CYZCY7ALZ3CL46MTQ4V4HNQ4A",
-    "aquarius_adapter": "CDOARL2JXPZAEKKN5RQF2PEOLRWD3UQNIX4EDWYZKQTY66I66HHCTNBZ",
-    "watch_adapter": "CAD4ZMTKGYTMVMT4E72WLB5MSJJSMGTMPPI4FH2JVTBEAWPGROBFALL6"
+    "vault": "CAPWBOVZBN4OJGDAX7LJ3ZAB4FXPYTMNTCEDIR3CZYX75HCVKNC6EWJ2",
+    "aquarius_adapter": "CCXQPDZ26FZ7MJW6W34A7WZIZ6HDQVKAXUSOFATVSJLFRWXV76TQ65S2",
+    "watch_adapter": "CCMCQVT4ZFNS7XLZW4G2HH4HBE3JJCIGIM257C2OC2SBNDRAWU242REF"
   },
   "watch_pool": "CCSXYUVLYALKJGIIYMGYLZI447VS6TDWFTVDL43B4IKK2WERHLWUVCRC",
   "watch_tokens": [
@@ -19,95 +19,95 @@
     "CDNVQW44C3HALYNVQ4SOBXY5EWYTGVYXX6JPESOLQDABJI5FC5LTRRUE"
   ],
   "key_transactions": {
-    "whale_deposit": "a5fc9d3118eb9f77b57a2df890e90026e7ae62fd464d85eea59412878da65768",
-    "alice_deposit_pool": "c3f4b3fbd46a13db931e600b9745238129522fdf8cf2c5e1a3508270b5ed9f06",
-    "alice_deposit_postern": "7743503c0538fba0cd1f6d05c338c401f63a7bd5e5a7b68a2b8f79032588de0f",
-    "whale_withdraw": "8bb9ca0695d9755c884b65669fdc76e939b386337a4a132206d87b159bd51d2b",
-    "poke_1": "596558cb1ed74752c435a09547d3163618e88c2cdc0bbf70d4dffd48c6871efd",
-    "poke_2_exit": "5bd462429429a5dd0102e758c02335b9f18c19bde1c599ab206221bbbde30d53",
-    "bounty_paid": "01f2b66744eaa41b97f0deb03318b154df465e1dab1f290e40e0959ccd9962e7",
-    "alice_claim": "62ea45d38e5dad661ab284e46f0d3d13602acc0a6e3039994ca313bb4aa6935f"
+    "whale_deposit": "06313f6960a7f28233625a99ec49cfc5a198e7ff892eef5cca1632b5617689f6",
+    "alice_deposit_pool": "da889de71cd23ac6be0817640658031495a2454c8d810f445461a22fa05d8864",
+    "alice_deposit_postern": "e05bb63bf506ef639c080dad00b54e9ec2c8b086ca92aa71b21b7c364919e425",
+    "whale_withdraw": "107bc224bae7c5f002df4c7e2d143cd9d72f6d51aaed23f5c30e2c90d086a935",
+    "poke_1": "c71aef27d8902b60f0efe64e6f00b52ec2eaa5ebe36c8d759c383d815017767b",
+    "poke_2_exit": "b02d5427edff160f6d7732480246bb5a6af16cc25ca0109e221f36bf69f1e420",
+    "bounty_paid": "6e4d1cfe56f88f23c90221de6fa4db1b5889241c4521eae70f8b4a9da9a09038",
+    "alice_claim": "c66941cb26f47877936f5c90369a05f86ba2554376f7e430185fc3ce2edbd442"
   },
   "transactions": [
     {
       "step": "dUSDC trustline",
-      "hash": "67d1c4604fa7d2387b205a1e449d51f9501b88f6c9749bbf2f378a28a272c88d"
+      "hash": "d31af42848021865fe51e817fe0e8102c150c57412298a7645b48382a45f119f"
     },
     {
       "step": "claim 1,000 dUSDC from the demo faucet",
-      "hash": "5f65b9d706e95b9630132f22181e0bdf40214e76aef1376f2073f370e9be7305"
+      "hash": "be9027da19c966edfd1cfb22d753744907031ecfe47f931f01e70560c87ebaec"
     },
     {
       "step": "dUSDC trustline",
-      "hash": "d1a8f67b5125531c2f668b1676a7f32ff67ebfc43f34e8ebcb246675697269c9"
+      "hash": "184272658130229f34eb26e5cf1a3f2e19ad175e378901a7b66368ff37f8fe8c"
     },
     {
       "step": "claim 1,000 dUSDC from the demo faucet",
-      "hash": "6f63ec8d0d1d125eefa5642f54df241c2b92a71bc417cd46d908942ab9264806"
+      "hash": "fd1a41af7abb83251e9c8ca39fe3f8d7e371e28bc760576cc6643670abbde6b3"
     },
     {
       "step": "keeper dUSDC trustline",
-      "hash": "094517d1a2f8f36a3009a510316c29914ce2d7b0c6cc9ec9de5c8d7c4cf9692f"
+      "hash": "9e012df11955bfbae652e809a294a7159a8e8ffdce293fb04c62a9427b477a9f"
     },
     {
       "step": "buy AQUA for the pool fee",
-      "hash": "3a103e9dcfd20210c9eac62ef292942dd85eb0cc6ce733136b63c051671f12e4"
+      "hash": "285c554122f9c2086b9af01f942674db4a4b3f263f575f7c2e9bdff950009a50"
     },
     {
       "step": "create Aquarius standard pool",
-      "hash": "f185138536dca8b980070792ef9269b5ba5b347e36b425ae33fd2dfe15f48241"
+      "hash": "9da22331154783747e24f9367dce5d356ddcfe032e8d38edbfaf9faae7b35797"
     },
     {
       "step": "whale provides liquidity",
-      "hash": "a5fc9d3118eb9f77b57a2df890e90026e7ae62fd464d85eea59412878da65768"
+      "hash": "06313f6960a7f28233625a99ec49cfc5a198e7ff892eef5cca1632b5617689f6"
     },
     {
       "step": "Alice provides liquidity",
-      "hash": "c3f4b3fbd46a13db931e600b9745238129522fdf8cf2c5e1a3508270b5ed9f06"
+      "hash": "da889de71cd23ac6be0817640658031495a2454c8d810f445461a22fa05d8864"
     },
     {
       "step": "upload vault",
-      "hash": "4d9801f8bd31fbba7ce63cd50b4202f6c96934c0a43ee8dad5b8fde5ff255b6c"
+      "hash": "37e64ef1e8e7355ccfedf67cf46ebdec1abaad0ea181f1b0440be19d03a04580"
     },
     {
       "step": "upload Aquarius adapter",
-      "hash": "5fdd0c31e8b1960d03d110214d36fc66ccf23efd613a11512b9fe398c61562b6"
+      "hash": "71c99430fdd29fef790f25370c2d408554bc63c7e45dd6656607a5714c16231c"
     },
     {
       "step": "deploy Aquarius adapter",
-      "hash": "7de8f0921759f3c5da49c6ffb4cce5c5e45ee099e634077f63cac3cede409de7"
+      "hash": "89ade8210d708c43731ad91b823c0dd2f0a6e5acdd04410059a374c61832572e"
     },
     {
       "step": "deploy Postern LP vault",
-      "hash": "39bec98136d2865f770e65e8122d721432747f3826637d63cad6ab895e0c4d80"
+      "hash": "abfd2908c04ad5a58fd10555a081ea3e85a18b8857a6a999ca4a0f5454a7b2ac"
     },
     {
       "step": "deploy read-only Aquarius adapter on a live pool",
-      "hash": "91ed5246215d7ee77aabc34bfc39b6447a160468a7a235066bb7ddecf5dcaea8"
+      "hash": "898fdcb3efac5274b339e704c0990d9cfb7b91e053bdc4469c0b7fb79ff0d48f"
     },
     {
       "step": "Alice deposits her LP shares",
-      "hash": "7743503c0538fba0cd1f6d05c338c401f63a7bd5e5a7b68a2b8f79032588de0f"
+      "hash": "e05bb63bf506ef639c080dad00b54e9ec2c8b086ca92aa71b21b7c364919e425"
     },
     {
       "step": "whale pulls its liquidity",
-      "hash": "8bb9ca0695d9755c884b65669fdc76e939b386337a4a132206d87b159bd51d2b"
+      "hash": "107bc224bae7c5f002df4c7e2d143cd9d72f6d51aaed23f5c30e2c90d086a935"
     },
     {
       "step": "keeper poke 1",
-      "hash": "596558cb1ed74752c435a09547d3163618e88c2cdc0bbf70d4dffd48c6871efd"
+      "hash": "c71aef27d8902b60f0efe64e6f00b52ec2eaa5ebe36c8d759c383d815017767b"
     },
     {
       "step": "keeper poke 2",
-      "hash": "5bd462429429a5dd0102e758c02335b9f18c19bde1c599ab206221bbbde30d53"
+      "hash": "b02d5427edff160f6d7732480246bb5a6af16cc25ca0109e221f36bf69f1e420"
     },
     {
       "step": "keeper poke 3 (bounty settles)",
-      "hash": "01f2b66744eaa41b97f0deb03318b154df465e1dab1f290e40e0959ccd9962e7"
+      "hash": "6e4d1cfe56f88f23c90221de6fa4db1b5889241c4521eae70f8b4a9da9a09038"
     },
     {
       "step": "Alice claims XLM and USDC",
-      "hash": "62ea45d38e5dad661ab284e46f0d3d13602acc0a6e3039994ca313bb4aa6935f"
+      "hash": "c66941cb26f47877936f5c90369a05f86ba2554376f7e430185fc3ce2edbd442"
     }
   ]
 }

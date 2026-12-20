@@ -32,19 +32,17 @@ pub fn mul_div_ceil(_env: &Env, a: i128, b: i128, c: i128) -> i128 {
     }
 }
 
-/// Move a stored reading `before` toward `cur`. A rise is taken at once; a
-/// fall is limited to `max_fall_bps` of `before` per step, so a sudden drop
-/// keeps showing against the stored value for several steps.
-pub fn step_down(env: &Env, before: i128, cur: i128, max_fall_bps: u32) -> i128 {
-    if cur >= before || before <= 0 {
+/// Move a stored reading `before` toward `cur` by at most `max_bps` of
+/// `before` per step, up or down. A sudden drop keeps showing against the
+/// stored value for several steps, and a sudden rise (money parked for one
+/// update, then pulled) cannot lift the stored value enough to make its own
+/// removal look like a drain. A first reading (`before` <= 0) is taken as is.
+pub fn step_toward(env: &Env, before: i128, cur: i128, max_bps: u32) -> i128 {
+    if before <= 0 {
         return cur;
     }
-    let floor = before - mul_div_floor(env, before, max_fall_bps as i128, 10_000);
-    if cur > floor {
-        cur
-    } else {
-        floor
-    }
+    let step = mul_div_floor(env, before, max_bps as i128, 10_000);
+    cur.clamp(before - step, before.checked_add(step).expect("overflow"))
 }
 
 /// Absolute distance between `a` and `b` in basis points of `reference`.
@@ -84,12 +82,13 @@ mod test {
     }
 
     #[test]
-    fn step_down_limits_falls_only() {
+    fn step_toward_limits_rises_and_falls() {
         let env = Env::default();
-        assert_eq!(step_down(&env, 1_000, 1_200, 750), 1_200);
-        assert_eq!(step_down(&env, 1_000, 960, 750), 960);
-        assert_eq!(step_down(&env, 1_000, 100, 750), 925);
-        assert_eq!(step_down(&env, 0, 50, 750), 50);
+        assert_eq!(step_toward(&env, 1_000, 1_200, 750), 1_075);
+        assert_eq!(step_toward(&env, 1_000, 1_050, 750), 1_050);
+        assert_eq!(step_toward(&env, 1_000, 960, 750), 960);
+        assert_eq!(step_toward(&env, 1_000, 100, 750), 925);
+        assert_eq!(step_toward(&env, 0, 50, 750), 50);
     }
 
     #[test]

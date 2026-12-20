@@ -173,6 +173,28 @@ fn price_crash_exits_with_both_tokens() {
     assert!(TokenClient::new(&w.env, &w.t1).balance(&u) > 0);
 }
 
+/// The big LP stays: the stored reading climbs to it a step per window.
+fn settle_in(w: &W) {
+    for _ in 0..60 {
+        w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
+        w.adapter.update();
+    }
+}
+
+#[test]
+fn liquidity_parked_for_one_update_cannot_fake_a_drain() {
+    let w = world();
+    provider(&w);
+    let big = Address::generate(&w.env);
+    w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
+    let lp = seed(&w.env, &w.pair, &w.t0, &w.t1, 300_000 * ONE, 60_000 * ONE, &big);
+    w.adapter.update();
+    TokenClient::new(&w.env, &w.pair.address).transfer(&big, &w.pair.address, &lp);
+    w.pair.withdraw(&big);
+    assert!(!has(&w, "drain", SEV_SLOW) && !has(&w, "drain", SEV_FULL));
+    assert_eq!(confirm(&w), 0);
+}
+
 #[test]
 fn liquidity_leaving_is_a_slow_drain() {
     let w = world();
@@ -180,7 +202,7 @@ fn liquidity_leaving_is_a_slow_drain() {
     let big = Address::generate(&w.env);
     w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
     let lp = seed(&w.env, &w.pair, &w.t0, &w.t1, 300_000 * ONE, 60_000 * ONE, &big);
-    w.adapter.update();
+    settle_in(&w);
     TokenClient::new(&w.env, &w.pair.address).transfer(&big, &w.pair.address, &lp);
     w.pair.withdraw(&big);
     assert!(has(&w, "drain", SEV_SLOW));
@@ -194,7 +216,7 @@ fn update_right_after_a_drain_does_not_hide_it() {
     let big = Address::generate(&w.env);
     w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
     let lp = seed(&w.env, &w.pair, &w.t0, &w.t1, 300_000 * ONE, 60_000 * ONE, &big);
-    w.adapter.update();
+    settle_in(&w);
     w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
     TokenClient::new(&w.env, &w.pair.address).transfer(&big, &w.pair.address, &lp);
     w.pair.withdraw(&big);

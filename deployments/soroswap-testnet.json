@@ -1,0 +1,113 @@
+{
+  "network": "testnet",
+  "created": "2026-12-20T11:38:37.474Z",
+  "soroswap_router": "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD",
+  "pair": "CBNPNZ3L4RYASCCEQFN6SCPXBACB6SNQUJR5VEFACUZ2FNRSXVL2CAC4",
+  "tokens": [
+    "CBW5R3OXFGNSEH4DEBS5KSMCVW2HJ63G73KR643PTAHFA7NPTZK7ZAD4",
+    "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+  ],
+  "contracts": {
+    "vault": "CBKECDOI5KEA4UXP5HEUTTZLTFGKDIV7VO5O447AIKMTL4PX44CELGOX",
+    "soroswap_adapter": "CAHEGDXPCI6SIKU72ARA4CM27OHDCLJ2HVOGWWMWE63BOXGU3W7MCRHJ"
+  },
+  "receipt_0": {
+    "rule": [
+      "price",
+      "drain"
+    ],
+    "position_out": "1823916116",
+    "amounts": [
+      "526512808",
+      "6327299728"
+    ],
+    "bounty": "1823916"
+  },
+  "key_transactions": {
+    "pair_created": "68fe5d032bd2105fda4fedd1c214c8f84e8df7b58917b1ce403a3d1d90e11e97",
+    "alice_deposit_postern": "85849b91d57eea9dd30ab4448404aeb8d6f71d5d323f7cb33ff845da8e58ca85",
+    "whale_swap": "ff68a1edb4623268f695c909a5688e9f950c070c5ae05e0d1268c92906e0babf",
+    "poke_1": "f626e98cf381dbd83c3072bb46f91eeb5d96f2c0286300c0febf28096f4b7aef",
+    "poke_2_exit": "f60975aaec445cf2e6df1fc63ec4f84a4c41418a3a1a8bef9f2841064a13ed44",
+    "bounty_paid": "5de12e2f17f53989883af9adb6b8e98016f54b44fe04d12334066c02406c0520",
+    "alice_claim": "0d4ca39dd763ecb4e7d27a454ccd96d79a9ba28dae448d98f54afaa551cb0302"
+  },
+  "transactions": [
+    {
+      "step": "dEURC trustline",
+      "hash": "4f9fd2c0df36a5463df07426af0f395b3f3fa7e6bc6d9e6d8a712a94f060f560"
+    },
+    {
+      "step": "dEURC trustline",
+      "hash": "5c64b20367911362cdfa391695d0954bf489835c12af623b56ca1685e91d6c9c"
+    },
+    {
+      "step": "dEURC trustline",
+      "hash": "79b302cfe1aeeb638efaeb0763a236c6fc084279b6ac4bff4c969b71e0a8295d"
+    },
+    {
+      "step": "dEURC trustline",
+      "hash": "5e1bf65daa104678f33cf81dcf11cd526d4687392396dddeefac2223f0df6260"
+    },
+    {
+      "step": "deploy dEURC asset contract",
+      "hash": "e0156779152ceebda3f10fdc2fc42f2dc1022c63c5f275368719dc43fb3f65dd"
+    },
+    {
+      "step": "mint dEURC",
+      "hash": "474cd60f292403581f54609c970cd14b74dc3e9c362c89d88e6990bae6ccb539"
+    },
+    {
+      "step": "mint dEURC",
+      "hash": "9a13333265954ccc34a41123813d03760b01f55bcd6850b1a583cbd5cb5f1b16"
+    },
+    {
+      "step": "market maker creates the pair and adds liquidity",
+      "hash": "68fe5d032bd2105fda4fedd1c214c8f84e8df7b58917b1ce403a3d1d90e11e97"
+    },
+    {
+      "step": "Alice adds liquidity",
+      "hash": "771c8a39aef3484ae1b5bd5adc9ddceee4fc3e3aec948d63d5c215923188db21"
+    },
+    {
+      "step": "upload vault",
+      "hash": "eda1c539fd923d94d42ca1e8346546d0dd18c998d4f2df40681833ac5619aca1"
+    },
+    {
+      "step": "upload Soroswap adapter",
+      "hash": "8ddbb807d669cc3ddcf3050c8a07290ce7077407fdd34fa3fed53e4f44d7ef2e"
+    },
+    {
+      "step": "deploy Soroswap adapter",
+      "hash": "1732676d4979a80400a949b936a9ac26285d4e71ace7d29d5b28d2d562ca3186"
+    },
+    {
+      "step": "deploy Postern LP vault",
+      "hash": "5944470a0f85c8f24636dfadf501650a35e8f80d5e91c06aca029ec3d04c12e1"
+    },
+    {
+      "step": "Alice deposits her LP into Postern",
+      "hash": "85849b91d57eea9dd30ab4448404aeb8d6f71d5d323f7cb33ff845da8e58ca85"
+    },
+    {
+      "step": "whale swaps 3,000 XLM into the pair",
+      "hash": "ff68a1edb4623268f695c909a5688e9f950c070c5ae05e0d1268c92906e0babf"
+    },
+    {
+      "step": "keeper poke 1",
+      "hash": "f626e98cf381dbd83c3072bb46f91eeb5d96f2c0286300c0febf28096f4b7aef"
+    },
+    {
+      "step": "keeper poke 2 (exit)",
+      "hash": "f60975aaec445cf2e6df1fc63ec4f84a4c41418a3a1a8bef9f2841064a13ed44"
+    },
+    {
+      "step": "keeper poke 3 (bounty settles)",
+      "hash": "5de12e2f17f53989883af9adb6b8e98016f54b44fe04d12334066c02406c0520"
+    },
+    {
+      "step": "Alice claims dEURC and XLM",
+      "hash": "0d4ca39dd763ecb4e7d27a454ccd96d79a9ba28dae448d98f54afaa551cb0302"
+    }
+  ]
+}

@@ -18,6 +18,7 @@ export const REASON: Record<string, string> = {
   code_not_pinned: "The pool runs code other than the pinned Blend build.",
   oracle_no_decimals: "The oracle does not say how many decimals its prices have.",
   upgradeable: "The vault's admin can replace its code.",
+  rule_firing: "An exit rule reads true now, so new money stays out.",
 };
 
 export const SHORT: Record<string, string> = {
@@ -39,6 +40,7 @@ export const SHORT: Record<string, string> = {
   code_not_pinned: "unpinned code",
   oracle_no_decimals: "oracle decimals unknown",
   upgradeable: "upgradeable",
+  rule_firing: "rule firing",
 };
 
 export const WARNING: Record<string, string> = {

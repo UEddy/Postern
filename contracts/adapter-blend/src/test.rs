@@ -711,8 +711,6 @@ fn reopen_after_backstop_recovers() {
     advance(&w, 100);
     w.oracle.set_price(&w.xlm, &0_3000000);
     w.oracle.set_price(&w.usdc, &ONE);
-    // a keeper reads the pool, then reopens it: money goes back on that reading
-    g.vault.poke(&keeper);
     g.vault.reopen(&0);
     assert_eq!(g.vault.adapters().get_unchecked(0).status, ST_OPEN);
     assert!(adapter(&w, &g, 0).position_value() > 4_900 * ONE);
@@ -1175,4 +1173,30 @@ fn screen_pins_the_pool_code() {
     );
     let s = adapter(&w, &other, 0).screen();
     assert!(s.reasons.contains(Symbol::new(&w.env, "code_not_pinned")));
+}
+
+#[test]
+fn money_parked_for_one_update_cannot_fake_a_drain() {
+    // A whale supplies, anyone calls update, the whale withdraws: free
+    // liquidity ends where it started, so no drain may fire and no bounty
+    // may be paid.
+    let w = world();
+    let p1 = new_pool(&w, &w.oracle.address, false);
+    other_supplier(&w, &p1, 100_000 * ONE);
+    let g = guarded_with(&w, &p1, run_params(&w));
+    let keeper = Address::generate(&w.env);
+    let u = user(&w, 20_000 * ONE);
+    g.vault.deposit(&u, &(20_000 * ONE));
+    let a = adapter(&w, &g, 0);
+    let whale = other_supplier(&w, &p1, 1_000_000 * ONE);
+    w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
+    w.oracle.set_price(&w.xlm, &0_3000000);
+    w.oracle.set_price(&w.usdc, &ONE);
+    a.update();
+    withdraw_from(&w, &p1, &whale, 1_000_000 * ONE);
+    assert!(!a.read_signals().iter().any(|x| x.rule == Symbol::new(&w.env, "drain")));
+    g.vault.poke(&keeper);
+    advance(&w, 3);
+    assert_eq!(g.vault.poke(&keeper), 0);
+    assert_eq!(TokenClient::new(&w.env, &w.usdc).balance(&keeper), 0);
 }

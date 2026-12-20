@@ -366,7 +366,6 @@ function Proof() {
     return () => c.stop();
   }, [seen, pass]);
 
-  const most = pass !== null && total !== null && pass * 2 < total;
   return (
     // The observer watches an unclipped wrapper: Chrome counts clip-path when it
     // measures what is in view, so the clipped section would never count as seen.
@@ -377,14 +376,12 @@ function Proof() {
           <span className="of"> of {total ?? ""}</span>
         </p>
         <h2 className="display">
-          {most || pass === null
-            ? "Lending pools pass."
-            : "Lending pools pass."}
+          Lending pools pass.
         </h2>
         <p className="ash">
           {live
-            ? "Blend, Templar Precept and BLNT V3 pools, read live from Stellar mainnet"
-            : "Blend, Templar Precept and BLNT V3 pools, from the last Stellar mainnet snapshot"}
+            ? "Blend, Templar Precept, BLNT V3 and Orbit pools, read live from Stellar mainnet"
+            : "Blend, Templar Precept, BLNT V3 and Orbit pools, from the last Stellar mainnet snapshot"}
           {ledger ? `, ledger ${ledger.toLocaleString("en-US")}.` : "."}
         </p>
         {total !== null && pass !== null && (

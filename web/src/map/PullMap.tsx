@@ -202,7 +202,7 @@ export function PullMap() {
       : "";
   const sub = snap
     ? {
-        blend: "Blend, Templar Precept and BLNT V3 pools.",
+        blend: "Blend, Templar Precept, BLNT V3 and Orbit pools.",
         aqua: "Pairs that earn AQUA rewards.",
         soroswap: `${snap.soroswap?.length ?? 0} of ${snap.soroswapCount ?? 0} factory pairs hold ${snap.threshold ?? "material funds"}.`,
         defindex: `${snap.defindex?.length ?? 0} of ${snap.defindexCount ?? 0} factory vaults hold ${snap.threshold ?? "material funds"}.`,

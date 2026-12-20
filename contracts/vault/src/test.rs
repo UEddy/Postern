@@ -748,10 +748,8 @@ fn reopen_needs_quiet_period() {
     advance(&f.env, 40);
     f.vault.reopen(&0);
     assert_eq!(f.vault.adapters().get_unchecked(0).status, ST_OPEN);
-    // the last poke is older than max_gap_ledgers: the money waits for a
-    // live read, then goes back to work
-    assert!(f.vault.idle() > 0);
-    assert!(f.vault.deploy_idle() > 0);
+    // reopen read the pool just now, so the parked money goes back into it
+    // even though the last poke is older than max_gap_ledgers
     assert_eq!(f.vault.idle(), 0);
     assert!(f.a0.position_value() > 0);
 }

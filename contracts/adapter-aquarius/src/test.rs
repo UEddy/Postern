@@ -187,6 +187,35 @@ fn kill_switch_is_a_full_exit_and_withdrawals_stay_open() {
     assert_eq!(w.adapter.position_value(), 0);
 }
 
+/// The big LP stays: the stored reading climbs to it a step per window (a
+/// rise is taken slowly too, so money parked for one update cannot fake a
+/// drain when it leaves).
+fn settle_in(w: &W) {
+    for _ in 0..60 {
+        w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
+        w.adapter.update();
+    }
+}
+
+#[test]
+fn liquidity_parked_for_one_update_cannot_fake_a_drain() {
+    let w = world();
+    provider(&w, 10_000 * ONE);
+    let big = Address::generate(&w.env);
+    StellarAssetClient::new(&w.env, &w.t0).mint(&big, &(300_000 * ONE));
+    StellarAssetClient::new(&w.env, &w.t1).mint(&big, &(300_000 * ONE));
+    w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
+    let lp = w.pool.deposit(
+        &big,
+        &vec![&w.env, (300_000 * ONE) as u128, (300_000 * ONE) as u128],
+        &0,
+    );
+    w.adapter.update();
+    w.pool.withdraw(&big, &lp, &vec![&w.env, 0, 0]);
+    assert!(!has(&w, "drain", SEV_SLOW) && !has(&w, "drain", SEV_FULL));
+    assert_eq!(confirm(&w), 0);
+}
+
 #[test]
 fn drain_against_stored_reading_is_slow_first() {
     let w = world();
@@ -201,7 +230,7 @@ fn drain_against_stored_reading_is_slow_first() {
         &vec![&w.env, (300_000 * ONE) as u128, (300_000 * ONE) as u128],
         &0,
     );
-    w.adapter.update();
+    settle_in(&w);
     w.pool.withdraw(&big, &lp, &vec![&w.env, 0, 0]);
     assert!(has(&w, "drain", SEV_SLOW));
     assert!(!has(&w, "drift", SEV_FULL));
@@ -222,7 +251,7 @@ fn update_right_after_a_drain_does_not_hide_it() {
         &vec![&w.env, (300_000 * ONE) as u128, (300_000 * ONE) as u128],
         &0,
     );
-    w.adapter.update();
+    settle_in(&w);
     // the window has passed: drain and update in the same breath
     w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
     w.pool.withdraw(&big, &lp, &vec![&w.env, 0, 0]);

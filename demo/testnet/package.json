@@ -11,6 +11,7 @@
     "aquarius": "node --experimental-strip-types src/aquarius.ts",
     "upshift": "node --experimental-strip-types src/upshift.ts",
     "create-vault": "node --experimental-strip-types src/create-vault.ts",
+    "soroswap": "node --experimental-strip-types src/soroswap.ts",
     "keeper": "node --experimental-strip-types src/keeper.ts"
   },
   "dependencies": {

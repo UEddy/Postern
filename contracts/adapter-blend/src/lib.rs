@@ -671,13 +671,14 @@ impl BlendAdapter {
             }
         }
         Self::mark_b_rate(&env);
-        // free-liquidity reading for `drain`: a rise is taken at once, a fall
-        // by at most half of drain_slow_bps per interval, so a drain keeps
-        // showing for several intervals and an update cannot hide it
+        // free-liquidity reading for `drain`: it moves by at most half of
+        // drain_slow_bps per interval, up or down, so a drain keeps showing
+        // for several intervals and an update cannot hide it, and money
+        // parked for one update and then pulled cannot fake a drain
         let last: FreeReading = get(&env, Key::Free);
         if now >= last.time + params.ref_interval {
             let cur = free_of(&env, &Self::reserve(&env));
-            let f = math::step_down(&env, last.free, cur, params.drain_slow_bps / 2);
+            let f = math::step_toward(&env, last.free, cur, params.drain_slow_bps / 2);
             env.storage()
                 .instance()
                 .set(&Key::Free, &FreeReading { free: f, time: now });

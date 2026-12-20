@@ -5,6 +5,7 @@
 //! can call `poke`: the vault reads every adapter's on-chain danger signals,
 //! and when a rule has held for `hold_ledgers` it leaves the protocol, in full
 //! or in stages, records an exit receipt and pays the caller a capped bounty.
+//! The bounty is held until the rule has lasted another `hold_ledgers`.
 //! `reopen` is permissionless once every rule has stayed false for
 //! `reopen_ledgers`.
 //!
@@ -483,6 +484,9 @@ impl PosternVault {
         state.first_seen = Map::new(&env);
         state.last_stage = 0;
         state.shared_hold = false;
+        // its rules were read just now and all read false: that reading lets
+        // the idle money go back into it below
+        state.last_obs = now;
         st::set_adapter_state(&env, index, &state);
         // the pool stayed quiet: any bounty still held for it goes back
         Self::settle_bounties(&env, u32::MAX, Some(index));
@@ -491,10 +495,10 @@ impl PosternVault {
             ledger: now,
         }
         .publish(&env);
-        // This adapter was read just now and the others at the keeper's last
-        // poke: those readings stand in, as reading every adapter again here
-        // would pass Soroban's per-transaction budget. `deploy_idle` puts
-        // whatever is left to work on a live read.
+        // This adapter was read just now, so idle money goes back into it;
+        // the others stand on the keeper's last poke, as reading every
+        // adapter again here would pass Soroban's per-transaction budget.
+        // `deploy_idle` puts whatever is left to work on a live read.
         let idle = st::idle(&env);
         Self::deploy(&env, idle, false);
     }

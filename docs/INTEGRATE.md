@@ -40,7 +40,7 @@ Who calls `poke`: anyone. A wallet can run it on a timer from any funded account
 
 ## 3. Hold Postern inside a DeFindex vault
 
-`contracts/defindex-strategy` implements DeFindex's strategy interface on top of a Postern vault, so a wallet built on DeFindex can create a DeFindex vault with Postern as one of its strategies. DeFindex fixes a vault's strategies when the vault is created (its mainnet vault code has no call to add one), so an existing DeFindex vault cannot add it. `npm run defindex` (in `demo/testnet`) creates a DeFindex vault through DeFindex's own testnet factory, invests through the strategy, harvests and withdraws everything. In `make testnet`, a harvest call on the strategy (open to anyone; a demo key makes it) is the call that exits the Blend pool while DeFindex money sits in it.
+`contracts/defindex-strategy` implements DeFindex's strategy interface on top of a Postern vault, so a wallet built on DeFindex can create a DeFindex vault with Postern as one of its strategies. DeFindex fixes a vault's strategies when the vault is created (its mainnet vault code has no call to add one), so an existing DeFindex vault cannot add it. `npm run create-vault` (in `demo/testnet`) is the one command a wallet runs for this: it deploys a Postern strategy on a Postern vault and creates a new DeFindex vault holding it, through DeFindex's own testnet factory, for the Postern vault's asset. `npm run defindex` does the same and then deposits, invests through the strategy, harvests and withdraws everything. A harvest call settles exits; the bounty for an exit it makes is held for that harvester and paid to them directly. Deposits through DeFindex go out on the keeper's last recent reading of the rules (`deposit_light`), so keep a keeper poking the Postern vault. In `make testnet`, a harvest call on the strategy (open to anyone; a demo key makes it) is the call that exits the Blend pool while DeFindex money sits in it.
 
 ## Deploying your own vault
 
@@ -52,4 +52,5 @@ The constructor takes the underlying asset, a fixed tier (hold ledgers, staged e
 - New deposits are spread evenly across open adapters, each up to its limit, `max_share_bps` of the vault and its own `room` (a Blend adapter keeps each position under a share of the pool's free liquidity). Money no adapter has room for waits idle.
 - Firm signals (a code change, a pause, an admin change and the like) exit on the first `poke`; other signals wait out `hold_ledgers`.
 - An exit needs someone to call `poke`. The bounty pays for that, but nothing on chain calls it by itself.
+- `reopen` puts idle money back into the pool it reopens; money meant for other pools waits for `deploy_idle` or a fresh poke.
 - The README's "What is mocked or unfinished" section lists everything else.

@@ -25,6 +25,9 @@ import * as N from "./net.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const ONE = 10_000_000n;
+// Both from the projects' own published testnet lists: the factory from
+// public/testnet.contracts.json in paltalabs/defindex, the router from
+// public/testnet.contracts.json in soroswap/core.
 export const DEFINDEX_TESTNET_FACTORY = "CDSCWE4GLNBYYTES2OCYDFQA2LLY4RBIAX6ZI32VSUXD7GO6HRPO4A32";
 export const SOROSWAP_TESTNET_ROUTER = "CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD";
 

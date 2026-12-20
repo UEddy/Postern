@@ -205,15 +205,16 @@ impl SoroswapAdapter {
         let p = price_of(&env, c0, c1);
         let step = math::mul_div_floor(&env, last.price, params.ref_max_move_bps as i128, BPS);
         let price = p.clamp(last.price - step, last.price + step);
-        // a reserve that fell comes down slowly, so an update right after a
-        // drain does not hide it
+        // a reserve moves at most this far per update, up or down: an update
+        // right after a drain does not hide it, and liquidity added for one
+        // update and then pulled does not fake a drain
         let fall = params.drain_slow_bps / 2;
         env.storage().instance().set(
             &Key::Last,
             &PairReading {
                 time: now,
-                r0: math::step_down(&env, last.r0, c0, fall),
-                r1: math::step_down(&env, last.r1, c1, fall),
+                r0: math::step_toward(&env, last.r0, c0, fall),
+                r1: math::step_toward(&env, last.r1, c1, fall),
                 price,
             },
         );
