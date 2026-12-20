@@ -4,23 +4,38 @@
 //! The adapter holds one non-collateral supply position for its owner vault.
 //! It reads only public pool, backstop and oracle functions:
 //!
-//! * `status`: the pool left Active (`get_config().status` above 1). Full exit.
+//! * `status`: the pool left Active (`get_config().status` above 1). Full
+//!   exit; firm (first read) when the pool admin set it (an even status).
 //! * `q4w`: backstop withdrawals queued (`pool_data(pool).q4w_pct`). Slow,
 //!   then full above the second threshold. Shared risk: Blend backstops share
 //!   the same Comet LP token, so the vault never moves to another Blend pool.
 //! * `util`: utilization of the supplied reserve. Slow.
+//! * `over_max_util`: utilization above the reserve's own `max_util`.
+//!   Borrowers cannot push it there, so suppliers are leaving. Slow.
+//! * `drain`: free liquidity (supplied minus borrowed) fell faster than a set
+//!   share since the stored reading, not counting this adapter's own moves.
+//!   Slow, then full above the second line.
+//! * `cover`: this position is more than a set share of the pool's free
+//!   liquidity, so a full exit may no longer fit. Slow, then full.
+//! * `bad_debt`: the backstop holds liabilities in the pool: bad debt moved
+//!   there and waits for an auction. Comes before `brate`. Full.
 //! * `price`: the pool oracle's price for a watched collateral asset moved
-//!   beyond a band around a rate limited reference. Full.
+//!   beyond a band around a rate limited reference. Full; firm (first read)
+//!   beyond a second, wider band.
 //! * `oracle`: the pool oracle returned no price for a watched asset. Slow.
 //! * `brate`: the supplied reserve's b_rate fell, so bad debt was socialised
-//!   to suppliers. Full.
+//!   to suppliers. Full, firm.
 //! * `wasm`, `oracle_wasm`, `oracle_swap`: the pool or its oracle changed code,
-//!   or the pool now points at another oracle. Full.
+//!   or the pool now points at another oracle. Full, firm.
 //!
 //! The entry screen fails a pool whose oracle does not enforce a maximum price
 //! age, whose collateral includes a thin asset (not on the allowlist) carrying
-//! more than a small share of the pool's borrowable liquidity, or whose status
-//! is not Active.
+//! more than a small share of the pool's borrowable liquidity, whose status
+//! is not Active, whose backstop is small next to the pool's debt, or whose
+//! code is not one of the pinned builds.
+//!
+//! `room` caps new deposits at a set share of the pool's free liquidity, so
+//! a full exit still fits when a run starts.
 #![no_std]
 #![allow(
     clippy::inconsistent_digit_grouping,
@@ -31,7 +46,7 @@
 #[cfg(test)]
 mod test;
 
-use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FULL, SEV_SLOW};
+use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FIRM, SEV_FULL, SEV_SLOW};
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contractclient, contracterror, contractimpl, contracttype, panic_with_error, token, vec, Address, BytesN,
@@ -97,6 +112,34 @@ pub struct BlendParams {
     pub allow: Vec<Address>,
     /// Screen: collateral above this share (bps) of borrowable liquidity must be allowlisted.
     pub exposure_bps: u32,
+    /// Oracle price away from the reference, in bps: firm full exit on the
+    /// first read (a sharp jump, as in a poisoned round). 0 = off.
+    pub price_firm_bps: u32,
+    /// New deposits stop once this position is this share (bps) of the
+    /// pool's free liquidity. 0 = no cap.
+    pub cover_bps: u32,
+    /// Position above this share (bps) of free liquidity: slow. 0 = off.
+    pub cover_slow_bps: u32,
+    /// Position above this share (bps) of free liquidity: full. 0 = off.
+    pub cover_full_bps: u32,
+    /// Free liquidity fell this much (bps) since the stored reading: slow. 0 = off.
+    pub drain_slow_bps: u32,
+    /// Free liquidity fell this much (bps) since the stored reading: full. 0 = off.
+    pub drain_full_bps: u32,
+    /// Screen: the backstop must be worth at least this share (bps) of the
+    /// pool's total debt. 0 = off.
+    pub backstop_min_bps: u32,
+    /// Screen: the pool's code must be one of these builds (Wasm hashes), so
+    /// an unknown or upgradeable fork fails. Empty = off.
+    pub code_allow: Vec<BytesN<32>>,
+}
+
+/// Stored free-liquidity reading for the `drain` rule.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FreeReading {
+    pub free: i128,
+    pub time: u64,
 }
 
 #[contracttype]
@@ -120,6 +163,7 @@ enum Key {
     BTokens,
     MaxBRate,
     Ref(Address),
+    Free,
 }
 
 #[contracterror]
@@ -153,6 +197,17 @@ fn sig(env: &Env, rule: &str, severity: u32, value: i128, limit: i128, shared: b
     }
 }
 
+/// Supplied minus borrowed for one reserve, in the reserve's units.
+fn free_of(env: &Env, r: &pool::Reserve) -> i128 {
+    let supply = math::mul_div_floor(env, r.data.b_supply, r.data.b_rate, SCALAR_12);
+    let liab = math::mul_div_ceil(env, r.data.d_supply, r.data.d_rate, SCALAR_12);
+    if supply > liab {
+        supply - liab
+    } else {
+        0
+    }
+}
+
 fn bump(env: &Env) {
     env.storage().instance().extend_ttl(DAY * 30, DAY * 120);
 }
@@ -182,6 +237,10 @@ impl BlendAdapter {
             || params.ref_interval == 0
             || params.exposure_bps == 0
             || params.exposure_bps > 10_000
+            || (params.price_firm_bps != 0 && params.price_firm_bps < params.price_full_bps)
+            || (params.cover_full_bps != 0 && params.cover_full_bps < params.cover_slow_bps)
+            || (params.cover_slow_bps != 0 && params.cover_slow_bps < params.cover_bps)
+            || (params.drain_full_bps != 0 && params.drain_full_bps < params.drain_slow_bps)
         {
             panic_with_error!(&env, BlendAdapterError::BadConfig);
         }
@@ -199,6 +258,13 @@ impl BlendAdapter {
         s.set(&Key::Oracle, &cfg.oracle);
         s.set(&Key::BTokens, &0i128);
         s.set(&Key::MaxBRate, &reserve.data.b_rate);
+        s.set(
+            &Key::Free,
+            &FreeReading {
+                free: free_of(&env, &reserve),
+                time: env.ledger().timestamp(),
+            },
+        );
         let oracle = OracleClient::new(&env, &cfg.oracle);
         let now = env.ledger().timestamp();
         for a in params.watch.iter() {
@@ -280,6 +346,7 @@ impl BlendAdapter {
         // (b) measured collateral exposure of thin assets
         let oracle = OracleClient::new(&env, &cfg.oracle);
         let mut borrowable: i128 = 0;
+        let mut debt: i128 = 0;
         let mut coll: Vec<(Address, i128)> = Vec::new(&env);
         let mut priced = true;
         for a in p.get_reserve_list().iter() {
@@ -296,6 +363,7 @@ impl BlendAdapter {
                 }
             };
             let unit = 10i128.checked_pow(r.config.decimals).expect("overflow");
+            debt += math::mul_div_floor(&env, liab, price, unit);
             if r.config.l_factor > 0 && supply > liab {
                 borrowable += math::mul_div_floor(&env, supply - liab, price, unit);
             }
@@ -325,6 +393,38 @@ impl BlendAdapter {
         if thin {
             reasons.push_back(Symbol::new(&env, "thin_collateral"));
         }
+
+        // (d) first-loss cover: the backstop against the pool's debt
+        if params.backstop_min_bps > 0 {
+            let backstop_addr: Address = get(&env, Key::Backstop);
+            let bd = backstop::Client::new(&env, &backstop_addr).pool_data(&pool_addr);
+            let decimals = oracle.try_decimals().ok().and_then(|r| r.ok());
+            match decimals {
+                Some(d) if d <= 30 => {
+                    // backstop value in USDC (7 decimals): its LP tokens at the
+                    // backstop's spot price, or its USDC leg (20% of a Comet
+                    // 80/20 pool) times five when no spot price is kept
+                    let bvalue = if bd.token_spot_price > 0 {
+                        math::mul_div_floor(&env, bd.tokens, bd.token_spot_price, SCALAR_7)
+                    } else {
+                        bd.usdc.checked_mul(5).expect("overflow")
+                    };
+                    let scale = 10i128.checked_pow(d).expect("overflow");
+                    let debt7 = math::mul_div_floor(&env, debt, SCALAR_7, scale);
+                    if bvalue.checked_mul(BPS).expect("overflow")
+                        < debt7.checked_mul(params.backstop_min_bps as i128).expect("overflow")
+                    {
+                        reasons.push_back(Symbol::new(&env, "backstop_thin"));
+                    }
+                }
+                _ => reasons.push_back(Symbol::new(&env, "oracle_no_decimals")),
+            }
+        }
+
+        // (e) pinned code: only builds known not to be upgradeable
+        if !params.code_allow.is_empty() && !params.code_allow.contains(wasm_hash(&env, &pool_addr)) {
+            reasons.push_back(Symbol::new(&env, "code_not_pinned"));
+        }
         Screen {
             pass: reasons.is_empty(),
             reasons,
@@ -342,7 +442,14 @@ impl BlendAdapter {
         let mut out = Vec::new(&env);
 
         if cfg.status > 1 {
-            out.push_back(sig(&env, "status", SEV_FULL, cfg.status as i128, 1, false));
+            // even statuses (admin on ice, admin frozen, setup) are set by the
+            // pool admin; odd ones follow the backstop and can move back
+            let sev = if cfg.status.is_multiple_of(2) {
+                SEV_FIRM
+            } else {
+                SEV_FULL
+            };
+            out.push_back(sig(&env, "status", sev, cfg.status as i128, 1, false));
         }
 
         let backstop_addr: Address = get(&env, Key::Backstop);
@@ -369,24 +476,71 @@ impl BlendAdapter {
                     false,
                 ));
             }
+            // borrowers stop at max_util; only withdrawals (and slow
+            // interest) take utilization above it
+            let max_util_bps = r.config.max_util as i128 / 1_000;
+            if max_util_bps > 0 && util_bps > max_util_bps {
+                out.push_back(sig(&env, "over_max_util", SEV_SLOW, util_bps, max_util_bps, false));
+            }
+        }
+
+        // run detectors: free liquidity falling, and this position against it
+        let free = free_of(&env, &r);
+        if params.drain_slow_bps > 0 {
+            let last: FreeReading = get(&env, Key::Free);
+            if last.free > 0 && free < last.free {
+                let d = math::mul_div_floor(&env, last.free - free, BPS, last.free);
+                if params.drain_full_bps > 0 && d >= params.drain_full_bps as i128 {
+                    out.push_back(sig(&env, "drain", SEV_FULL, d, params.drain_full_bps as i128, false));
+                } else if d >= params.drain_slow_bps as i128 {
+                    out.push_back(sig(&env, "drain", SEV_SLOW, d, params.drain_slow_bps as i128, false));
+                }
+            }
+        }
+        let value = Self::position_value(env.clone());
+        if value > 0 && params.cover_slow_bps > 0 {
+            // position as a share of free liquidity, in bps (above 10000:
+            // the pool cannot pay the whole position out now)
+            let c = if free > 0 {
+                math::mul_div_ceil(&env, value, BPS, free)
+            } else {
+                i128::MAX
+            };
+            if params.cover_full_bps > 0 && c >= params.cover_full_bps as i128 {
+                out.push_back(sig(&env, "cover", SEV_FULL, c, params.cover_full_bps as i128, false));
+            } else if c >= params.cover_slow_bps as i128 {
+                out.push_back(sig(&env, "cover", SEV_SLOW, c, params.cover_slow_bps as i128, false));
+            }
         }
 
         let max_b: i128 = get(&env, Key::MaxBRate);
         if r.data.b_rate < max_b {
-            out.push_back(sig(&env, "brate", SEV_FULL, r.data.b_rate, max_b, false));
+            out.push_back(sig(&env, "brate", SEV_FIRM, r.data.b_rate, max_b, false));
+        }
+
+        // bad debt parked on the backstop, waiting for an auction
+        let bpos = p.get_positions(&backstop_addr);
+        let mut parked: i128 = 0;
+        for (_, amt) in bpos.liabilities.iter() {
+            if amt > 0 {
+                parked += 1;
+            }
+        }
+        if parked > 0 {
+            out.push_back(sig(&env, "bad_debt", SEV_FULL, parked, 0, false));
         }
 
         let stored_oracle: Address = get(&env, Key::Oracle);
         if cfg.oracle != stored_oracle {
-            out.push_back(sig(&env, "oracle_swap", SEV_FULL, 0, 0, false));
+            out.push_back(sig(&env, "oracle_swap", SEV_FIRM, 0, 0, false));
         }
         let ph: BytesN<32> = get(&env, Key::PoolHash);
         if wasm_hash(&env, &pool_addr) != ph {
-            out.push_back(sig(&env, "wasm", SEV_FULL, 0, 0, false));
+            out.push_back(sig(&env, "wasm", SEV_FIRM, 0, 0, false));
         }
         let oh: BytesN<32> = get(&env, Key::OracleHash);
         if wasm_hash(&env, &stored_oracle) != oh {
-            out.push_back(sig(&env, "oracle_wasm", SEV_FULL, 0, 0, false));
+            out.push_back(sig(&env, "oracle_wasm", SEV_FIRM, 0, 0, false));
         }
 
         let oracle = OracleClient::new(&env, &stored_oracle);
@@ -407,7 +561,16 @@ impl BlendAdapter {
                 _ => stale = true,
             }
         }
-        if worst >= params.price_full_bps as i128 {
+        if params.price_firm_bps > 0 && worst >= params.price_firm_bps as i128 {
+            out.push_back(sig(
+                &env,
+                "price",
+                SEV_FIRM,
+                worst,
+                params.price_firm_bps as i128,
+                false,
+            ));
+        } else if worst >= params.price_full_bps as i128 {
             out.push_back(sig(
                 &env,
                 "price",
@@ -462,6 +625,38 @@ impl BlendAdapter {
             }
         }
         Self::mark_b_rate(&env);
+        // free-liquidity reading for `drain`: a rise is taken at once, a fall
+        // by at most half of drain_slow_bps per interval, so a drain keeps
+        // showing for several intervals and an update cannot hide it
+        let last: FreeReading = get(&env, Key::Free);
+        if now >= last.time + params.ref_interval {
+            let cur = free_of(&env, &Self::reserve(&env));
+            let f = math::step_down(&env, last.free, cur, params.drain_slow_bps / 2);
+            env.storage()
+                .instance()
+                .set(&Key::Free, &FreeReading { free: f, time: now });
+        }
+    }
+
+    /// How much more this adapter takes now: up to `cover_bps` of the pool's
+    /// free liquidity (counting the deposit itself), less the position.
+    pub fn room(env: Env) -> i128 {
+        let params: BlendParams = get(&env, Key::Params);
+        if params.cover_bps == 0 {
+            return i128::MAX;
+        }
+        let free = free_of(&env, &Self::reserve(&env));
+        let value = Self::position_value(env.clone());
+        // position + x <= cover * (free + x)  =>  x <= (cover*free - position) / (1 - cover)
+        let c = params.cover_bps as i128;
+        if c >= BPS {
+            return i128::MAX;
+        }
+        let top = free.checked_mul(c).expect("overflow") - value.checked_mul(BPS).expect("overflow");
+        if top <= 0 {
+            return 0;
+        }
+        top / (BPS - c)
     }
 
     pub fn position_value(env: Env) -> i128 {
@@ -518,6 +713,7 @@ impl BlendAdapter {
         );
         Self::store_b_tokens(&env, &pos);
         Self::mark_b_rate(&env);
+        Self::shift_free(&env, amount);
     }
 
     pub fn withdraw(env: Env, amount: i128) -> i128 {
@@ -611,6 +807,20 @@ impl BlendAdapter {
                 break;
             }
         }
-        tok.balance(to) - before
+        let got = tok.balance(to) - before;
+        // our own withdrawal is not a drain by others
+        Self::shift_free(env, -got);
+        got
+    }
+
+    /// Move the stored free-liquidity reading by this adapter's own supply
+    /// or withdrawal, so `drain` measures only what others did.
+    fn shift_free(env: &Env, delta: i128) {
+        let mut last: FreeReading = get(env, Key::Free);
+        last.free = last.free.checked_add(delta).expect("overflow");
+        if last.free < 0 {
+            last.free = 0;
+        }
+        env.storage().instance().set(&Key::Free, &last);
     }
 }

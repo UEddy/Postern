@@ -21,7 +21,7 @@
 #[cfg(all(test, feature = "mainnet-wasm"))]
 mod test;
 
-use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FULL, SEV_SLOW};
+use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FIRM, SEV_FULL, SEV_SLOW};
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contractclient, contracterror, contractimpl, contracttype, panic_with_error, token, vec, Address, BytesN,
@@ -232,20 +232,20 @@ impl DefindexAdapter {
             }
         }
         if paused > 0 {
-            out.push_back(sig(&env, "strategy_paused", SEV_FULL, paused, 0));
+            out.push_back(sig(&env, "strategy_paused", SEV_FIRM, paused, 0));
         }
 
         let m: Address = get(&env, Key::Manager);
         if v.get_manager() != m {
-            out.push_back(sig(&env, "manager", SEV_FULL, 1, 0));
+            out.push_back(sig(&env, "manager", SEV_FIRM, 1, 0));
         }
         let e: Address = get(&env, Key::Emergency);
         if v.get_emergency_manager() != e {
-            out.push_back(sig(&env, "emergency", SEV_FULL, 1, 0));
+            out.push_back(sig(&env, "emergency", SEV_FIRM, 1, 0));
         }
         let h: BytesN<32> = get(&env, Key::Hash);
         if wasm_hash(&env, &vault) != h {
-            out.push_back(sig(&env, "wasm", SEV_FULL, 0, 0));
+            out.push_back(sig(&env, "wasm", SEV_FIRM, 0, 0));
         }
 
         if let Some(f) = v.fetch_total_managed_funds().first() {

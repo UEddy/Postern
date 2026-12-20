@@ -125,7 +125,7 @@ async function main() {
   }, "deploy Aquarius adapter");
   await N.deploy(keeper, hv, S.vault, {
     underlying: share,
-    tier: { name: "lp", hold_ledgers: 3, max_gap_ledgers: 60, reopen_ledgers: 100, stage_bps: 2_500, stage_interval: 10, bounty_bps: 10, bounty_cap: 25n * ONE, fee_bps: 0, move_on_exit: false },
+    tier: { name: "lp", hold_ledgers: 3, max_gap_ledgers: 60, reopen_ledgers: 100, stage_bps: 2_500, stage_interval: 10, bounty_bps: 10, bounty_cap: 25n * ONE, fee_bps: 0, move_on_exit: false, max_share_bps: 10_000 },
     adapters: [adapter],
     limits: [BigInt(1e18)],
     maintainer: keeper.publicKey(),

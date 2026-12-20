@@ -13,6 +13,10 @@ export const REASON: Record<string, string> = {
   strategy_paused: "One of the vault's strategies is paused.",
   no_code: "The vault has no contract code.",
   issuer_freeze: "A token's issuer has frozen this contract's balance.",
+  backstop_thin: "The backstop is worth less than 5% of what the pool has lent out.",
+  code_not_pinned: "The pool runs code other than the pinned Blend build.",
+  oracle_no_decimals: "The oracle does not say how many decimals its prices have.",
+  upgradeable: "The vault's admin can replace its code.",
 };
 
 export const SHORT: Record<string, string> = {
@@ -29,12 +33,17 @@ export const SHORT: Record<string, string> = {
   strategy_paused: "strategy paused",
   no_code: "no code",
   issuer_freeze: "issuer freeze",
+  backstop_thin: "small backstop",
+  code_not_pinned: "unpinned code",
+  oracle_no_decimals: "oracle decimals unknown",
+  upgradeable: "upgradeable",
 };
 
 export const WARNING: Record<string, string> = {
   single_oracle_source: "One price source behind the oracle",
   operator_reported_aum: "Part of the money is in operator wallets",
   withdraw_needs_strategy_unwind: "Withdrawals unwind the vault's strategies",
+  upgradeable: "The vault's admin can replace its code",
 };
 
 export const RULE: Record<string, { name: string; unit: "bps" | "raw" | "none"; what: string }> = {
@@ -50,13 +59,20 @@ export const RULE: Record<string, { name: string; unit: "bps" | "raw" | "none"; 
   unreadable: { name: "Unreadable", unit: "none", what: "The protocol could not be read." },
   killed: { name: "Kill switch", unit: "none", what: "Swaps or deposits were switched off." },
   drift: { name: "Off peg", unit: "bps", what: "A stable pair drifted from 1:1." },
-  drain: { name: "Reserves draining", unit: "bps", what: "Reserves fell fast since the last reading." },
+  drain: { name: "Liquidity draining", unit: "bps", what: "Reserves or free liquidity fell fast since the last reading." },
   a_ramp: { name: "Amplifier ramp", unit: "none", what: "The stable pool's A is changing." },
   pps: { name: "Share price fell", unit: "bps", what: "The vault's price per share dropped." },
   paused: { name: "Paused", unit: "none", what: "The vault is paused." },
   admin: { name: "Admin change", unit: "none", what: "The vault's admin changed or is changing." },
   operator: { name: "Operator change", unit: "none", what: "The vault's operator changed." },
   idle: { name: "Low idle cash", unit: "bps", what: "Too little cash to cover exits." },
+  over_max_util: { name: "Above max utilization", unit: "bps", what: "Suppliers are leaving: borrowers cannot push utilization this high." },
+  cover: { name: "Exit may not fit", unit: "bps", what: "This position is a large share of the pool's free liquidity." },
+  bad_debt: { name: "Bad debt on backstop", unit: "raw", what: "Bad debt moved to the backstop and waits for an auction." },
+  issuer_freeze: { name: "Issuer freeze", unit: "raw", what: "A token's issuer froze a balance." },
+  strategy_paused: { name: "Strategy paused", unit: "raw", what: "One of the vault's strategies is paused." },
+  manager: { name: "Manager change", unit: "none", what: "The vault's manager changed." },
+  emergency: { name: "Emergency manager change", unit: "none", what: "The vault's emergency manager changed." },
 };
 
-export const SEVERITY: Record<number, string> = { 1: "staged", 2: "full" };
+export const SEVERITY: Record<number, string> = { 1: "staged", 2: "full", 3: "full, first read" };

@@ -25,7 +25,7 @@
 mod test;
 mod test_real;
 
-use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FULL, SEV_SLOW};
+use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FIRM, SEV_FULL, SEV_SLOW};
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contractclient, contracterror, contractimpl, contracttype, panic_with_error, token, vec, Address, BytesN,
@@ -218,7 +218,7 @@ impl AquariusAdapter {
         let ks = p.get_is_killed_swap();
         let kd = p.get_is_killed_deposit();
         if ks || kd {
-            out.push_back(sig(&env, "killed", SEV_FULL, (ks as i128) * 2 + kd as i128, 0));
+            out.push_back(sig(&env, "killed", SEV_FIRM, (ks as i128) * 2 + kd as i128, 0));
         }
 
         if params.pegged {
@@ -264,7 +264,7 @@ impl AquariusAdapter {
 
         let h: BytesN<32> = get(&env, Key::Hash);
         if wasm_hash(&env, &pool) != h {
-            out.push_back(sig(&env, "wasm", SEV_FULL, 0, 0));
+            out.push_back(sig(&env, "wasm", SEV_FIRM, 0, 0));
         }
         // the issuer of either token froze the pool's or the owner's balance
         let tokens: Vec<Address> = get(&env, Key::Tokens);

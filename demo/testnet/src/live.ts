@@ -172,13 +172,16 @@ async function main() {
   const params = {
     q4w_slow_bps: 1_000, q4w_full_bps: 2_500, util_slow_bps: 9_000, price_full_bps: 1_500, ref_interval: 3_600n,
     ref_max_move_bps: 200, watch: [xlm], max_oracle_age: 900n, allow: [xlm, usdc], exposure_bps: 500,
+    // run detectors and fast-attack limits (see README, "Bank runs and fast attacks")
+    price_firm_bps: 5_000, cover_bps: 2_000, cover_slow_bps: 3_500, cover_full_bps: 6_000,
+    drain_slow_bps: 1_500, drain_full_bps: 3_000, backstop_min_bps: 500, code_allow: [],
   };
   const aRisky = await N.deploy(admin, h.blendAdapter, S.blendAdapter, { owner: vaultId, pool: risky, asset: usdc, backstop: backstopId, params }, "deploy adapter (risky)");
   const aSafe = await N.deploy(admin, h.blendAdapter, S.blendAdapter, { owner: vaultId, pool: safe, asset: usdc, backstop: backstopId, params }, "deploy adapter (safe)");
   const aSteady = await N.deploy(admin, h.blendAdapter, S.blendAdapter, { owner: vaultId, pool: steady, asset: usdc, backstop: backstopId, params }, "deploy adapter (steady)");
   await N.deploy(admin, h.vault, S.vault, {
     underlying: usdc,
-    tier: { name: "conservative", hold_ledgers: 3, max_gap_ledgers: 60, reopen_ledgers: 100, stage_bps: 2_500, stage_interval: 10, bounty_bps: 10, bounty_cap: 25n * ONE, fee_bps: 1_000, move_on_exit: true },
+    tier: { name: "conservative", hold_ledgers: 3, max_gap_ledgers: 60, reopen_ledgers: 100, stage_bps: 2_500, stage_interval: 10, bounty_bps: 10, bounty_cap: 25n * ONE, fee_bps: 1_000, move_on_exit: true, max_share_bps: 10_000 },
     adapters: [aRisky, aSafe, aSteady],
     limits: [1_000_000n * ONE, 1_000_000n * ONE, 1_000_000n * ONE],
     maintainer: admin.publicKey(),

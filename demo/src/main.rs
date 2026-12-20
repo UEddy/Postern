@@ -75,7 +75,11 @@ fn signals(env: &Env, v: &Vec<Signal>) -> std::string::String {
             format!(
                 "{} ({}, {} vs {})",
                 sym(env, &s.rule),
-                if s.severity == 2 { "full" } else { "slow" },
+                match s.severity {
+                    3 => "firm, first read",
+                    2 => "full",
+                    _ => "slow",
+                },
                 s.value,
                 s.limit
             )
@@ -123,6 +127,7 @@ fn tier(env: &Env, move_on_exit: bool) -> Tier {
         bounty_cap: 25 * ONE,
         fee_bps: 1_000,
         move_on_exit,
+        max_share_bps: 10_000,
     }
 }
 
@@ -147,6 +152,19 @@ fn blend_params(env: &Env, xlm: &Address, usdc: &Address) -> BlendParams {
         max_oracle_age: 900,
         allow: vec![env, xlm.clone(), usdc.clone()],
         exposure_bps: 500,
+        // a doubled price (a poisoned round) leaves on the first read
+        price_firm_bps: 5_000,
+        // new money stops at 20% of the pool's free liquidity; above 35% a
+        // staged exit starts, above 60% a full one, while it still fits
+        cover_bps: 2_000,
+        cover_slow_bps: 3_500,
+        cover_full_bps: 6_000,
+        // free liquidity down 15% since the stored reading: slow; 30%: full
+        drain_slow_bps: 1_500,
+        drain_full_bps: 3_000,
+        // the backstop must be worth at least 5% of the pool's debt
+        backstop_min_bps: 500,
+        code_allow: Vec::new(env),
     }
 }
 
@@ -377,7 +395,11 @@ fn scene_backstop_run() {
     let alice = Address::generate(&env);
     mint(&env, &usdc, &alice, 10_000 * ONE);
     v.deposit(&alice, &(10_000 * ONE));
-    line("Alice has 10,000.00 USDC in pool 1 through Postern");
+    line(&format!(
+        "Alice puts 10,000.00 USDC into Postern; it is spread: pool 1 {}, pool 2 {}",
+        amt(adapter_of(&env, &v, 0).position_value()),
+        amt(adapter_of(&env, &v, 1).position_value())
+    ));
 
     b.backstop.queue_withdrawal(&admin, &p1, &(7_500 * ONE));
     line(&format!(
@@ -399,7 +421,7 @@ fn scene_backstop_run() {
         receipt(&env, &v.receipt(&i));
     }
     line(&format!(
-        "pool 2 holds {} (no move: Blend backstops share the same Comet LP token); vault idle {}",
+        "pool 2 still holds only its own {} (no move: Blend backstops share the same Comet LP token); vault idle {}",
         amt(adapter_of(&env, &v, 1).position_value()),
         amt(v.idle())
     ));
@@ -528,6 +550,7 @@ fn scene_upshift() {
             UpshiftParams {
                 pps_drop_bps: 200,
                 idle_cover_bps: 5_000,
+                allow_upgrade: true,
             },
         ),
     );
@@ -620,6 +643,110 @@ fn scene_farming_and_reopen() {
     ));
 }
 
+/// Scene 6, a supplier run: free liquidity drains and Postern leaves while
+/// its whole position still fits.
+fn scene_supplier_run() {
+    title(6, "Supplier run: Postern leaves while the whole position still fits");
+    let env = new_env();
+    let admin = Address::generate(&env);
+    let usdc = env.register_stellar_asset_contract_v2(admin.clone()).address();
+    let xlm = env.register_stellar_asset_contract_v2(admin.clone()).address();
+    let b = kit::deploy_blend(&env, &admin, &usdc);
+    let o = kit::oracle(&env, &admin, &usdc, &xlm);
+    let p1 = kit::usdc_xlm_pool(&env, &b, &admin, &o.address, &usdc, &xlm);
+    let p = pool::Client::new(&env, &p1);
+    let supply = |who: &Address, a: i128, kind: u32| {
+        p.submit(
+            who,
+            who,
+            who,
+            &vec![
+                &env,
+                pool::Request {
+                    address: usdc.clone(),
+                    amount: a,
+                    request_type: kind,
+                },
+            ],
+        );
+    };
+    // two plain suppliers, and borrowers using 70% of the pool
+    let whale = Address::generate(&env);
+    mint(&env, &usdc, &whale, 60_000 * ONE);
+    supply(&whale, 60_000 * ONE, 0);
+    let pat = Address::generate(&env);
+    mint(&env, &usdc, &pat, 10_000 * ONE);
+    supply(&pat, 10_000 * ONE, 0);
+    let borrower = Address::generate(&env);
+    mint(&env, &xlm, &borrower, 5_000_000 * ONE);
+    p.submit(
+        &borrower,
+        &borrower,
+        &borrower,
+        &vec![
+            &env,
+            pool::Request {
+                address: xlm.clone(),
+                amount: 5_000_000 * ONE,
+                request_type: 2,
+            },
+            pool::Request {
+                address: usdc.clone(),
+                amount: 120_000 * ONE,
+                request_type: 4,
+            },
+        ],
+    );
+    let v = guarded_blend(&env, &b, std::slice::from_ref(&p1), &usdc, &xlm, &admin, false);
+    let alice = Address::generate(&env);
+    mint(&env, &usdc, &alice, 10_000 * ONE);
+    v.deposit(&alice, &(10_000 * ONE));
+    line(&format!(
+        "Alice has {} USDC in the pool through Postern; Pat has 10,000.00 in it directly; 60,000.00 is free",
+        amt(adapter_of(&env, &v, 0).position_value())
+    ));
+    let keeper = Address::generate(&env);
+    supply(&whale, 30_000 * ONE, 1);
+    line(&format!(
+        "a whale pulls 30,000.00: half the free liquidity is gone. Signals: {}",
+        signals(&env, &adapter_of(&env, &v, 0).read_signals())
+    ));
+    v.poke(&keeper);
+    advance(&env, 3);
+    v.poke(&keeper);
+    receipt(&env, &v.receipt(&0));
+    // a Blend withdrawal must leave some liquidity, so the whale takes 19,000
+    supply(&whale, 19_000 * ONE, 1);
+    let pat_out = p
+        .try_submit(
+            &pat,
+            &pat,
+            &pat,
+            &vec![
+                &env,
+                pool::Request {
+                    address: usdc.clone(),
+                    amount: 10_000 * ONE,
+                    request_type: 1,
+                },
+            ],
+        )
+        .is_ok();
+    line(&format!(
+        "the whale takes 19,000.00 of the 20,000.00 left. Pat withdraws 10,000.00: {}",
+        if pat_out {
+            "paid"
+        } else {
+            "refused, nothing left to pay out"
+        }
+    ));
+    line(&format!(
+        "Postern holds {} in the pool and {} USDC idle for Alice",
+        amt(adapter_of(&env, &v, 0).position_value()),
+        amt(v.idle())
+    ));
+}
+
 fn main() {
     println!("Postern local replay: real Blend v2 and Upshift code, Postern contracts, a local Soroban host.");
     scene_poisoned_rounds();
@@ -627,5 +754,6 @@ fn main() {
     scene_depeg();
     scene_upshift();
     scene_farming_and_reopen();
+    scene_supplier_run();
     println!("\nDone. Every number above was computed by the contracts in this run.");
 }

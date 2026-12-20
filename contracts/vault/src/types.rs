@@ -33,6 +33,10 @@ pub struct Tier {
     /// After a full exit, move what came back to the next screened adapter
     /// (never after a shared-risk rule such as a Blend backstop queue).
     pub move_on_exit: bool,
+    /// Largest share of the vault's value one adapter may hold, in bps
+    /// (10000 = no cap). New money is spread evenly across open adapters up
+    /// to this cap, so an attack on one pool can take at most this share.
+    pub max_share_bps: u32,
 }
 
 #[contracttype]

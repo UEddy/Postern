@@ -5,7 +5,7 @@
 extern crate std;
 
 use crate::{PosternVault, PosternVaultClient, Tier, VaultError, MIN_LOCKED_SHARES, ST_EXITED, ST_OPEN, ST_STAGED};
-use postern_shared::{ExitOut, Screen, Signal, SEV_FULL, SEV_SLOW};
+use postern_shared::{ExitOut, Screen, Signal, SEV_FIRM, SEV_FULL, SEV_SLOW};
 use soroban_sdk::{
     contract, contractimpl, contracttype, symbol_short,
     testutils::{storage::Persistent as _, Address as _, IssuerFlags, Ledger as _},
@@ -28,6 +28,7 @@ enum MKey {
     ValueBroken,
     DepositBroken,
     Held,
+    Room,
 }
 
 #[contract]
@@ -89,6 +90,12 @@ impl MockAdapter {
         env.storage().instance().get(&MKey::Signals).unwrap()
     }
     pub fn update(_env: Env) {}
+    pub fn set_room(env: Env, r: i128) {
+        env.storage().instance().set(&MKey::Room, &r);
+    }
+    pub fn room(env: Env) -> i128 {
+        env.storage().instance().get(&MKey::Room).unwrap_or(i128::MAX)
+    }
     pub fn position_value(env: Env) -> i128 {
         let broken: bool = env.storage().instance().get(&MKey::ValueBroken).unwrap();
         if broken {
@@ -171,10 +178,15 @@ fn tier(env: &Env) -> Tier {
         bounty_cap: 50_0000000,
         fee_bps: 1_000,
         move_on_exit: true,
+        max_share_bps: 10_000,
     }
 }
 
 fn setup<'a>(allow: bool) -> F<'a> {
+    setup_share(allow, 10_000)
+}
+
+fn setup_share<'a>(allow: bool, max_share_bps: u32) -> F<'a> {
     let env = Env::default();
     env.mock_all_auths();
     env.ledger().set_sequence_number(1_000);
@@ -200,7 +212,10 @@ fn setup<'a>(allow: bool) -> F<'a> {
         PosternVault,
         (
             usdc.clone(),
-            tier(&env),
+            Tier {
+                max_share_bps,
+                ..tier(&env)
+            },
             vec![&env, a0.clone(), a1.clone()],
             vec![&env, 1_000_000_0000000i128, 1_000_000_0000000i128],
             maintainer.clone(),
@@ -240,6 +255,15 @@ fn advance(env: &Env, ledgers: u32) {
     env.ledger().set_sequence_number(s + ledgers);
 }
 
+/// Deposit while adapter 1 fails its screen, so the money goes to adapter 0
+/// only (tests of one adapter's rules).
+fn deposit_a0(f: &F, u: &Address, amount: i128) -> i128 {
+    f.a1.set_pass(&false);
+    let s = f.vault.deposit(u, &amount);
+    f.a1.set_pass(&true);
+    s
+}
+
 fn bal(f: &F, t: &Address, who: &Address) -> i128 {
     TokenClient::new(&f.env, t).balance(who)
 }
@@ -254,7 +278,9 @@ fn deposit_deploys_and_withdraw_returns() {
     let u = user(&f, 1_000_0000000);
     let shares = f.vault.deposit(&u, &1_000_0000000);
     assert_eq!(shares, 1_000_0000000 - MIN_LOCKED_SHARES);
-    assert_eq!(f.a0.position_value(), 1_000_0000000);
+    // spread evenly across both open adapters
+    assert_eq!(f.a0.position_value(), 500_0000000);
+    assert_eq!(f.a1.position_value(), 500_0000000);
     assert_eq!(f.vault.idle(), 0);
     assert_eq!(f.vault.nav(), 1_000_0000000);
 
@@ -319,14 +345,18 @@ fn allowlist_blocks_others() {
 }
 
 #[test]
-fn position_limits_spill_to_next_adapter() {
-    let env_f = setup(false);
-    let f = env_f;
-    // fill a0 to its limit, rest goes to a1
-    let u = user(&f, 1_500_000_0000000);
+fn deposits_are_spread_evenly_up_to_limits() {
+    let f = setup(false);
+    // split evenly, not filled in order
+    let u = user(&f, 2_100_000_0000000);
     f.vault.deposit(&u, &1_500_000_0000000);
+    assert_eq!(f.a0.position_value(), 750_000_0000000);
+    assert_eq!(f.a1.position_value(), 750_000_0000000);
+    // each adapter stops at its limit; what neither can take waits idle
+    f.vault.deposit(&u, &600_000_0000000);
     assert_eq!(f.a0.position_value(), 1_000_000_0000000);
-    assert_eq!(f.a1.position_value(), 500_000_0000000);
+    assert_eq!(f.a1.position_value(), 1_000_000_0000000);
+    assert_eq!(f.vault.idle(), 100_000_0000000);
 }
 
 #[test]
@@ -385,7 +415,7 @@ fn no_fee_below_high_water_mark() {
 fn single_read_never_exits() {
     let f = setup(false);
     let u = user(&f, 1_000_0000000);
-    f.vault.deposit(&u, &1_000_0000000);
+    deposit_a0(&f, &u, 1_000_0000000);
     f.a0.set_signals(&vec![&f.env, sig(&f.env, "price", SEV_FULL, false)]);
     assert_eq!(f.vault.poke(&f.keeper), 0);
     // the rule clears before it was held: no exit, no bounty
@@ -419,7 +449,7 @@ fn a_long_gap_between_observations_restarts_the_hold() {
 fn full_exit_after_hold_pays_capped_bounty_and_moves() {
     let f = setup(false);
     let u = user(&f, 1_000_0000000);
-    f.vault.deposit(&u, &1_000_0000000);
+    deposit_a0(&f, &u, 1_000_0000000);
     f.a0.set_signals(&vec![&f.env, sig(&f.env, "status", SEV_FULL, false)]);
     f.vault.poke(&f.keeper);
     advance(&f.env, 3);
@@ -455,7 +485,7 @@ fn full_exit_after_hold_pays_capped_bounty_and_moves() {
 fn a_bounty_leg_the_caller_cannot_take_never_blocks_the_exit() {
     let f = setup(false);
     let u = user(&f, 1_000_0000000);
-    f.vault.deposit(&u, &1_000_0000000);
+    deposit_a0(&f, &u, 1_000_0000000);
     // the keeper is not allowed to hold the other token
     StellarAssetClient::new(&f.env, &f.other).set_authorized(&f.keeper, &false);
     f.a0.set_signals(&vec![&f.env, sig(&f.env, "status", SEV_FULL, false)]);
@@ -478,7 +508,7 @@ fn spikes_that_do_not_last_pay_no_bounty() {
     // depositors, with no fee on it.
     let f = setup(false);
     let u = user(&f, 1_000_0000000);
-    f.vault.deposit(&u, &1_000_0000000);
+    deposit_a0(&f, &u, 1_000_0000000);
     let spike = vec![&f.env, sig(&f.env, "price", SEV_FULL, false)];
     f.a0.set_signals(&spike);
     f.vault.poke(&f.keeper);
@@ -554,7 +584,7 @@ fn bounty_cap_holds() {
 fn shared_risk_rule_never_moves() {
     let f = setup(false);
     let u = user(&f, 1_000_0000000);
-    f.vault.deposit(&u, &1_000_0000000);
+    deposit_a0(&f, &u, 1_000_0000000);
     f.a0.set_signals(&vec![&f.env, sig(&f.env, "q4w", SEV_FULL, true)]);
     f.vault.poke(&f.keeper);
     advance(&f.env, 3);
@@ -580,7 +610,7 @@ fn shared_risk_rule_never_moves() {
 fn staged_exits_are_pro_rata_and_spaced() {
     let f = setup(false);
     let u = user(&f, 1_000_0000000);
-    f.vault.deposit(&u, &1_000_0000000);
+    deposit_a0(&f, &u, 1_000_0000000);
     f.a0.set_signals(&vec![&f.env, sig(&f.env, "util", SEV_SLOW, false)]);
     f.vault.poke(&f.keeper);
     advance(&f.env, 3);
@@ -619,7 +649,7 @@ fn unreadable_adapter_leaves_a_way_out() {
     let f = setup(false);
     // u's deposit goes to adapter 0; v's to adapter 1 while 0 fails its screen
     let u = user(&f, 1_000_0000000);
-    f.vault.deposit(&u, &1_000_0000000);
+    deposit_a0(&f, &u, 1_000_0000000);
     f.a0.set_pass(&false);
     let v = user(&f, 1_000_0000000);
     f.vault.deposit(&v, &1_000_0000000);
@@ -671,8 +701,8 @@ fn exit_basket_is_claimed_pro_rata_and_not_by_later_depositors() {
     let f = setup(false);
     let a = user(&f, 1_000_0000000);
     let b = user(&f, 3_000_0000000);
-    f.vault.deposit(&a, &1_000_0000000);
-    f.vault.deposit(&b, &3_000_0000000);
+    deposit_a0(&f, &a, 1_000_0000000);
+    deposit_a0(&f, &b, 3_000_0000000);
     f.a0.set_signals(&vec![&f.env, sig(&f.env, "q4w", SEV_FULL, true)]);
     f.vault.poke(&f.keeper);
     advance(&f.env, 3);
@@ -778,6 +808,24 @@ fn bad_config_rejected() {
         );
     }));
     assert!(r.is_err());
+    // a share-of-value cap of zero would leave every deposit idle
+    let a_ok = env.register(MockAdapter, (vault_addr.clone(), usdc.clone(), usdc.clone()));
+    t.max_share_bps = 0;
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        env.register_at(
+            &vault_addr,
+            PosternVault,
+            (
+                usdc.clone(),
+                t.clone(),
+                vec![&env, a_ok.clone()],
+                vec![&env, 1i128],
+                admin.clone(),
+                Vec::<Address>::new(&env),
+            ),
+        );
+    }));
+    assert!(r.is_err());
     t.hold_ledgers = 0;
     let _ = t;
     let _ = symbol_short!("x");
@@ -801,4 +849,84 @@ fn ttl_archive_restore() {
     assert_eq!(f.vault.shares(&u), s);
     let back = f.vault.withdraw(&u, &s);
     assert_eq!(back, s);
+}
+
+// -------------------------------------------------------------------
+// Firm rules, spreading and caps
+// -------------------------------------------------------------------
+
+#[test]
+fn firm_rule_exits_on_the_first_read_and_still_holds_the_bounty() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    deposit_a0(&f, &u, 1_000_0000000);
+    // a code upgrade: no hold, the first poke leaves
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "wasm", SEV_FIRM, false)]);
+    assert_eq!(f.vault.poke(&f.keeper), 1);
+    let r = f.vault.receipt(&0);
+    assert_eq!(r.severity, SEV_FULL);
+    assert_eq!(r.share_bps, 10_000);
+    assert_eq!(r.signals.get_unchecked(0).severity, SEV_FIRM);
+    assert_eq!(f.vault.adapters().get_unchecked(0).status, ST_EXITED);
+    // the bounty still waits a hold period and is paid only if the rule lasts
+    assert_eq!(bal(&f, &f.usdc, &f.keeper), 0);
+    advance(&f.env, 3);
+    f.vault.poke(&f.keeper);
+    assert_eq!(bal(&f, &f.usdc, &f.keeper), 9000000);
+}
+
+#[test]
+fn a_firm_rule_that_vanishes_pays_nobody() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    deposit_a0(&f, &u, 1_000_0000000);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "admin", SEV_FIRM, false)]);
+    assert_eq!(f.vault.poke(&f.keeper), 1);
+    f.a0.set_signals(&Vec::new(&f.env));
+    advance(&f.env, 3);
+    f.vault.poke(&f.keeper);
+    assert_eq!(bal(&f, &f.usdc, &f.keeper), 0);
+    assert_eq!(f.vault.pending_bounties().len(), 0);
+}
+
+#[test]
+fn a_full_rule_still_waits_the_hold() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    deposit_a0(&f, &u, 1_000_0000000);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "price", SEV_FULL, false)]);
+    assert_eq!(f.vault.poke(&f.keeper), 0);
+    advance(&f.env, 3);
+    assert_eq!(f.vault.poke(&f.keeper), 1);
+}
+
+#[test]
+fn share_of_value_cap_leaves_the_rest_idle() {
+    // at most half of the vault's value in any one adapter
+    let f = setup_share(false, 5_000);
+    f.a1.set_pass(&false);
+    let u = user(&f, 1_000_0000000);
+    f.vault.deposit(&u, &1_000_0000000);
+    assert_eq!(f.a0.position_value(), 500_0000000);
+    assert_eq!(f.vault.idle(), 500_0000000);
+    // with both adapters open, the next deposit is split between them, each
+    // up to half of the new value (2,000); earlier idle money stays idle
+    f.a1.set_pass(&true);
+    let v = user(&f, 1_000_0000000);
+    f.vault.deposit(&v, &1_000_0000000);
+    assert_eq!(f.a0.position_value(), 1_000_0000000);
+    assert_eq!(f.a1.position_value(), 500_0000000);
+    assert_eq!(f.vault.idle(), 500_0000000);
+}
+
+#[test]
+fn an_adapters_own_room_is_respected() {
+    let f = setup(false);
+    // adapter 0 takes only 100 more (as a Blend adapter sized to free
+    // liquidity would); the rest goes to adapter 1
+    f.a0.set_room(&100_0000000);
+    let u = user(&f, 1_000_0000000);
+    f.vault.deposit(&u, &1_000_0000000);
+    assert_eq!(f.a0.position_value(), 100_0000000);
+    assert_eq!(f.a1.position_value(), 900_0000000);
 }

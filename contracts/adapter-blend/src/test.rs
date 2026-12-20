@@ -7,7 +7,7 @@ extern crate std;
 
 use crate::{pool, BlendAdapter, BlendAdapterClient, BlendParams};
 use postern_demo_oracle::{DemoOracle, DemoOracleClient};
-use postern_shared::{SEV_FULL, SEV_SLOW};
+use postern_shared::{SEV_FIRM, SEV_FULL, SEV_SLOW};
 use postern_vault::{PosternVault, PosternVaultClient, Tier, ST_EXITED, ST_OPEN, ST_STAGED};
 use soroban_sdk::{
     testutils::{Address as _, BytesN as _, Ledger as _},
@@ -218,6 +218,14 @@ fn params(w: &World) -> BlendParams {
         max_oracle_age: 900,
         allow: vec![&w.env, w.xlm.clone(), w.usdc.clone()],
         exposure_bps: 500,
+        price_firm_bps: 0,
+        cover_bps: 0,
+        cover_slow_bps: 0,
+        cover_full_bps: 0,
+        drain_slow_bps: 0,
+        drain_full_bps: 0,
+        backstop_min_bps: 0,
+        code_allow: Vec::new(&w.env),
     }
 }
 
@@ -233,6 +241,7 @@ fn tier(env: &Env, move_on_exit: bool) -> Tier {
         bounty_cap: 25 * ONE,
         fee_bps: 1_000,
         move_on_exit,
+        max_share_bps: 10_000,
     }
 }
 
@@ -297,9 +306,9 @@ fn advance(w: &World, ledgers: u32) {
 
 /// Poke, wait out the hold, poke again.
 fn confirm(w: &World, g: &Guarded, keeper: &Address) -> u32 {
-    g.vault.poke(keeper);
+    let first = g.vault.poke(keeper);
     advance(w, 3);
-    g.vault.poke(keeper)
+    first + g.vault.poke(keeper)
 }
 
 // -------------------------------------------------------------------
@@ -521,6 +530,9 @@ fn backstop_queue_staged_then_full_exit_without_move() {
     let keeper = Address::generate(&w.env);
     let u = user(&w, 10_000 * ONE);
     g.vault.deposit(&u, &(10_000 * ONE));
+    // new money is spread across both screened pools
+    let in_p2 = adapter(&w, &g, 1).position_value();
+    assert!((in_p2 - 5_000 * ONE).abs() <= 1, "{}", in_p2);
 
     // queue 15% of the backstop: slow
     w.blend.backstop.queue_withdrawal(&w.admin, &p1, &(7_500 * ONE));
@@ -545,8 +557,8 @@ fn backstop_queue_staged_then_full_exit_without_move() {
     assert_eq!(g.vault.adapters().get_unchecked(0).status, ST_EXITED);
     assert!(adapter(&w, &g, 0).position_value() <= 1);
     // shared risk: nothing moved to the second Blend pool
-    assert_eq!(adapter(&w, &g, 1).position_value(), 0);
-    assert!(g.vault.idle() > 9_900 * ONE);
+    assert!(adapter(&w, &g, 1).position_value() <= in_p2 + 1);
+    assert!(g.vault.idle() > 4_900 * ONE);
     assert!(TokenClient::new(&w.env, &w.usdc).balance(&keeper) > 0);
 }
 
@@ -559,14 +571,17 @@ fn pool_leaving_active_is_a_full_exit_and_moves() {
     let keeper = Address::generate(&w.env);
     let u = user(&w, 10_000 * ONE);
     g.vault.deposit(&u, &(10_000 * ONE));
-    // the pool admin puts the pool on ice
+    // the pool admin puts the pool on ice: only the admin can undo that, so
+    // the first poke leaves, with no hold
     pool::Client::new(&w.env, &p1).set_status(&2);
-    assert_eq!(confirm(&w, &g, &keeper), 1);
+    assert_eq!(g.vault.poke(&keeper), 1);
     let r = g.vault.receipt(&0);
-    assert_eq!(r.signals.get_unchecked(0).rule, Symbol::new(&w.env, "status"));
+    let s0 = r.signals.get_unchecked(0);
+    assert_eq!(s0.rule, Symbol::new(&w.env, "status"));
+    assert_eq!(s0.severity, SEV_FIRM);
     assert_eq!(r.severity, SEV_FULL);
     // not a shared-risk rule, and p2 passes the screen: funds moved
-    assert!(r.moved > 9_900 * ONE);
+    assert!(r.moved > 4_900 * ONE);
     assert!(adapter(&w, &g, 1).position_value() > 9_900 * ONE);
 }
 
@@ -729,7 +744,7 @@ fn issuer_freeze_is_a_full_signal_and_a_stuck_exit_does_not_block_poke() {
         .iter()
         .find(|x| x.rule == Symbol::new(&w.env, "issuer_freeze"))
         .expect("signal");
-    assert_eq!(f.severity, SEV_FULL);
+    assert_eq!(f.severity, SEV_FIRM);
     // the pool cannot pay out the frozen asset: the exit fails, poke does not
     assert_eq!(confirm(&w, &g, &keeper), 0);
     assert_eq!(g.vault.receipt_count(), 0);
@@ -737,4 +752,360 @@ fn issuer_freeze_is_a_full_signal_and_a_stuck_exit_does_not_block_poke() {
     // once the issuer lifts the freeze, the confirmed rule is gone too
     StellarAssetClient::new(&w.env, &w.usdc).set_authorized(&p1, &true);
     assert!(adapter(&w, &g, 0).read_signals().is_empty());
+}
+
+// -------------------------------------------------------------------
+// Run detectors, free-liquidity sizing, firm price jumps, screen checks
+// -------------------------------------------------------------------
+
+/// Params with the run detectors on: deposits sized to 20% of free
+/// liquidity, `cover` slow at 35% and full at 60%, `drain` slow at 15% and
+/// full at 30%, a firm price jump at 50%.
+fn run_params(w: &World) -> BlendParams {
+    BlendParams {
+        price_firm_bps: 5_000,
+        cover_bps: 2_000,
+        cover_slow_bps: 3_500,
+        cover_full_bps: 6_000,
+        drain_slow_bps: 1_500,
+        drain_full_bps: 3_000,
+        ..params(w)
+    }
+}
+
+fn guarded_with<'a>(w: &World, pool: &Address, p: BlendParams) -> Guarded<'a> {
+    let env = &w.env;
+    let vault = Address::generate(env);
+    let a = env.register(
+        BlendAdapter,
+        (
+            vault.clone(),
+            pool.clone(),
+            w.usdc.clone(),
+            w.blend.backstop.address.clone(),
+            p,
+        ),
+    );
+    env.register_at(
+        &vault,
+        PosternVault,
+        (
+            w.usdc.clone(),
+            tier(env, false),
+            vec![env, a],
+            vec![env, 1_000_000 * ONE],
+            w.admin.clone(),
+            Vec::<Address>::new(env),
+        ),
+    );
+    Guarded {
+        vault: PosternVaultClient::new(env, &vault),
+    }
+}
+
+fn has(sigs: &Vec<postern_shared::Signal>, env: &Env, rule: &str, sev: u32) -> bool {
+    sigs.iter()
+        .any(|s| s.rule == Symbol::new(env, rule) && s.severity == sev)
+}
+
+/// A borrower with plenty of XLM collateral takes `usdc` of USDC.
+fn borrow(w: &World, pool: &Address, usdc: i128) -> Address {
+    let b = Address::generate(&w.env);
+    StellarAssetClient::new(&w.env, &w.xlm).mint(&b, &(5_000_000 * ONE));
+    pool::Client::new(&w.env, pool).submit(
+        &b,
+        &b,
+        &b,
+        &vec![
+            &w.env,
+            pool::Request {
+                address: w.xlm.clone(),
+                amount: 5_000_000 * ONE,
+                request_type: 2,
+            },
+            pool::Request {
+                address: w.usdc.clone(),
+                amount: usdc,
+                request_type: 4,
+            },
+        ],
+    );
+    b
+}
+
+/// Another supplier withdraws `amount` of USDC (the seed market maker in
+/// `new_pool` is not reachable, so this one supplies first).
+fn other_supplier(w: &World, pool: &Address, amount: i128) -> Address {
+    let s = user(w, amount);
+    pool::Client::new(&w.env, pool).submit(
+        &s,
+        &s,
+        &s,
+        &vec![
+            &w.env,
+            pool::Request {
+                address: w.usdc.clone(),
+                amount,
+                request_type: 0,
+            },
+        ],
+    );
+    s
+}
+
+fn withdraw_from(w: &World, pool: &Address, who: &Address, amount: i128) {
+    pool::Client::new(&w.env, pool).submit(
+        who,
+        who,
+        who,
+        &vec![
+            &w.env,
+            pool::Request {
+                address: w.usdc.clone(),
+                amount,
+                request_type: 1,
+            },
+        ],
+    );
+}
+
+#[test]
+fn deposits_are_sized_to_a_share_of_free_liquidity() {
+    let w = world();
+    let p1 = new_pool(&w, &w.oracle.address, false);
+    let g = guarded_with(&w, &p1, run_params(&w));
+    // 100,000 USDC free in the pool: at 20% of free liquidity (counting the
+    // deposit itself) the adapter takes 25,000 and the rest waits idle
+    let u = user(&w, 50_000 * ONE);
+    g.vault.deposit(&u, &(50_000 * ONE));
+    let a = adapter(&w, &g, 0);
+    assert!((a.position_value() - 25_000 * ONE).abs() <= 2, "{}", a.position_value());
+    assert!((g.vault.idle() - 25_000 * ONE).abs() <= 2);
+    assert!(a.room() <= 2);
+    assert!(a.read_signals().is_empty());
+}
+
+#[test]
+fn cover_rule_fires_as_free_liquidity_shrinks() {
+    let w = world();
+    let p1 = new_pool(&w, &w.oracle.address, false);
+    let g = guarded_with(&w, &p1, run_params(&w));
+    let keeper = Address::generate(&w.env);
+    let u = user(&w, 10_000 * ONE);
+    g.vault.deposit(&u, &(10_000 * ONE));
+    let a = adapter(&w, &g, 0);
+    assert!(a.read_signals().is_empty());
+    // borrowers take 85,000 of 110,000: 10,000 is 40% of the 25,000 left
+    borrow(&w, &p1, 85_000 * ONE);
+    assert!(has(&a.read_signals(), &w.env, "cover", SEV_SLOW));
+    // 10,000 more: 10,000 is 67% of the 15,000 left, so leave in full while
+    // the whole position still fits
+    borrow(&w, &p1, 10_000 * ONE);
+    assert!(has(&a.read_signals(), &w.env, "cover", SEV_FULL));
+    assert_eq!(confirm(&w, &g, &keeper), 1);
+    let r = g.vault.receipt(&0);
+    assert_eq!(r.severity, SEV_FULL);
+    assert!(r.position_out > 9_900 * ONE, "{}", r.position_out);
+    assert!(a.position_value() <= 1);
+}
+
+#[test]
+fn drain_counts_other_suppliers_not_this_adapter() {
+    let w = world();
+    let p1 = new_pool(&w, &w.oracle.address, false);
+    let other = other_supplier(&w, &p1, 100_000 * ONE);
+    let g = guarded_with(&w, &p1, run_params(&w));
+    let u = user(&w, 20_000 * ONE);
+    let s = g.vault.deposit(&u, &(20_000 * ONE));
+    let a = adapter(&w, &g, 0);
+    // our own withdrawal is not a drain
+    g.vault.withdraw(&u, &(s / 2));
+    assert!(!a.read_signals().iter().any(|x| x.rule == Symbol::new(&w.env, "drain")));
+    // another supplier takes 40,000 of 210,000: 19% gone, slow
+    withdraw_from(&w, &p1, &other, 40_000 * ONE);
+    assert!(has(&a.read_signals(), &w.env, "drain", SEV_SLOW));
+    // 30,000 more: a third gone since the stored reading, full
+    withdraw_from(&w, &p1, &other, 30_000 * ONE);
+    assert!(has(&a.read_signals(), &w.env, "drain", SEV_FULL));
+    // an update right after lowers the stored reading by at most 7.5%, so
+    // the drain keeps showing
+    w.env.ledger().set_timestamp(w.env.ledger().timestamp() + 3_600);
+    a.update();
+    assert!(has(&a.read_signals(), &w.env, "drain", SEV_SLOW));
+}
+
+#[test]
+fn utilization_above_max_util_means_suppliers_are_leaving() {
+    let w = world();
+    let p1 = new_pool(&w, &w.oracle.address, false);
+    let other = other_supplier(&w, &p1, 10_000 * ONE);
+    let g = guarded(&w, core::slice::from_ref(&p1), false);
+    let u = user(&w, 5_000 * ONE);
+    g.vault.deposit(&u, &(5_000 * ONE));
+    let a = adapter(&w, &g, 0);
+    // borrowers stop at max_util (95%): 109,000 of 115,000 is 94.8%
+    borrow(&w, &p1, 109_000 * ONE);
+    assert!(!a
+        .read_signals()
+        .iter()
+        .any(|x| x.rule == Symbol::new(&w.env, "over_max_util")));
+    // a supplier leaving pushes it above
+    withdraw_from(&w, &p1, &other, 3_000 * ONE);
+    assert!(has(&a.read_signals(), &w.env, "over_max_util", SEV_SLOW));
+}
+
+#[test]
+fn bad_debt_parked_on_the_backstop_is_seen_before_suppliers_lose() {
+    let w = world();
+    let p1 = new_pool(&w, &w.oracle.address, false);
+    let g = guarded(&w, core::slice::from_ref(&p1), false);
+    let u = user(&w, 5_000 * ONE);
+    g.vault.deposit(&u, &(5_000 * ONE));
+    let a = adapter(&w, &g, 0);
+    let p = pool::Client::new(&w.env, &p1);
+    // a borrower with 10,000 XLM (3,000 USDC at 0.30) takes 2,000 USDC
+    let b = Address::generate(&w.env);
+    StellarAssetClient::new(&w.env, &w.xlm).mint(&b, &(10_000 * ONE));
+    p.submit(
+        &b,
+        &b,
+        &b,
+        &vec![
+            &w.env,
+            pool::Request {
+                address: w.xlm.clone(),
+                amount: 10_000 * ONE,
+                request_type: 2,
+            },
+            pool::Request {
+                address: w.usdc.clone(),
+                amount: 2_000 * ONE,
+                request_type: 4,
+            },
+        ],
+    );
+    // XLM falls to 0.05: the collateral is worth 500 against 2,000 of debt
+    w.oracle.set_price(&w.xlm, &0_0500000);
+    p.new_auction(
+        &0,
+        &b,
+        &vec![&w.env, w.usdc.clone()],
+        &vec![&w.env, w.xlm.clone()],
+        &100,
+    );
+    // a liquidator fills late, when it takes on only part of the debt for
+    // all of the collateral (a filler takes both into its own position, so
+    // it brings collateral of its own)
+    advance(&w, 350);
+    w.oracle.set_price(&w.xlm, &0_0500000);
+    w.oracle.set_price(&w.usdc, &ONE);
+    let liq = user(&w, 10_000 * ONE);
+    p.submit(
+        &liq,
+        &liq,
+        &liq,
+        &vec![
+            &w.env,
+            pool::Request {
+                address: w.usdc.clone(),
+                amount: 10_000 * ONE,
+                request_type: 2,
+            },
+            pool::Request {
+                address: b.clone(),
+                amount: 100,
+                request_type: 6,
+            },
+        ],
+    );
+    // whatever debt is left with no collateral goes to the backstop
+    let left = p.get_positions(&b);
+    if !left.liabilities.is_empty() {
+        p.bad_debt(&b);
+    }
+    let sigs = a.read_signals();
+    assert!(has(&sigs, &w.env, "bad_debt", SEV_FULL), "{:?}", sigs);
+    // suppliers have lost nothing yet
+    assert!(!sigs.iter().any(|x| x.rule == Symbol::new(&w.env, "brate")));
+}
+
+#[test]
+fn a_sharp_price_jump_exits_on_the_first_poke() {
+    let w = world();
+    let p1 = new_pool(&w, &w.oracle.address, false);
+    let g = guarded_with(&w, &p1, run_params(&w));
+    let keeper = Address::generate(&w.env);
+    let u = user(&w, 5_000 * ONE);
+    g.vault.deposit(&u, &(5_000 * ONE));
+    // a 33% move still waits out the hold
+    w.oracle.set_price(&w.xlm, &0_4000000);
+    assert_eq!(g.vault.poke(&keeper), 0);
+    // a doubled price, as in a poisoned round, does not
+    w.oracle.set_price(&w.xlm, &0_6000000);
+    assert_eq!(g.vault.poke(&keeper), 1);
+    let s0 = g.vault.receipt(&0).signals.get_unchecked(0);
+    assert_eq!(s0.rule, Symbol::new(&w.env, "price"));
+    assert_eq!(s0.severity, SEV_FIRM);
+}
+
+#[test]
+fn screen_checks_backstop_against_pool_debt() {
+    let w = world();
+    let p1 = new_pool(&w, &w.oracle.address, false);
+    borrow(&w, &p1, 50_000 * ONE);
+    // a backstop worth at least 5% of the debt: passes
+    let ok = guarded_with(
+        &w,
+        &p1,
+        BlendParams {
+            backstop_min_bps: 500,
+            ..params(&w)
+        },
+    );
+    let s = adapter(&w, &ok, 0).screen();
+    assert!(s.pass, "{:?}", s.reasons);
+    // a backstop worth 100x the debt: fails
+    let strict = guarded_with(
+        &w,
+        &p1,
+        BlendParams {
+            backstop_min_bps: 1_000_000,
+            ..params(&w)
+        },
+    );
+    let s = adapter(&w, &strict, 0).screen();
+    assert!(
+        s.reasons.contains(Symbol::new(&w.env, "backstop_thin")),
+        "{:?}",
+        s.reasons
+    );
+}
+
+#[test]
+fn screen_pins_the_pool_code() {
+    let w = world();
+    let p1 = new_pool(&w, &w.oracle.address, false);
+    let hash = match p1.executable() {
+        Some(soroban_sdk::Executable::Wasm(h)) => h,
+        _ => panic!("no code"),
+    };
+    let pinned = guarded_with(
+        &w,
+        &p1,
+        BlendParams {
+            code_allow: vec![&w.env, hash],
+            ..params(&w)
+        },
+    );
+    assert!(adapter(&w, &pinned, 0).screen().pass);
+    let other = guarded_with(
+        &w,
+        &p1,
+        BlendParams {
+            code_allow: vec![&w.env, BytesN::<32>::random(&w.env)],
+            ..params(&w)
+        },
+    );
+    let s = adapter(&w, &other, 0).screen();
+    assert!(s.reasons.contains(Symbol::new(&w.env, "code_not_pinned")));
 }

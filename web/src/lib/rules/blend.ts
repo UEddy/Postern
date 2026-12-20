@@ -11,6 +11,8 @@ export interface BlendScreenParams {
   maxOracleAge: bigint; // seconds
   allow: string[]; // deep-market collateral, by asset contract
   exposureBps: number; // thin collateral share of borrowable liquidity
+  backstopMinBps?: number; // backstop value as a share of the pool's debt; 0 or missing = off
+  codeAllow?: string[]; // pinned pool builds (Wasm hashes, hex); empty or missing = off
 }
 
 export interface ReserveRow {
@@ -38,6 +40,9 @@ export interface BlendReading {
   oracleSources: number | null;
   backstop: string | null;
   q4wBps: number | null;
+  /** Backstop value in USDC (7 decimals) and the pool's debt in oracle units. */
+  backstopValue: bigint | null;
+  debt: bigint;
   reserves: ReserveRow[];
   borrowable: bigint;
   screen: { pass: boolean; reasons: string[]; warnings: string[] };
@@ -127,9 +132,30 @@ export async function readBlend(chain: Chain, pool: string, p: BlendScreenParams
 
   // q4w, read the way the adapter reads it (pool_data.q4w_pct is SCALAR_7)
   let q4wBps: number | null = null;
-  if (backstop) {
-    const bd = await chain.tryView<any>(backstop, "pool_data", [addr(pool)]);
-    if (bd) q4wBps = Number(big(bd.q4w_pct) / 1_000n);
+  const bd = backstop ? await chain.tryView<any>(backstop, "pool_data", [addr(pool)]) : undefined;
+  if (bd) q4wBps = Number(big(bd.q4w_pct) / 1_000n);
+
+  // (d) first-loss cover: the backstop's value against the pool's debt
+  let debt = 0n;
+  for (const r of rows) {
+    if (r.price !== null) debt += div(r.borrowedFloor, r.price, 10n ** BigInt(r.decimals));
+  }
+  let backstopValue: bigint | null = null;
+  if (bd) {
+    const spot = big(bd.token_spot_price);
+    backstopValue = spot > 0n ? div(big(bd.tokens), spot, SCALAR_7) : big(bd.usdc) * 5n;
+  }
+  if (p.backstopMinBps && p.backstopMinBps > 0) {
+    if (odec === undefined || odec > 30) reasons.push("oracle_no_decimals");
+    else {
+      const debt7 = div(debt, SCALAR_7, 10n ** BigInt(odec));
+      if ((backstopValue ?? 0n) * BPS < debt7 * BigInt(p.backstopMinBps)) reasons.push("backstop_thin");
+    }
+  }
+
+  // (e) pinned code: only builds known not to be upgradeable
+  if (p.codeAllow && p.codeAllow.length > 0 && !(inst.wasm && p.codeAllow.includes(inst.wasm))) {
+    reasons.push("code_not_pinned");
   }
 
   return {
@@ -143,6 +169,8 @@ export async function readBlend(chain: Chain, pool: string, p: BlendScreenParams
     oracleSources: srcs ? srcs.length : null,
     backstop,
     q4wBps,
+    backstopValue,
+    debt,
     reserves: rows,
     borrowable,
     screen: { pass: reasons.length === 0, reasons, warnings },

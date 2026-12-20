@@ -8,7 +8,7 @@
 extern crate std;
 
 use crate::{AquaParams, AquariusAdapter, AquariusAdapterClient};
-use postern_shared::{SEV_FULL, SEV_SLOW};
+use postern_shared::{SEV_FIRM, SEV_FULL, SEV_SLOW};
 use postern_vault::{PosternVault, PosternVaultClient, Tier, ST_EXITED};
 use soroban_sdk::{
     testutils::{Address as _, Ledger as _},
@@ -94,6 +94,7 @@ fn world<'a>() -> W<'a> {
                 bounty_cap: 0,
                 fee_bps: 0,
                 move_on_exit: false,
+                max_share_bps: 10_000,
             },
             vec![&env, adapter.clone()],
             vec![&env, 10_000_000 * ONE],
@@ -124,10 +125,10 @@ fn provider(w: &W, each: i128) -> (Address, i128) {
 }
 
 fn confirm(w: &W) -> u32 {
-    w.vault.poke(&w.keeper);
+    let first = w.vault.poke(&w.keeper);
     let s = w.env.ledger().sequence();
     w.env.ledger().set_sequence_number(s + 2);
-    w.vault.poke(&w.keeper)
+    first + w.vault.poke(&w.keeper)
 }
 
 fn has(w: &W, rule: &str, sev: u32) -> bool {
@@ -180,7 +181,9 @@ fn kill_switch_is_a_full_exit_and_withdrawals_stay_open() {
     provider(&w, 10_000 * ONE);
     w.pool.kill(&true, &true);
     assert!(!w.adapter.screen().pass);
-    assert_eq!(confirm(&w), 1);
+    assert!(has(&w, "killed", SEV_FIRM));
+    // only the pool admin can flip the switch: the first poke leaves
+    assert_eq!(w.vault.poke(&w.keeper), 1);
     assert_eq!(w.adapter.position_value(), 0);
 }
 
@@ -265,9 +268,9 @@ fn swap_and_swap_back_in_one_ledger_never_pays() {
 fn issuer_freeze_on_either_token_is_a_full_signal() {
     let w = world();
     provider(&w, 1_000 * ONE);
-    assert!(!has(&w, "issuer_freeze", SEV_FULL));
+    assert!(!has(&w, "issuer_freeze", SEV_FIRM));
     StellarAssetClient::new(&w.env, &w.t1).set_authorized(&w.pool.address, &false);
-    assert!(has(&w, "issuer_freeze", SEV_FULL));
+    assert!(has(&w, "issuer_freeze", SEV_FIRM));
     // a poke with a frozen leg never reverts
     w.vault.poke(&w.keeper);
 }

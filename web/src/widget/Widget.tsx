@@ -457,7 +457,8 @@ export function Widget() {
                 <ul className="w-rules">
                   <li>
                     A danger sign must hold <b>{v.tier.hold_ledgers} ledgers</b>{" "}
-                    before money moves.
+                    before money moves. Signs nobody can fake cheaply, such as a code
+                    change, a pause or an admin change, move it on the first read.
                   </li>
                   <li>
                     Slow signs move <b>{pct(v.tier.stage_bps, 0)}</b> out at a

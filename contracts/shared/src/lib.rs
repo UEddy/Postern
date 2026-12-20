@@ -22,6 +22,11 @@ pub const SEV_NONE: u32 = 0;
 pub const SEV_SLOW: u32 = 1;
 /// A hard warning: the vault leaves with everything the protocol will release.
 pub const SEV_FULL: u32 = 2;
+/// A hard warning that nobody can switch on and off cheaply (a code upgrade,
+/// a swapped oracle, a pause, an admin change, a frozen balance, socialised
+/// bad debt). Acts like `SEV_FULL`, but the vault leaves on the first read
+/// instead of waiting out `hold_ledgers`.
+pub const SEV_FIRM: u32 = 3;
 
 /// Basis points in one whole.
 pub const BPS: i128 = 10_000;
@@ -32,7 +37,7 @@ pub const BPS: i128 = 10_000;
 pub struct Signal {
     /// Short rule name, for example `status`, `q4w`, `util`, `price`, `wasm`.
     pub rule: Symbol,
-    /// `SEV_SLOW` or `SEV_FULL`.
+    /// `SEV_SLOW`, `SEV_FULL` or `SEV_FIRM`.
     pub severity: u32,
     /// The reading that fired the rule (units depend on the rule).
     pub value: i128,
@@ -91,6 +96,11 @@ pub trait Adapter {
     fn deposit(env: Env, amount: i128);
     /// Withdraw up to `amount` of underlying to the owner. Returns the amount sent.
     fn withdraw(env: Env, amount: i128) -> i128;
+    /// How much more underlying this adapter will take now, or `i128::MAX`
+    /// for no limit of its own (for example a cap sized to the protocol's
+    /// free liquidity). Optional: the vault treats a missing or failing call
+    /// as no limit.
+    fn room(env: Env) -> i128;
     /// Leave `share_bps` of the position (10000 = all of it, capped by what the
     /// protocol will release now). Every returned token goes to the owner.
     fn exit(env: Env, share_bps: u32) -> ExitOut;
@@ -99,8 +109,9 @@ pub trait Adapter {
 /// Issuer-freeze check. For each token, asks the token contract whether each
 /// holder is still authorized (`authorized(id)`, which Stellar Asset
 /// Contracts expose). A `false` means the issuer has frozen that balance.
-/// Tokens without the function are skipped. Returns a full-exit signal
-/// `issuer_freeze` whose value is the number of frozen balances found.
+/// Tokens without the function are skipped. Returns a firm full-exit signal
+/// `issuer_freeze` (only the issuer can switch it) whose value is the number
+/// of frozen balances found.
 pub fn issuer_freeze(env: &Env, tokens: &Vec<Address>, holders: &Vec<Address>) -> Option<Signal> {
     use soroban_sdk::{IntoVal, Val};
     let f = Symbol::new(env, "authorized");
@@ -116,7 +127,7 @@ pub fn issuer_freeze(env: &Env, tokens: &Vec<Address>, holders: &Vec<Address>) -
     if frozen > 0 {
         Some(Signal {
             rule: Symbol::new(env, "issuer_freeze"),
-            severity: SEV_FULL,
+            severity: SEV_FIRM,
             value: frozen,
             limit: 0,
             shared_risk: false,

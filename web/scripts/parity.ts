@@ -31,6 +31,9 @@ for (const [adapterKey, poolKey] of [
     maxOracleAge: big(params.max_oracle_age),
     allow: (params.allow as any[]).map(asAddr),
     exposureBps: Number(params.exposure_bps),
+    // adapters deployed before these checks existed have no such fields
+    backstopMinBps: params.backstop_min_bps === undefined ? 0 : Number(params.backstop_min_bps),
+    codeAllow: ((params.code_allow ?? []) as any[]).map((h) => Buffer.from(h).toString("hex")),
   });
   const a = { pass: onChain.pass, reasons: onChain.reasons.map(String), warnings: onChain.warnings.map(String) };
   const same = JSON.stringify(a) === JSON.stringify(page.screen);
