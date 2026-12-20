@@ -1,23 +1,28 @@
 # A keeper for the testnet vaults (demo/testnet/src/keeper.ts), so they are
-# watched without anyone at a keyboard: every 10 minutes it restamps stale
-# demo oracle rounds, pokes while a rule fires, reopens pools that have been
-# quiet long enough and keeps references moving. Testnet only; with no
-# POSTERN_KEEPER_SECRET set it uses a fresh friendbot key each run.
+# watched without anyone at a keyboard: it restamps stale demo oracle rounds,
+# pokes while a rule fires (and every half max_gap_ledgers when quiet),
+# reopens pools that have been quiet long enough and keeps references moving.
+# Testnet only; with no POSTERN_KEEPER_SECRET set it uses a fresh friendbot
+# key each run.
+#
+# Each run keeps watch for about nine minutes and then starts the next run
+# itself. GitHub's schedule alone runs late or not at all on busy days, so it
+# is only the backstop that restarts the chain if a hand-off is ever lost.
 name: keeper
 on:
-  schedule:
-    # off the hour's first minutes, when GitHub delays or drops the most
-    - cron: "4,14,24,34,44,54 * * * *"
   workflow_dispatch:
+  schedule:
+    - cron: "4,34 * * * *"
 permissions:
   contents: read
+  actions: write
 concurrency:
   group: keeper
   cancel-in-progress: false
 jobs:
   keep:
     runs-on: ubuntu-24.04
-    timeout-minutes: 9
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,10 +31,19 @@ jobs:
       - name: Install
         working-directory: demo/testnet
         run: npm ci
-      - name: Keep watch (4 rounds a minute apart)
+      - name: Keep watch (6 rounds a minute apart)
         working-directory: demo/testnet
         env:
-          POSTERN_KEEPER_ROUNDS: "4"
+          POSTERN_KEEPER_ROUNDS: "6"
           POSTERN_KEEPER_SECONDS: "60"
           POSTERN_KEEPER_SECRET: ${{ secrets.POSTERN_KEEPER_SECRET }}
         run: npm run --silent keeper
+      - name: Hand off to the next run
+        # also after a failed round, so one bad minute does not stop the watch;
+        # a run already queued (concurrency) means the chain is intact
+        if: always() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          queued=$(gh run list --workflow keeper.yml --status queued --json databaseId --jq length)
+          if [ "$queued" = "0" ]; then gh workflow run keeper.yml --ref main; fi

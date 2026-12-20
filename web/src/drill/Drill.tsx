@@ -24,7 +24,7 @@ const LEDGER_SECONDS = 5;
 const RISE = [0.16, 1, 0.3, 1] as const;
 // The drill adapters' price rule: a 15% move is a danger sign; 50% exits on the first read.
 const PRICE_BPS = 1_500;
-// The keeper runs every 10 minutes; a read older than 15 minutes means GitHub ran it late.
+// The keeper reads a quiet vault every few minutes; a read older than 15 minutes means it has stopped for a while.
 const LATE_LEDGERS = (15 * 60) / LEDGER_SECONDS;
 
 export function DrillPage() {
@@ -249,8 +249,8 @@ function Console({ d }: { d: DrillDeployment }) {
       <p className="console-label">DRILL · TESTNET</p>
       {checked && (
         <p className="ash small checked">
-          A keeper on GitHub Actions reads this vault on a 10-minute timer
-          {s.vault.ledger - checked > LATE_LEDGERS ? ", and GitHub has run it late" : ""}. Last read{" "}
+          A keeper on GitHub Actions reads this vault every few minutes
+          {s.vault.ledger - checked > LATE_LEDGERS ? ", but it has not read it lately" : ""}. Last read{" "}
           {ledgersAgo(s.vault.ledger - checked)}, at ledger {checked.toLocaleString("en-US")}.
         </p>
       )}
