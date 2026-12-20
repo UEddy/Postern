@@ -93,8 +93,25 @@ async function busyRetry<T>(f: () => Promise<T>, tries = 5): Promise<T> {
   }
 }
 
-/** Prepare (simulate and attach auth and fees), sign, send, wait. */
+/**
+ * Prepare (simulate and attach auth and fees), sign, send, wait. A transaction
+ * that fails on chain changes nothing but its fee, so it is prepared and sent
+ * once more: on a busy testnet another call (a keeper's poke, say) can change
+ * what this one reads between the simulation and the ledger, and the
+ * resources the simulation set are then too small.
+ */
 export async function send(chain: Chain, signer: Signer, op: xdr.Operation, classic = false): Promise<Sent> {
+  try {
+    return await sendOnce(chain, signer, op, classic);
+  } catch (e) {
+    if (!(e instanceof FailedOnChain)) throw e;
+    return await sendOnce(chain, signer, op, classic);
+  }
+}
+
+class FailedOnChain extends Error {}
+
+async function sendOnce(chain: Chain, signer: Signer, op: xdr.Operation, classic: boolean): Promise<Sent> {
   const account = await busyRetry(() => chain.server.getAccount(signer.address));
   let tx = new TransactionBuilder(account, { fee: "1000000", networkPassphrase: PASSPHRASE })
     .addOperation(op)
@@ -119,7 +136,7 @@ export async function send(chain: Chain, signer: Signer, op: xdr.Operation, clas
     if (g.status === rpc.Api.GetTransactionStatus.SUCCESS) {
       return { hash: res.hash, ret: g.returnValue ? scValToNative(g.returnValue) : undefined, ledger: g.ledger };
     }
-    if (g.status === rpc.Api.GetTransactionStatus.FAILED) throw new Error(`Transaction ${res.hash.slice(0, 8)} failed on chain.`);
+    if (g.status === rpc.Api.GetTransactionStatus.FAILED) throw new FailedOnChain(`Transaction ${res.hash.slice(0, 8)} failed on chain.`);
   }
   throw new Error(`Transaction ${res.hash.slice(0, 8)} did not confirm in time.`);
 }

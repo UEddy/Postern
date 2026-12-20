@@ -10,15 +10,15 @@ Meru's users are not DeFi traders. They keep their savings or their business's c
 
 ## What the wallet does to add Postern
 
-1. **Create a guarded vault.** The wallet creates a new DeFindex vault through DeFindex's own factory, with Postern's strategy (`contracts/defindex-strategy`) in it, or calls a Postern vault directly ([docs/INTEGRATE.md](INTEGRATE.md)). DeFindex fixes a vault's strategies when the vault is created, so this is a new vault, not a change to the two Meru vaults.
+1. **Put Postern over the vaults its users are already in.** Before any money moves, Postern's DeFindex adapter can watch the two Meru vaults: the app reads its `read_signals` by simulation, for free, and can stop sending new money to a vault whose rule fires. Then the wallet deploys a Postern vault whose DeFindex adapter holds shares of its own Meru vaults, plus direct positions in Blend Fixed v2.1 and Gami earnUSDC if it wants them for new money, and sends its users' savings through it. There is no new DeFindex vault and no change at DeFindex. A wallet that wants DeFindex itself to allocate to Postern can instead create a new DeFindex vault with Postern's strategy ([docs/INTEGRATE.md](INTEGRATE.md)).
 2. **Run a keeper.** Any funded account can call `poke`. The wallet runs one on a timer, on every oracle round (5 minutes for Reflector). `demo/testnet/src/keeper.ts` does this job on testnet, kept running on GitHub Actions. Its cost is network fees, and it earns the capped bounty when an exit fires and the danger lasts. Anyone else can poke too, so the wallet's keeper is not the only line.
 3. **Show three things in the app:** where the money sits, when Postern last read the pools, and a notice when money leaves a pool. The vault emits an `exit` event with the pool, the rule, the readings and the receipt number, and the receipt stays on chain.
 
-Nothing changes for Meru's users' deposit and withdraw buttons. The money goes into the guarded vault instead of an unguarded one.
+Nothing changes for Meru's users' deposit and withdraw buttons. Users who are already in move when they opt in, with one withdrawal and one deposit that the app runs for them.
 
 ## What a user sees
 
-**Deposit.** The user moves 2,000 USDC into savings, as today. Postern spreads it across the pools that pass its entry screen, each capped to what the pool could pay back at once. The app can show the split: "60% in Blend Fixed v2.1 · 40% in Gami earnUSDC".
+**Deposit.** The user moves 2,000 USDC into savings, as today. Postern spreads it across the pools that pass its entry screen, each capped to what the pool could pay back at once. The app can show the split: "50% in the Meru vault · 30% in Blend Fixed v2.1 · 20% in Gami earnUSDC".
 
 **Every day.** The balance grows with the pools' yield. A line says when the pools were last read: "Checked 4 minutes ago." On testnet the widget shows this today, from each adapter's last reading on chain.
 
@@ -36,7 +36,7 @@ The replay of that day on its real timeline (`yieldblox_replayed_on_its_real_tim
 
 - **Postern's fee:** a share of yield above the high water mark, set per vault (10% in the demo tier, at most 30%). No fee on principal, none up front, and none while the money sits idle after an exit.
 - **The bounty:** at most 25 USDC per exit in the demo tier, paid only if the rule still reads true a hold period later. A one-ledger spike pays nobody.
-- **The caps:** each pool takes only what it could pay back at once. Today one vault has room for about $464K in Fixed v2.1 and $224K in earnUSDC; Sentora USDC can take up to its $104.1M, all of it idle. So a wallet Meru's size would earn Sentora's rate on most of its money today, and Fixed v2.1's and earnUSDC's on the first $688K. Every $1M of new free USDC in Fixed v2.1 adds $250K of room.
+- **The caps:** each direct position takes only what its pool could pay back at once. Today one vault has room for about $464K in Fixed v2.1 and $224K in earnUSDC, and Sentora USDC can take more while its $104.1M stays idle. Money guarded in place in the wallet's own DeFindex vaults needs no room, because it stays where it already is. Every $1M of new free USDC in Fixed v2.1 adds $250K of room.
 - **False exits:** an exit with no real danger costs the yield of the time the money waits. The backtest on Fixed v2.1's last seven days of mainnet history found no exit at any size, up to the full 20% of free liquidity. If one did happen, a demo-tier reopen comes after 100 ledgers (about 8 minutes), which at a 10% yield on the full $464K in Fixed v2.1 is about $0.74 of lost yield.
 
 ## What it means for the wallet

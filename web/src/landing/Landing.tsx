@@ -471,8 +471,8 @@ function Judges() {
             The market ↗
           </a>
           <span>
-            About $236M sits on mainnet in pools and vaults that pass Postern's
-            screen, among them the $17.3M in Meru's DeFindex vaults.
+            The $17.3M of USDC in Meru's DeFindex vaults can be guarded where
+            it already sits, with no new vault and no change at DeFindex.
           </span>
         </li>
         <li>

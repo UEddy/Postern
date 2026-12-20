@@ -40,6 +40,8 @@ Who calls `poke`: anyone. A wallet can run it on a timer from any funded account
 
 ## 3. Hold Postern inside a DeFindex vault
 
+A wallet that only wants to guard the DeFindex vaults its users are already in does not need this: a Postern vault whose DeFindex adapter holds shares of that vault guards the money where it is ([how a wallet adopts it](../README.md#how-a-wallet-adopts-it)). This section is for a wallet that wants DeFindex itself to allocate to a guarded position.
+
 `contracts/defindex-strategy` implements DeFindex's strategy interface on top of a Postern vault, so a wallet built on DeFindex can create a DeFindex vault with Postern as one of its strategies. DeFindex fixes a vault's strategies when the vault is created (its mainnet vault code has no call to add one), so an existing DeFindex vault cannot add it. `npm run create-vault` (in `demo/testnet`) is the one command a wallet runs for this: it deploys a Postern strategy on a Postern vault and creates a new DeFindex vault holding it, through DeFindex's own testnet factory, for the Postern vault's asset. `npm run defindex` does the same and then deposits, invests through the strategy, harvests and withdraws everything. A harvest call settles exits; the bounty for an exit it makes is held for that harvester and paid to them directly. Deposits through DeFindex go out on the keeper's last recent reading of the rules (`deposit_light`), so keep a keeper poking the Postern vault. In `make testnet`, a harvest call on the strategy (open to anyone; a demo key makes it) is the call that exits the Blend pool while DeFindex money sits in it.
 
 ## Deploying your own vault
