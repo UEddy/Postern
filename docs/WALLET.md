@@ -11,7 +11,7 @@ Meru's users are not DeFi traders. They keep their savings or their business's c
 ## What the wallet does to add Postern
 
 1. **Create a guarded vault.** The wallet creates a new DeFindex vault through DeFindex's own factory, with Postern's strategy (`contracts/defindex-strategy`) in it, or calls a Postern vault directly ([docs/INTEGRATE.md](INTEGRATE.md)). DeFindex fixes a vault's strategies when the vault is created, so this is a new vault, not a change to the two Meru vaults.
-2. **Run a keeper.** Any funded account can call `poke`. The wallet runs one on a timer, the way `demo/testnet/src/keeper.ts` does on testnet every 10 minutes. Its cost is network fees, and it earns the capped bounty when an exit fires and the danger lasts. Anyone else can poke too, so the wallet's keeper is not the only line.
+2. **Run a keeper.** Any funded account can call `poke`. The wallet runs one on a timer, on every oracle round (5 minutes for Reflector). `demo/testnet/src/keeper.ts` does this job on testnet, from GitHub Actions every 10 minutes. Its cost is network fees, and it earns the capped bounty when an exit fires and the danger lasts. Anyone else can poke too, so the wallet's keeper is not the only line.
 3. **Show three things in the app:** where the money sits, when Postern last read the pools, and a notice when money leaves a pool. The vault emits an `exit` event with the pool, the rule, the readings and the receipt number, and the receipt stays on chain.
 
 Nothing changes for Meru's users' deposit and withdraw buttons. The money goes into the guarded vault instead of an unguarded one.

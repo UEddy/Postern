@@ -278,7 +278,7 @@ Modelled: the pool's size (set so that the most it lets anyone borrow, 95% utili
 | Keeper reads at 00:24:22, the last ledger before the borrow | ledger +172, 1 ledger before | 1,000,195.94 USDC | 249,974.99 of 250,000 |
 | No Postern: the same 250,000 supplied straight to the pool | | 1,237,695.94 USDC | 0: Blend refuses the withdrawal once the pool is at its utilisation cap |
 
-So the window is about 9.5 minutes, 113 ledgers: one read anywhere in it takes the position out on the first sight of the price (the 50% price rule exits on the first read). The keeper on GitHub Actions reads in a short burst every 10 minutes, which leaves gaps of about 7 minutes, inside that window; GitHub can run a scheduled job late, which is why anyone can poke and earn the bounty. Postern cannot see the poisoned trade itself at 00:10:21; it reads what the pool's oracle publishes.
+So the window is about 9.5 minutes, 113 ledgers: one read anywhere in it takes the position out on the first sight of the price (the 50% price rule exits on the first read). The keeper on GitHub Actions reads each vault at least once every 10 minutes when GitHub runs it on time, so on the testnet demo a read lands in that window most of the time, not every time; GitHub can run a scheduled job late, which is one reason anyone can poke and earn the bounty. A wallet guarding real money would run its keeper on every oracle round (5 minutes for Reflector). Postern cannot see the poisoned trade itself at 00:10:21; it reads what the pool's oracle publishes.
 
 ### Locally (replay of the attacks)
 
