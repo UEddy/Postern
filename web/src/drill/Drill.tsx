@@ -329,7 +329,7 @@ function ReceiptCard({ r, yours }: { r: Receipt; yours: boolean }) {
         <dt>Ledger</dt>
         <dd className="num">{r.ledger.toLocaleString("en-US")}</dd>
         <dt>Bounty</dt>
-        <dd className="num">{units(r.bounty)} dUSDC, held until the danger has lasted</dd>
+        <dd className="num">{units(r.bounty)} dUSDC, paid to the caller only if the danger lasts</dd>
       </dl>
     </div>
   );
