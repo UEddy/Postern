@@ -208,7 +208,7 @@ async function main() {
   // ---- DeFindex money goes into the same pool, through Postern ----
   const dfx = await startDefindex({ vault: vaultId, dUSDC: usdc, faucet, oracle, xlm, asset: { code: "dUSDC", issuer: admin.publicKey() } });
   const before = await N.view(admin.publicKey(), vaultId, S.vault, "adapters");
-  say(`Postern now holds ${fmt(before[1].value)} dUSDC in the safe pool: Alice's 1,000 and DeFindex's 900\n`);
+  say(`Postern now holds ${fmt(before[1].value)} dUSDC in the safe pool and ${fmt(before[2].value)} in the steady pool: new money is spread, capped per pool\n`);
 
   // ---- backstop run on the safe pool ----
   await prices();

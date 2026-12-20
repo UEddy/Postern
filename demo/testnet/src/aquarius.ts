@@ -153,7 +153,15 @@ async function main() {
   const p2 = await N.call(keeper, vaultId, S.vault, "poke", { caller: keeper.publicKey() }, "keeper poke 2");
   const r = await N.view(keeper.publicKey(), vaultId, S.vault, "receipt", { id: 0 });
   say(`poke at ledger ${p1.ledger}: hold starts; poke at ledger ${p2.ledger}: exits ${p2.ret}  (tx ${p2.hash})`);
-  say(`receipt #0: ${r.severity === 2 ? "full" : "staged"} exit on [${r.signals.map((s: any) => s.rule).join(", ")}], LP burned ${r.position_out}, tokens back ${r.amounts.join(" / ")}, keeper bounty ${r.bounty} LP units, paid in both tokens`);
+  say(`receipt #0: ${r.severity === 2 ? "full" : "staged"} exit on [${r.signals.map((s: any) => s.rule).join(", ")}], LP burned ${r.position_out}, tokens back ${r.amounts.join(" / ")}, keeper bounty ${r.bounty} LP units, held`);
+
+  // the drain still reads true a hold period later: the next poke pays the
+  // held bounty to the keeper, in both tokens
+  await N.waitLedgers(4);
+  const kb = [BigInt(await nat(XLM, "balance", [N.addr(keeper.publicKey())])), BigInt(await nat(usdc, "balance", [N.addr(keeper.publicKey())]))];
+  const p3 = await N.call(keeper, vaultId, S.vault, "poke", { caller: keeper.publicKey() }, "keeper poke 3 (bounty settles)");
+  const ka = [BigInt(await nat(XLM, "balance", [N.addr(keeper.publicKey())])), BigInt(await nat(usdc, "balance", [N.addr(keeper.publicKey())]))];
+  say(`the drain still holds: the next poke pays the keeper ${ka[1] - kb[1]} dUSDC units and ${ka[0] - kb[0]} XLM stroops net of its fee  (tx ${p3.hash})`);
 
   // 4. Alice claims both tokens
   const before = [BigInt(await nat(XLM, "balance", [N.addr(alice.publicKey())])), BigInt(await nat(usdc, "balance", [N.addr(alice.publicKey())]))];
@@ -171,7 +179,7 @@ async function main() {
     contracts: { vault: vaultId, aquarius_adapter: adapter, watch_adapter: watch },
     watch_pool: deep.pool,
     watch_tokens: aquaSet.tokens,
-    key_transactions: { whale_deposit: wd.hash, alice_deposit_pool: ad.hash, alice_deposit_postern: dep.hash, whale_withdraw: out.hash, poke_1: p1.hash, poke_2_exit: p2.hash, alice_claim: cl.hash },
+    key_transactions: { whale_deposit: wd.hash, alice_deposit_pool: ad.hash, alice_deposit_postern: dep.hash, whale_withdraw: out.hash, poke_1: p1.hash, poke_2_exit: p2.hash, bounty_paid: p3.hash, alice_claim: cl.hash },
     transactions: N.log,
   };
   mkdirSync(join(ROOT, "demo", "out"), { recursive: true });
