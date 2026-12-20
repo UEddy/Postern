@@ -8,6 +8,10 @@ Postern is an exit layer for Stellar DeFi. It holds a wallet's or treasury's pos
 
 **Real protocol contracts working with it, on testnet.** A DeFindex vault created by DeFindex's own factory invested through Postern's strategy, and a harvest call, the one DeFindex keepers make, set off a full exit from Blend while that money sat in the pool. A real Aquarius pool, created by Aquarius' own router, lost 89% of its reserves when a large provider withdrew, and Postern exited it and paid the keeper in both tokens. A Soroswap pair made by Soroswap's router took a large swap, and Postern exited it the same way. Upshift's mainnet vault code, deployed on testnet, exited on a pending admin change.
 
+**Try the attack yourself.** The [drill page](https://trypostern.vercel.app/drill.html) lets anyone post a poisoned XLM price to a testnet pool's oracle and poke Postern: it leaves the pool on the first read, and the exit receipt names the visitor's key. About a minute, no wallet.
+
+**Money it can guard today.** On mainnet at ledger 66,094,726, venues that Postern has adapters for and whose entry screen they pass hold about $236M: $96.0M supplied to Blend Fixed v2.1 and $139.6M in the two Upshift-code vaults. $17.3M of it is USDC that users keep in the two DeFindex vaults named Meru, which invest in those same venues ([the market](#the-market)).
+
 **Breadth.** Five protocols, 26 on-chain exit rules, staged and full exits, a held bounty that pays nobody for a spike, and six replayed scenarios, of which the YieldBlox oracle attack is one.
 
 **Bank runs:** Postern sizes each Blend position to a share of the pool's free liquidity and leaves while the whole position still fits; in demo scene 6 it takes all 10,000 out before the pool runs dry. `drain` waits out a short hold first, so other withdrawals in that window can still go first, and a race inside one ledger is a coin flip. **Fast attacks:** new money is spread across pools with a cap per pool, and code, oracle, admin and freeze signals and a 50% price jump exit on the first read; an attack inside one transaction is still out of reach ([details](#bank-runs-and-fast-attacks)).
@@ -24,7 +28,25 @@ Site: [trypostern.vercel.app](https://trypostern.vercel.app). Built for Stellar 
 
 No partner has agreed to use Postern; these are the integration paths it is built for.
 
+## The market
+
+From Stellar mainnet at ledger 66,094,726 (20 Dec 2026), in the snapshot the Pools page shows (`web/public/mainnet-snapshot.json`; Blend reserves valued at the pool oracle's prices):
+
+| Where users' money sits | Held | Postern's entry screen |
+|---|---|---|
+| Blend Fixed v2.1, all reserves | $96.0M supplied | passes, with two warnings |
+| Upshift-code vaults: Gami Labs earnUSDC ($35.4M) and Sentora USDC ($104.1M) | $139.6M | both pass, with warnings |
+| DeFindex vaults named Meru ($6.3M) and Meru Earn USDC ($10.9M) | $17.3M USDC | both pass |
+
+The DeFindex rows sit inside the others: the Meru vault's strategies supply USDC to Blend Fixed v2.1 (and to the YieldBlox pool, now on ice), and Meru Earn USDC's go to Gami, Sentora, Fixed v2.1 and two Precept pools. So the first two rows, about $236M, are the total; about two thirds of it is USDC. Meru is the clearest case for Postern: a USDC wallet for small businesses and remote workers, whose users' deposits sit in vaults that Postern's DeFindex adapter reads today, one of which still holds a strategy in a pool on ice.
+
+**What it has cost.** YieldBlox, 22 Feb 2026: over $10M drained, $1M in USDC and $9.85M in XLM borrowed against a poisoned price, in about seven transactions ([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain)). Today 10 of the 18 DeFindex vaults that hold real money have a paused strategy.
+
+**How Postern earns.** A fee on yield above the high water mark, set per vault and paid to the maintainer in shares (10% in the demo tier). It grows with the money guarded: on Meru's $17.3M, each point of yield is about $173,000 a year, and a 10% fee is about $17,300 of that. A wallet pays nothing up front; its users pay only out of what they earn. Set against that, a YieldBlox-style event costs the depositors in that pool their principal.
+
 ## For the judges
+
+**Watch it leave (1 minute, testnet):** open [trypostern.vercel.app/drill.html](https://trypostern.vercel.app/drill.html) and choose **Use a test key**, then **Poison the price** (XLM at 10 times its price on Target's oracle), then **Poke Postern**. Postern exits Target on the first read and the receipt shows the rule, the readings and your key as the caller. **Put the price back** and, after 20 quiet ledgers, anyone can **Reopen Target**, which puts the money back so the next visitor can run it again. How it is built: [the drill](#on-testnet-the-drill).
 
 **Try it without a wallet (2 minutes, testnet):** open [trypostern.vercel.app/embed.html](https://trypostern.vercel.app/embed.html), choose **Use a test key** (a throwaway key in that browser tab), then **Get 1,000 test dUSDC**, then deposit. The bar shows which pools hold the money. With Freighter on testnet, **Connect wallet** works the same way.
 
@@ -32,7 +54,7 @@ No partner has agreed to use Postern; these are the integration paths it is buil
 
 ```bash
 make demo      # six scenarios replayed on the real contract code in a local Soroban host
-make test      # 112 tests
+make test      # 114 tests
 make testnet   # fresh deployment on testnet and a live exit
 ```
 
@@ -50,7 +72,7 @@ make testnet   # fresh deployment on testnet and a live exit
 
 **See it on mainnet (read only):** [the Pools page](https://trypostern.vercel.app/pools.html) runs the entry screen on Blend-family, Aquarius, Soroswap, DeFindex and Upshift contracts from the browser. `npm run backtest` (in `web/`) replays the Blend rules on Fixed v2.1's last seven days of mainnet history: no exit at any size ([details](#on-mainnet-history-a-backtest-of-blend-fixed-v21)).
 
-**What is not real yet:** the demo oracle and test tokens, and the limits listed under [What is mocked or unfinished](#what-is-mocked-or-unfinished). Postern is unaudited and has no mainnet deployment.
+**What is not real yet:** the demo oracle and test tokens, and the limits listed under [What is mocked or unfinished](#what-is-mocked-or-unfinished). Postern is unaudited and has no mainnet deployment; the watch-only one is a single command away ([plans for mainnet](#plans-for-mainnet-a-watch-only-postern)).
 
 ## What it does
 
@@ -201,6 +223,10 @@ The page loads the committed snapshot (`web/public/mainnet-snapshot.json`, refre
 
 Over the week, utilization stayed between 86.41% and 86.80%, free liquidity between $1.80M and $1.86M, and the backstop queue at 0.02%: no false exit at any size. Not replayed: the `price` and `oracle` rules, which need oracle history the RPC does not keep, and interest moving `b_rate` and `d_rate` (held at today's values; well under 1% in a week).
 
+### On testnet: the drill
+
+`npm run drill` (in `demo/testnet`) deploys what the drill page drives: a fresh Blend v2 from the vendored Wasm with two pools, **Target**, priced by a drill oracle that anyone may post to once its admin has opened it (`set_open`, a demo-only switch in `contracts/demo-oracle`), and **Steady**, priced by an ordinary demo oracle, plus a Postern vault with the run detectors and a 50% first-read price rule on both, and 4,000 dUSDC of seed money spread over the two. The vault keeps exited money in the vault (`move_on_exit` off), so a reopen puts it back into Target and the drill can run again; the quiet period is 20 ledgers. The script then runs the drill once from a key that holds no role anywhere: poisoned round, exit on the first read, price put back, quiet period, reopen. It records the contracts and those transactions in `deployments/drill-testnet.json`, which the page reads.
+
 ### On testnet: Upshift's real vault code
 
 Upshift has no testnet deployment, so `npm run upshift` (in `demo/testnet`) deploys the Wasm that runs Gami Labs' earnUSDC vault on mainnet (`vendor/mainnet/upshift_gami.wasm`, Wasm `4b3d9f6b`, the same hash on testnet) with dUSDC as its asset, and puts a Postern vault with the Upshift adapter on it (recorded in `deployments/upshift-testnet.json`):
@@ -230,18 +256,18 @@ Upshift has no testnet deployment, so `npm run upshift` (in `demo/testnet`) depl
 
 ### Tests
 
-112 tests: `make test`. The CI workflow (`.github/workflows/ci.yml`) is set to run them on every push, with `cargo fmt --check`, clippy with warnings as errors, `make demo` and the web build. Protocol code is real wherever it can be:
+114 tests: `make test`. The CI workflow (`.github/workflows/ci.yml`) is set to run them on every push, with `cargo fmt --check`, clippy with warnings as errors, `make demo` and the web build. Protocol code is real wherever it can be:
 
 | Component | Tested against |
 |---|---|
 | Core vault (37 tests) | a scriptable mock adapter: deposits that read each pool's rules in the same call, light deposits that go out only on a recent quiet poke, `deploy_idle`, `poke_for` paying the named account, 12 random sequences of deposits, withdrawals, yield, exits and reopens checking that what holders can claim never exceeds what the vault holds (this found and fixed `value_of` overstating by the fee not yet charged), withdrawals, pro-rata accounting, fee on yield and high water mark, inflation attack, donation, allowlist, even spread, position limits, share-of-value cap, an adapter's own room, hold rule, first-read exits for firm rules, max gap reset, staged and full exits, bounty cap and bounty legs in every returned token, a bounty leg the caller cannot take, shared-risk no-move and deposit hold, unreadable protocol and `withdraw_now`, exit token claims, reopen, TTL archive and restore |
-| Blend adapter (24) | the vendored Blend v2 Wasm, including a BLNT V3 shaped backstop, money parked for one update that cannot fake a drain, deposits sized to free liquidity, `cover`, `drain` against other suppliers only, utilization above `max_util`, bad debt parked on the backstop after a real liquidation, a sharp price jump on the first poke, the backstop screen and pinned code (pool, backstop, emitter, Comet, factory); `vendor/blend/pool.wasm` has the same SHA-256 as mainnet Fixed v2.1's pool (`a41fc53d...4ec1350e`) |
+| Blend adapter (25) | the vendored Blend v2 Wasm, including a BLNT V3 shaped backstop, money parked for one update that cannot fake a drain, deposits sized to free liquidity, `cover`, `drain` against other suppliers only, utilization above `max_util`, bad debt parked on the backstop after a real liquidation, a sharp price jump on the first poke, the drill run twice (a poisoned round on an open oracle exits on the first read, then a reopen puts the money back), the backstop screen and pinned code (pool, backstop, emitter, Comet, factory); `vendor/blend/pool.wasm` has the same SHA-256 as mainnet Fixed v2.1's pool (`a41fc53d...4ec1350e`) |
 | Upshift adapter (9 + 2) | a model (including the upgradeable screen), then Gami Labs' and Stellar DeFi Hub's real mainnet builds |
 | DeFindex adapter (4) | DeFindex's real mainnet vault and Blend strategy Wasm, on the Blend v2 Wasm |
 | Soroswap adapter (6) | Soroswap's real mainnet factory and pair Wasm, including an update right after a drain and liquidity parked for one update that cannot fake one |
 | Aquarius adapter (9 + 1) | a model of the documented pool interface, including an update right after a drain and liquidity parked for one update that cannot fake one; then Aquarius' real mainnet pool, plane and share token Wasm through a reserve drain and a full exit |
 | Shared math (4) | rounding, price deviation, overflow, readings that move a step at a time |
-| Demo oracle and faucet (5) | staleness, `restamp`, one claim per address |
+| Demo oracle and faucet (6) | staleness, `restamp`, a drill oracle that takes posts from anyone only once opened, one claim per address |
 | DeFindex strategy (10 + 1) | Postern on the Blend v2 Wasm: deposits, per-depositor balances, partial and full withdrawals, harvest-triggered exit and bounty paid to the harvester who made the exit, deposits waiting without a recent reading, payouts while exited; then DeFindex's real mainnet vault Wasm investing through it and withdrawing after an exit |
 
 The protocols' mainnet Wasm is fetched from mainnet by `scripts/fetch-mainnet-wasm.sh` into `vendor/mainnet/` (not committed) and checked against [vendor/mainnet.lock](vendor/mainnet.lock).
@@ -254,12 +280,14 @@ Requirements: Rust (the pinned toolchain in `rust-toolchain.toml` installs itsel
 make demo      # fetch protocol Wasm from mainnet, then replay the six scenarios locally
 make test      # every test
 make testnet   # build, deploy a fresh Blend v2 and Postern to testnet, run a live exit
-make web       # build the landing page, the Pools page and the widget, serve them at http://localhost:4173
+make web       # build the landing page, the Pools page, the widget and the drill page, serve them at http://localhost:4173
 cd demo/testnet && npm run keeper   # a keeper for the testnet vaults: poke, deploy_idle, reopen, update
 cd demo/testnet && npm run aquarius # a live exit on a new pool from Aquarius' testnet router
 cd demo/testnet && npm run soroswap # a live exit on a new pair from Soroswap's testnet router
 cd demo/testnet && npm run upshift  # Postern on Upshift's mainnet vault code, deployed on testnet
 cd demo/testnet && npm run create-vault   # a new DeFindex vault holding Postern as its strategy, through DeFindex's factory
+cd demo/testnet && npm run drill    # deploy the drill the drill page drives, and run it once (writes deployments/drill-testnet.json)
+cd demo/testnet && npm run watch-mainnet  # price the watch-only mainnet deployment; --send deploys it (needs MAINNET_SECRET)
 cd web && npm run backtest           # replay the Blend rules on Fixed v2.1's last seven days of mainnet history (read only)
 ```
 
@@ -267,7 +295,8 @@ Environment variables, all optional:
 
 | Variable | Default | Used by |
 |---|---|---|
-| `MAINNET_RPC_URL` | `https://mainnet.sorobanrpc.com` | `make fetch` (read only) |
+| `MAINNET_RPC_URL` | `https://mainnet.sorobanrpc.com` | `make fetch` (read only), `npm run watch-mainnet` |
+| `MAINNET_SECRET` | none | `npm run watch-mainnet` only: the key of a funded mainnet account that signs the watch-only deployment, read from the environment and never written down |
 | `TESTNET_RPC_URL` | `https://soroban-testnet.stellar.org` | `make testnet`, the scripts in `demo/testnet`, `npm run parity` |
 | `POSTERN_KEEPER_SECRET` | a fresh friendbot key | `npm run keeper` (a testnet key, kept in memory; never commit one) |
 | `POSTERN_VAULTS`, `POSTERN_KEEPER_SECONDS`, `POSTERN_KEEPER_ROUNDS` | the recorded vaults, 30, run until stopped | `npm run keeper` |
@@ -325,10 +354,10 @@ Adapters for Sushi and Curve on Stellar once their source is public, Aquarius co
 
 ### Plans for mainnet: a watch-only Postern
 
-This is a plan, not done: nothing of Postern is deployed on mainnet. The first step would hold no deposits. It would put Postern's adapters on real pools and keep a keeper reading them, so the Pools page can show live rule readings and hold counters next to the screen it shows now.
+Nothing of Postern is deployed on mainnet yet. The first step holds no deposits, and its script is ready: `npm run watch-mainnet` (in `demo/testnet`) builds the lean version below. Without `--send` it only prices the run on mainnet and sends nothing; with `--send` and a funded account's key in `MAINNET_SECRET` it uploads the three adapter Wasm files, puts adapters on Blend Fixed v2.1, the Meru, Meru Earn USDC and Vaquita USDC DeFindex vaults and Gami Labs earnUSDC, reads each one back and writes `deployments/mainnet-watch.json`; `--update` moves their reference prices (hourly). It would put Postern's adapters on real pools and keep a keeper reading them, so the Pools page can show live rule readings and hold counters next to the screen it shows now.
 
 - **Full version:** a vault with no deposits, plus adapters on Blend Fixed v2.1, three DeFindex vaults and one Upshift vault, with a keeper calling `update` hourly and `poke` every 10 minutes. This would also put the Upshift adapter on a mainnet vault; its testnet run is on Upshift's own code deployed on testnet.
-- **Lean version:** the three adapter types only. The keeper calls `update` hourly, and the Pools page reads each adapter's `read_signals` by simulation, which costs nothing.
+- **Lean version** (what `npm run watch-mainnet` builds): the adapters only, five of them across the three adapter types. The keeper calls `update` hourly, and anyone can read each adapter's `read_signals` by simulation, which costs nothing. The Pools page does not show those readings yet.
 
 What it would cost, from mainnet on 2026-12-20 (nothing was sent):
 

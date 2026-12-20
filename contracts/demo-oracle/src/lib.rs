@@ -7,6 +7,11 @@
 //! `restamp` lets anyone re-publish the admin's last price at the current
 //! time, so a public testnet demo keeps working after its deploy keys are
 //! gone. It never changes a price. A real oracle has no such function.
+//!
+//! `set_open(true)` turns an instance into a drill oracle: anyone may then
+//! post any price, so a visitor to the testnet drill page can poison a round
+//! themselves and watch Postern leave. Off by default; a real oracle has no
+//! such switch.
 #![no_std]
 
 use soroban_sdk::{contract, contracterror, contractimpl, contracttype, panic_with_error, Address, Env, Symbol};
@@ -32,6 +37,7 @@ enum Key {
     MaxAge,
     Last(Asset),
     LastTs,
+    Open,
 }
 
 #[contracterror]
@@ -56,9 +62,24 @@ impl DemoOracle {
         env.storage().instance().set(&Key::MaxAge, &max_age);
     }
 
-    pub fn set_price(env: Env, asset: Address, price: i128) {
+    /// Admin only: let anyone post prices (`true`) or only the admin (`false`).
+    pub fn set_open(env: Env, open: bool) {
         let admin: Address = env.storage().instance().get(&Key::Admin).unwrap();
         admin.require_auth();
+        env.storage().instance().set(&Key::Open, &open);
+        env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND);
+    }
+
+    /// Whether anyone may post prices (a drill oracle).
+    pub fn is_open(env: Env) -> bool {
+        env.storage().instance().get(&Key::Open).unwrap_or(false)
+    }
+
+    pub fn set_price(env: Env, asset: Address, price: i128) {
+        if !Self::is_open(env.clone()) {
+            let admin: Address = env.storage().instance().get(&Key::Admin).unwrap();
+            admin.require_auth();
+        }
         if price <= 0 {
             panic_with_error!(&env, OracleError::BadPrice);
         }
@@ -148,6 +169,25 @@ mod test {
         let id = env.register(DemoOracle, (Address::generate(&env), 7u32, 900u64));
         let o = DemoOracleClient::new(&env, &id);
         assert!(o.try_restamp(&Address::generate(&env)).is_err());
+    }
+
+    #[test]
+    fn only_the_admin_posts_until_the_oracle_is_opened() {
+        let env = Env::default();
+        let admin = Address::generate(&env);
+        let asset = Address::generate(&env);
+        let id = env.register(DemoOracle, (admin, 7u32, 900u64));
+        let o = DemoOracleClient::new(&env, &id);
+        // no auth mocked: a stranger cannot post
+        assert!(!o.is_open());
+        assert!(o.try_set_price(&asset, &10_000_000).is_err());
+        env.mock_all_auths();
+        o.set_open(&true);
+        env.set_auths(&[]);
+        // opened: a post needs no one's auth
+        o.set_price(&asset, &30_000_000);
+        assert!(o.is_open());
+        assert_eq!(o.lastprice(&Asset::Stellar(asset)).unwrap().price, 30_000_000);
     }
 
     #[test]

@@ -1,0 +1,183 @@
+.drill {
+  padding: 0 clamp(20px, 4vw, 48px);
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.bar {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bar-r {
+  display: inline-flex;
+  align-items: center;
+  gap: 20px;
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+}
+.drill-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  gap: 64px;
+  align-items: center;
+  min-height: calc(100svh - 72px);
+  padding: 24px 0 48px;
+}
+.drill-copy h1 {
+  font-size: clamp(56px, 8vw, 132px);
+  margin: 0 0 28px;
+}
+.drill-copy h1 span {
+  color: var(--bone-2);
+}
+.drill-copy p {
+  font-size: 18px;
+  color: var(--bone-2);
+  max-width: 34em;
+  margin: 0 0 20px;
+}
+.drill-copy .small,
+.console .small {
+  font-size: 13.5px;
+}
+.drill-steps {
+  margin: 0 0 24px;
+  padding-left: 22px;
+  max-width: 34em;
+  color: var(--bone-2);
+}
+.drill-steps li {
+  margin-bottom: 10px;
+}
+.drill-steps b {
+  color: var(--bone);
+  font-weight: 500;
+}
+
+.console {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--paper);
+  padding: 24px;
+}
+.console code {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.console-label {
+  margin: 0 0 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--ash);
+}
+.w-label {
+  margin: 0;
+  color: var(--ash);
+  font-size: 14px;
+}
+.price-big {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 64px;
+  line-height: 1;
+  margin: 4px 0 6px;
+  transition: color 0.3s var(--ease-out);
+}
+.price-big span {
+  font-family: var(--body);
+  font-weight: 400;
+  font-size: 15px;
+  color: var(--ash);
+}
+.price.off .price-big {
+  color: var(--amber);
+}
+.price p {
+  margin: 0;
+}
+.pools {
+  margin: 22px 0 18px;
+  border-top: 1px solid var(--line);
+}
+.pool {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 14px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pool-name {
+  font-weight: 500;
+}
+.pool-state {
+  font-size: 12.5px;
+  color: var(--ash);
+}
+.pool.exited .pool-state {
+  color: var(--torch);
+}
+.pool.holding .pool-state {
+  color: var(--amber);
+}
+.console-act {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wide {
+  width: 100%;
+}
+.primary.wide {
+  height: auto;
+  min-height: 52px;
+  padding: 12px 22px;
+  text-align: center;
+}
+.w-note {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--bone-2);
+  text-align: center;
+}
+.w-note.err {
+  color: var(--amber);
+}
+.receipt {
+  margin-top: 22px;
+  padding: 18px;
+  border-radius: 16px 16px 6px 6px;
+  border: 1px solid var(--line);
+  background: var(--void);
+}
+.receipt dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+.receipt dt {
+  color: var(--ash);
+}
+.receipt dd {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .drill-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+}

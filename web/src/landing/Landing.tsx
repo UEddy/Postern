@@ -11,6 +11,7 @@ import { CONSERVATIVE, blendPools } from "../lib/mainnet.ts";
 import { readBlend } from "../lib/rules/blend.ts";
 import { Arch, Wordmark, archPath } from "../ui/Mark.tsx";
 import dep from "../../../deployments/testnet.json";
+import { DRILL } from "../lib/drill.ts";
 
 // Receipt #0 of the recorded testnet run, as `make testnet` wrote it.
 const r0 = (dep as any).receipt_0 as { position_out: string } | undefined;
@@ -29,6 +30,11 @@ export function Landing() {
       <header className="top">
         <Wordmark />
         <span className="top-r">
+          {DRILL && (
+            <a className="textlink" href="./drill.html">
+              Run the drill
+            </a>
+          )}
           <a className="textlink" href="./embed.html">
             Try the vault
           </a>
@@ -427,6 +433,15 @@ function Judges() {
         For the judges
       </h2>
       <ol>
+        {DRILL && (
+          <li>
+            <a href="./drill.html">Run the drill</a>
+            <span>
+              Poison a price round yourself and watch Postern leave the pool on
+              the first read. About a minute, no wallet needed.
+            </span>
+          </li>
+        )}
         <li>
           <a href="./embed.html">Try the vault</a>
           <span>
@@ -445,6 +460,19 @@ function Judges() {
           <span>
             Receipt #0 on testnet: a full exit when the backstop queue rose past
             its limit.
+          </span>
+        </li>
+        <li>
+          <a
+            href="https://github.com/UEddy/Postern#the-market"
+            target="_blank"
+            rel="noreferrer"
+          >
+            The market ↗
+          </a>
+          <span>
+            About $236M sits on mainnet in pools and vaults that pass Postern's
+            screen, among them the $17.3M in Meru's DeFindex vaults.
           </span>
         </li>
         <li>

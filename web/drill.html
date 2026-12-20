@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0A0A0D" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F2EDE3" media="(prefers-color-scheme: light)" />
+    <script>
+      try { var t = localStorage.getItem("postern.theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+    </script>
+    <link rel="icon" type="image/svg+xml" href="./mark.svg" />
+    <meta name="description" content="Poison a price round on Stellar testnet and watch Postern leave the pool." />
+    <link rel="canonical" href="https://trypostern.vercel.app/drill.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Postern" />
+    <meta property="og:url" content="https://trypostern.vercel.app/drill.html" />
+    <meta property="og:title" content="Postern drill" />
+    <meta property="og:description" content="Poison a price round on Stellar testnet and watch Postern leave the pool." />
+    <meta property="og:image" content="https://trypostern.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://trypostern.vercel.app/og.png" />
+    <title>Postern drill: poison it, watch it leave</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./src/drill/main.tsx"></script>
+  </body>
+</html>

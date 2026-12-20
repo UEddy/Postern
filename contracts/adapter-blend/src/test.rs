@@ -1200,3 +1200,85 @@ fn money_parked_for_one_update_cannot_fake_a_drain() {
     assert_eq!(g.vault.poke(&keeper), 0);
     assert_eq!(TokenClient::new(&w.env, &w.usdc).balance(&keeper), 0);
 }
+
+/// The testnet drill (web/drill.html, demo/testnet/src/drill.ts): Target is
+/// priced by a drill oracle anyone may post to, Steady by an ordinary one.
+/// A poisoned round exits Target on the first read; once the price is back
+/// and the quiet period has passed, a reopen puts the money back into
+/// Target, so the next visitor can run it again.
+#[test]
+fn the_drill_exits_on_a_poisoned_round_and_can_run_again() {
+    let w = world();
+    let env = &w.env;
+    let drill = DemoOracleClient::new(env, &env.register(DemoOracle, (w.admin.clone(), 7u32, 900u64)));
+    drill.set_price(&w.usdc, &ONE);
+    drill.set_price(&w.xlm, &0_3000000);
+    drill.set_open(&true);
+    let target = new_pool(&w, &drill.address, false);
+    let steady = new_pool(&w, &w.oracle.address, false);
+    let vault = Address::generate(env);
+    let mut list = Vec::new(env);
+    for p in [&target, &steady] {
+        list.push_back(env.register(
+            BlendAdapter,
+            (
+                vault.clone(),
+                p.clone(),
+                w.usdc.clone(),
+                w.blend.backstop.address.clone(),
+                run_params(&w),
+            ),
+        ));
+    }
+    env.register_at(
+        &vault,
+        PosternVault,
+        (
+            w.usdc.clone(),
+            Tier {
+                reopen_ledgers: 20,
+                ..tier(env, false)
+            },
+            list,
+            vec![env, 1_000_000 * ONE, 1_000_000 * ONE],
+            w.admin.clone(),
+            Vec::<Address>::new(env),
+        ),
+    );
+    let g = Guarded {
+        vault: PosternVaultClient::new(env, &vault),
+    };
+    let u = user(&w, 4_000 * ONE);
+    g.vault.deposit(&u, &(4_000 * ONE));
+    let fresh = |w: &World| {
+        for o in [&drill, &w.oracle] {
+            o.restamp(&w.usdc);
+            o.restamp(&w.xlm);
+        }
+    };
+    for round in 0..2u32 {
+        let before = adapter(&w, &g, 0).position_value();
+        assert!(before > 0, "round {round}: Target holds money");
+        let visitor = Address::generate(env);
+        drill.set_price(&w.xlm, &3_0000000); // 10x
+        assert_eq!(g.vault.poke(&visitor), 1, "round {round}: exit on the first read");
+        let r = g.vault.receipt(&(g.vault.receipt_count() - 1));
+        assert_eq!(r.signals.get_unchecked(0).rule, Symbol::new(env, "price"));
+        assert_eq!(r.signals.get_unchecked(0).severity, SEV_FIRM);
+        assert_eq!(r.caller, visitor);
+        assert_eq!(g.vault.adapters().get_unchecked(0).status, ST_EXITED);
+        assert_eq!(g.vault.adapters().get_unchecked(1).status, ST_OPEN);
+        // put the price back; the quiet period starts at the next poke
+        drill.set_price(&w.xlm, &0_3000000);
+        g.vault.poke(&visitor);
+        advance(&w, 20);
+        fresh(&w);
+        g.vault.poke(&visitor);
+        g.vault.reopen(&0);
+        assert_eq!(g.vault.adapters().get_unchecked(0).status, ST_OPEN);
+        assert!(
+            adapter(&w, &g, 0).position_value() > 0,
+            "round {round}: money back in Target"
+        );
+    }
+}

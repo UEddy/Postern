@@ -15,6 +15,7 @@ export default defineConfig({
         pools: resolve(import.meta.dirname, "pools.html"),
         widget: resolve(import.meta.dirname, "widget.html"),
         embed: resolve(import.meta.dirname, "embed.html"),
+        drill: resolve(import.meta.dirname, "drill.html"),
       },
     },
   },

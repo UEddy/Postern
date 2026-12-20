@@ -4,7 +4,8 @@ body {
 }
 body {
   display: flex;
-  justify-content: center;
+  /* safe: a widget wider than the frame scrolls instead of losing its left edge */
+  justify-content: safe center;
   padding: 16px;
 }
 body::after {
@@ -13,6 +14,9 @@ body::after {
 .w {
   position: relative;
   width: 100%;
+  /* as a flex item it would otherwise refuse to shrink below its widest
+     child, the amount input's default width */
+  min-width: 0;
   max-width: 420px;
   background: var(--void);
   border: 1px solid var(--line);
@@ -153,6 +157,7 @@ body::after {
 }
 .amount input {
   flex: 1;
+  width: 0;
   min-width: 0;
   border: 0;
   outline: none;
