@@ -6,7 +6,8 @@
 name: keeper
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    # off the hour's first minutes, when GitHub delays or drops the most
+    - cron: "4,14,24,34,44,54 * * * *"
   workflow_dispatch:
 permissions:
   contents: read

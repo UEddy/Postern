@@ -24,6 +24,8 @@ const LEDGER_SECONDS = 5;
 const RISE = [0.16, 1, 0.3, 1] as const;
 // The drill adapters' price rule: a 15% move is a danger sign; 50% exits on the first read.
 const PRICE_BPS = 1_500;
+// The keeper runs every 10 minutes; a read older than 15 minutes means GitHub ran it late.
+const LATE_LEDGERS = (15 * 60) / LEDGER_SECONDS;
 
 export function DrillPage() {
   return (
@@ -112,6 +114,7 @@ function Console({ d }: { d: DrillDeployment }) {
   const [note, setNote] = useState<{ ok: boolean; text: string; hash?: string } | null>(null);
   const [mine, setMine] = useState<number | null>(null);
   const [checked, setChecked] = useState<number | null>(null);
+  const [freshening, setFreshening] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -128,6 +131,26 @@ function Console({ d }: { d: DrillDeployment }) {
     const t = setInterval(refresh, 10_000);
     return () => clearInterval(t);
   }, [refresh]);
+
+  // A demo round older than 15 minutes reads as no price, which the pools
+  // show as a danger sign. If the page opens on one, re-post the last rounds
+  // with this tab's test key, the same way each step does.
+  const stale = s !== null && s.price === null;
+  useEffect(() => {
+    if (!stale || freshening || busy) return;
+    setFreshening(true);
+    (async () => {
+      const k = signer ?? burner();
+      if (!(await accountExists(chain, k.address))) await friendbot(k.address);
+      await restampStale(chain, d, k, () => {});
+    })()
+      .catch(() => {})
+      .finally(async () => {
+        await refresh();
+        setFreshening(false);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stale]);
 
   async function run(label: string, f: (step: (t: string) => void) => Promise<{ text: string; hash?: string }>) {
     setBusy(label);
@@ -226,8 +249,9 @@ function Console({ d }: { d: DrillDeployment }) {
       <p className="console-label">DRILL · TESTNET</p>
       {checked && (
         <p className="ash small checked">
-          A keeper on GitHub Actions reads this vault every 10 minutes. Last read {ledgersAgo(s.vault.ledger - checked)}, at
-          ledger {checked.toLocaleString("en-US")}.
+          A keeper on GitHub Actions reads this vault on a 10-minute timer
+          {s.vault.ledger - checked > LATE_LEDGERS ? ", and GitHub has run it late" : ""}. Last read{" "}
+          {ledgersAgo(s.vault.ledger - checked)}, at ledger {checked.toLocaleString("en-US")}.
         </p>
       )}
 
@@ -238,7 +262,7 @@ function Console({ d }: { d: DrillDeployment }) {
           <span> dUSDC</span>
         </p>
         <p className="ash small">
-          {s.price === null ? "No round in the last 15 minutes; the next step re-posts it. " : ""}
+          {s.price === null ? (freshening ? "Re-posting the last price round… " : "No round in the last 15 minutes. ") : ""}
           Postern's reference {price(s.reference)}
           {s.deviationBps !== null && s.deviationBps > 0 ? ` · ${(s.deviationBps / 100).toFixed(0)}% off` : ""}
         </p>
@@ -308,8 +332,13 @@ function Action({ n, busy, onClick }: { n: Next; busy: string | null; onClick: (
 }
 
 function PoolRow({ name, a, idle }: { name: string; a?: DrillState["vault"]["adapters"][number]; idle?: bigint }) {
-  const state = !a ? "idle" : a.status === 2 ? "exited" : a.signals.length ? "holding" : "open";
-  const word = { idle: "in the vault", exited: "exited", holding: "rule firing", open: "open" }[state];
+  // a stale oracle round alone is a slow sign, and on this page it means the
+  // demo price is being re-posted, not that the pool is in danger
+  const onlyStale = !!a && a.signals.length > 0 && a.signals.every((x) => String(x.rule) === "oracle");
+  const state = !a ? "idle" : a.status === 2 ? "exited" : onlyStale ? "waiting" : a.signals.length ? "holding" : "open";
+  const word = { idle: "in the vault", exited: "exited", waiting: "waiting for a price", holding: "rule firing", open: "open" }[
+    state
+  ];
   return (
     <div className={`pool ${state}`}>
       <span className="pool-name">{name}</span>

@@ -78,20 +78,44 @@ export interface Sent {
   ledger: number;
 }
 
+// Testnet's public RPC turns calls away for a moment when it is busy
+// ("preflight queue full", 429, 503); those are tried again, other errors are not.
+const BUSY = /\b(429|502|503|504)\b|ECONNRESET|ETIMEDOUT|socket hang up|queue full|-32004|Failed to fetch|NetworkError/i;
+
+async function busyRetry<T>(f: () => Promise<T>, tries = 5): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await f();
+    } catch (e: any) {
+      if (!BUSY.test(String(e?.message ?? e)) || attempt >= tries) throw e;
+      await new Promise((r) => setTimeout(r, 600 * 2 ** attempt + Math.random() * 300));
+    }
+  }
+}
+
 /** Prepare (simulate and attach auth and fees), sign, send, wait. */
 export async function send(chain: Chain, signer: Signer, op: xdr.Operation, classic = false): Promise<Sent> {
-  const account = await chain.server.getAccount(signer.address);
+  const account = await busyRetry(() => chain.server.getAccount(signer.address));
   let tx = new TransactionBuilder(account, { fee: "1000000", networkPassphrase: PASSPHRASE })
     .addOperation(op)
     .setTimeout(120)
     .build();
-  if (!classic) tx = await chain.server.prepareTransaction(tx);
+  if (!classic) {
+    const raw = tx;
+    tx = await busyRetry(() => chain.server.prepareTransaction(raw));
+  }
   const signed = TransactionBuilder.fromXDR(await signer.sign(tx.toXDR()), PASSPHRASE) as Transaction;
-  const res = await chain.server.sendTransaction(signed);
-  if (res.status === "ERROR") throw new Error(`The network refused the transaction (${res.hash.slice(0, 8)}).`);
+  // the same signed transaction can be sent again safely: it has one hash
+  let res = await busyRetry(() => chain.server.sendTransaction(signed));
+  for (let i = 0; res.status === "TRY_AGAIN_LATER" && i < 5; i++) {
+    await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+    res = await busyRetry(() => chain.server.sendTransaction(signed));
+  }
+  if (res.status === "ERROR" || res.status === "TRY_AGAIN_LATER")
+    throw new Error(`The network refused the transaction (${res.hash.slice(0, 8)}).`);
   for (let i = 0; i < 40; i++) {
     await new Promise((r) => setTimeout(r, 1500));
-    const g = await chain.server.getTransaction(res.hash);
+    const g = await busyRetry(() => chain.server.getTransaction(res.hash));
     if (g.status === rpc.Api.GetTransactionStatus.SUCCESS) {
       return { hash: res.hash, ret: g.returnValue ? scValToNative(g.returnValue) : undefined, ledger: g.ledger };
     }
