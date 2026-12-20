@@ -7,7 +7,7 @@
 extern crate std;
 
 use crate::{UpshiftAdapter, UpshiftAdapterClient, UpshiftParams};
-use postern_shared::{SEV_FULL, SEV_SLOW};
+use postern_shared::{SEV_FIRM, SEV_FULL, SEV_SLOW};
 use postern_vault::{PosternVault, PosternVaultClient, Tier, ST_EXITED};
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, panic_with_error,
@@ -226,6 +226,7 @@ fn world<'a>() -> W<'a> {
             UpshiftParams {
                 pps_drop_bps: 200,
                 idle_cover_bps: 5_000,
+                allow_upgrade: true,
             },
         ),
     );
@@ -245,6 +246,7 @@ fn world<'a>() -> W<'a> {
                 bounty_cap: 25 * ONE,
                 fee_bps: 1_000,
                 move_on_exit: false,
+                max_share_bps: 10_000,
             },
             vec![&env, adapter.clone()],
             vec![&env, 1_000_000 * ONE],
@@ -271,10 +273,10 @@ fn fund(w: &W, amount: i128) -> Address {
 }
 
 fn confirm(w: &W) -> u32 {
-    w.vault.poke(&w.keeper);
+    let first = w.vault.poke(&w.keeper);
     let s = w.env.ledger().sequence();
     w.env.ledger().set_sequence_number(s + 2);
-    w.vault.poke(&w.keeper)
+    first + w.vault.poke(&w.keeper)
 }
 
 fn rules(w: &W) -> std::vec::Vec<(Symbol, u32)> {
@@ -304,7 +306,7 @@ fn pending_admin_is_a_full_exit_before_any_pause() {
     fund(&w, 1_000 * ONE);
     w.model.propose_admin(&Address::generate(&w.env));
     assert_eq!(rules(&w).len(), 1);
-    assert!(has(&w, "admin", SEV_FULL));
+    assert!(has(&w, "admin", SEV_FIRM));
     assert_eq!(confirm(&w), 1);
     assert!(w.adapter.position_value() <= 1);
     assert_eq!(w.vault.adapters().get_unchecked(0).status, ST_EXITED);
@@ -377,4 +379,28 @@ fn unsolicited_share_transfer_is_ignored() {
     StellarAssetClient::new(&w.env, &w.usdc).mint(&other, &(500 * ONE));
     w.model.deposit(&(500 * ONE), &w.adapter.address, &other, &other);
     assert!((w.adapter.position_value() - before).abs() <= 1);
+}
+
+#[test]
+fn an_upgradeable_vault_fails_a_strict_screen() {
+    // Upshift vaults can be replaced by their admin, and an upgrade and a
+    // drain can come in one call. A tier that refuses that keeps out.
+    let w = world();
+    assert!(w.adapter.screen().pass);
+    assert!(w.adapter.screen().warnings.contains(Symbol::new(&w.env, "upgradeable")));
+    let strict = w.env.register(
+        UpshiftAdapter,
+        (
+            w.vault.address.clone(),
+            w.model.address.clone(),
+            UpshiftParams {
+                pps_drop_bps: 200,
+                idle_cover_bps: 5_000,
+                allow_upgrade: false,
+            },
+        ),
+    );
+    let s = UpshiftAdapterClient::new(&w.env, &strict).screen();
+    assert!(!s.pass);
+    assert!(s.reasons.contains(Symbol::new(&w.env, "upgradeable")));
 }

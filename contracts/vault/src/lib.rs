@@ -24,7 +24,7 @@ mod types;
 #[cfg(test)]
 mod test;
 
-use postern_shared::{math, AdapterClient, ExitOut, Signal, SEV_FULL, SEV_SLOW};
+use postern_shared::{math, AdapterClient, ExitOut, Signal, SEV_FIRM, SEV_FULL, SEV_SLOW};
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contractevent, contractimpl, panic_with_error, token, Address, Env, IntoVal, Map, Symbol, Vec,
@@ -118,6 +118,8 @@ impl PosternVault {
             || tier.bounty_bps > 1_000
             || tier.bounty_cap < 0
             || tier.fee_bps > 3_000
+            || tier.max_share_bps == 0
+            || tier.max_share_bps > 10_000
         {
             panic_with_error!(&env, VaultError::BadConfig);
         }
@@ -364,13 +366,16 @@ impl PosternVault {
                 state.clear_since = 0;
             }
 
-            // Confirmed rules: held for at least hold_ledgers.
+            // Confirmed rules: held for at least hold_ledgers. A firm rule
+            // (one nobody can switch on and off cheaply) is confirmed on its
+            // first read; its bounty is still held like any other.
             let mut confirmed: Vec<Signal> = Vec::new(&env);
             let mut sev = 0u32;
             let mut shared = false;
             for s in signals.iter() {
                 let first = seen.get(s.rule.clone()).unwrap_or(now);
-                if now - first >= tier.hold_ledgers {
+                let hold = if s.severity >= SEV_FIRM { 0 } else { tier.hold_ledgers };
+                if now - first >= hold {
                     if s.severity > sev {
                         sev = s.severity;
                     }
@@ -713,7 +718,7 @@ impl PosternVault {
             target: client.try_target().ok().and_then(|r| r.ok()).unwrap_or(adapter.clone()),
             ledger: env.ledger().sequence(),
             timestamp: env.ledger().timestamp(),
-            severity: sev,
+            severity: if sev > SEV_FULL { SEV_FULL } else { sev },
             signals: confirmed.clone(),
             share_bps,
             tokens: out.tokens,
@@ -745,7 +750,7 @@ impl PosternVault {
         ExitEvent {
             adapter: adapter.clone(),
             receipt: id,
-            severity: sev,
+            severity: r.severity,
             position_out: r.position_out,
             bounty,
         }
@@ -753,8 +758,13 @@ impl PosternVault {
         true
     }
 
-    /// Supply up to `amount` of idle underlying to open adapters in order,
-    /// unless a shared-risk hold is on.
+    /// Spread up to `amount` of idle underlying across the open adapters that
+    /// pass their screen and fire no rule, unless a shared-risk hold is on.
+    /// Each adapter takes at most the least of: its position limit, the
+    /// tier's share of the vault's value (`max_share_bps`) and the adapter's
+    /// own `room` (for example a cap sized to the pool's free liquidity).
+    /// The amount is split evenly among adapters with room, and what one
+    /// cannot take goes to the others, so no pool is filled first.
     fn deploy(env: &Env, amount: i128) {
         if amount <= 0 {
             return;
@@ -767,14 +777,14 @@ impl PosternVault {
                 return;
             }
         }
-        let me = env.current_contract_address();
-        let under = token::Client::new(env, &st::underlying(env));
+        let tier = st::tier(env);
         let limits = st::limits(env);
-        let mut left = amount;
+        let (nav, _) = Self::nav_readable(env);
+        let nav_cap = math::mul_div_floor(env, nav, tier.max_share_bps as i128, 10_000);
+
+        // Room per eligible adapter.
+        let mut eligible: Vec<(Address, i128)> = Vec::new(env);
         for (i, a) in st::adapters(env).iter().enumerate() {
-            if left <= 0 {
-                break;
-            }
             let i = i as u32;
             if st::adapter_state(env, i).status != ST_OPEN {
                 continue;
@@ -799,32 +809,84 @@ impl PosternVault {
                 Ok(Ok(v)) => v,
                 _ => continue,
             };
-            let room = limits.get_unchecked(i) - value;
-            if room <= 0 {
-                continue;
+            let mut room = limits.get_unchecked(i) - value;
+            let by_nav = nav_cap - value;
+            if by_nav < room {
+                room = by_nav;
             }
-            let put = if left < room { left } else { room };
-            // The adapter pulls `put` from the vault: authorize that one
-            // transfer. If its deposit fails (the protocol refuses it), the
-            // whole call rolls back, the money stays idle and the next
-            // adapter is tried, so one failing protocol never blocks deposits.
-            env.authorize_as_current_contract(soroban_sdk::vec![
-                env,
-                InvokerContractAuthEntry::Contract(SubContractInvocation {
-                    context: ContractContext {
-                        contract: under.address.clone(),
-                        fn_name: Symbol::new(env, "transfer"),
-                        args: (me.clone(), a.clone(), put).into_val(env),
-                    },
-                    sub_invocations: Vec::new(env),
-                }),
-            ]);
-            if !matches!(c.try_deposit(&put), Ok(Ok(()))) {
-                continue;
+            // An adapter without `room` sets no limit of its own.
+            if let Ok(Ok(own)) = c.try_room() {
+                if own < room {
+                    room = own;
+                }
             }
-            left -= put;
-            st::set_idle(env, st::idle(env) - put);
+            if room > 0 {
+                eligible.push_back((a, room));
+            }
         }
+
+        // Even split; whatever an adapter cannot take is offered to the
+        // others in the next round. Each round fills or drops at least one
+        // adapter, so this ends within `eligible.len()` rounds.
+        let mut left = amount;
+        while left > 0 && !eligible.is_empty() {
+            let count = eligible.len() as i128;
+            let even = left / count;
+            let mut next: Vec<(Address, i128)> = Vec::new(env);
+            for (k, (a, room)) in eligible.iter().enumerate() {
+                if left <= 0 {
+                    break;
+                }
+                // the last adapter of a round also takes the rounding dust
+                let mut put = if k as i128 == count - 1 || even == 0 {
+                    left
+                } else {
+                    even
+                };
+                if put > room {
+                    put = room;
+                }
+                if put > left {
+                    put = left;
+                }
+                if put <= 0 {
+                    continue;
+                }
+                if Self::supply(env, &a, put) {
+                    left -= put;
+                    if room - put > 0 {
+                        next.push_back((a, room - put));
+                    }
+                }
+                // a refusing protocol drops out of later rounds
+            }
+            eligible = next;
+        }
+    }
+
+    /// Supply `put` of idle underlying to one adapter. The adapter pulls
+    /// `put` from the vault: authorize that one transfer. If its deposit
+    /// fails (the protocol refuses it), the call rolls back and the money
+    /// stays idle, so one failing protocol never blocks a deposit.
+    fn supply(env: &Env, a: &Address, put: i128) -> bool {
+        let me = env.current_contract_address();
+        let under = token::Client::new(env, &st::underlying(env));
+        env.authorize_as_current_contract(Vec::from_array(
+            env,
+            [InvokerContractAuthEntry::Contract(SubContractInvocation {
+                context: ContractContext {
+                    contract: under.address.clone(),
+                    fn_name: Symbol::new(env, "transfer"),
+                    args: (me.clone(), a.clone(), put).into_val(env),
+                },
+                sub_invocations: Vec::new(env),
+            })],
+        ));
+        if !matches!(AdapterClient::new(env, a).try_deposit(&put), Ok(Ok(()))) {
+            return false;
+        }
+        st::set_idle(env, st::idle(env) - put);
+        true
     }
 
     /// NAV counting only readable positions, and how many adapters were

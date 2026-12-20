@@ -41,10 +41,12 @@ Who calls `poke`: anyone. A wallet can run it on a timer from any funded account
 
 ## Deploying your own vault
 
-The constructor takes the underlying asset, a fixed tier (hold ledgers, staged exit share, bounty and its cap, fee), the adapters with a position limit each, a maintainer for the fee, and an optional depositor allowlist for treasury instances. Each adapter is deployed first with the vault as its owner. `demo/testnet/src/live.ts` deploys a full set on testnet: three Blend pools, three adapters and a vault.
+The constructor takes the underlying asset, a fixed tier (hold ledgers, staged exit share, bounty and its cap, fee, and `max_share_bps`, the largest share of the vault one adapter may hold), the adapters with a position limit each, a maintainer for the fee, and an optional depositor allowlist for treasury instances. Each adapter is deployed first with the vault as its owner. `demo/testnet/src/live.ts` deploys a full set on testnet: three Blend pools, three adapters and a vault.
 
 ## Limits to tell your users
 
 - Exits can only take what the protocol lets out: a Blend pool above 100% utilization, an Upshift vault's queued part, or a paused vault cannot pay out at once. Postern exits as early as its rules allow; it cannot force a withdrawal the protocol refuses.
+- New deposits are spread evenly across open adapters, each up to its limit, `max_share_bps` of the vault and its own `room` (a Blend adapter keeps each position under a share of the pool's free liquidity). Money no adapter has room for waits idle.
+- Firm signals (a code change, a pause, an admin change and the like) exit on the first `poke`; other signals wait out `hold_ledgers`.
 - An exit needs someone to call `poke`. The bounty pays for that, but nothing on chain calls it by itself.
 - The README's "What is mocked or unfinished" section lists everything else.

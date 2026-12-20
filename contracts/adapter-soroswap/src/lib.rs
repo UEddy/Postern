@@ -18,7 +18,7 @@
 #[cfg(all(test, feature = "mainnet-wasm"))]
 mod test;
 
-use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FULL, SEV_SLOW};
+use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FIRM, SEV_FULL, SEV_SLOW};
 use soroban_sdk::{
     contract, contractclient, contracterror, contractimpl, contracttype, panic_with_error, token, vec, Address, BytesN,
     Env, Executable, Symbol, Val, Vec,
@@ -344,7 +344,7 @@ impl SoroswapAdapter {
 
         let h: BytesN<32> = get(env, Key::Hash);
         if wasm_hash(env, &pair) != h {
-            out.push_back(sig(env, "wasm", SEV_FULL, 0, 0));
+            out.push_back(sig(env, "wasm", SEV_FIRM, 0, 0));
         }
         // the issuer of either token froze the pair's or the owner's balance
         let pc = PairClient::new(env, &pair);

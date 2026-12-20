@@ -6,7 +6,7 @@
 extern crate std;
 
 use crate::{UpshiftAdapter, UpshiftAdapterClient, UpshiftParams};
-use postern_shared::{SEV_FULL, SEV_SLOW};
+use postern_shared::{SEV_FIRM, SEV_SLOW};
 use postern_vault::{PosternVault, PosternVaultClient, Tier, ST_EXITED};
 use soroban_sdk::{
     testutils::{Address as _, Ledger as _},
@@ -78,6 +78,7 @@ fn world<'a>(wasm: &[u8]) -> W<'a> {
             UpshiftParams {
                 pps_drop_bps: 200,
                 idle_cover_bps: 5_000,
+                allow_upgrade: true,
             },
         ),
     );
@@ -97,6 +98,7 @@ fn world<'a>(wasm: &[u8]) -> W<'a> {
                 bounty_cap: 25 * ONE,
                 fee_bps: 1_000,
                 move_on_exit: false,
+                max_share_bps: 10_000,
             },
             vec![&env, adapter.clone()],
             vec![&env, 1_000_000 * ONE],
@@ -123,10 +125,10 @@ fn fund(w: &W, amount: i128) -> Address {
 }
 
 fn confirm(w: &W) -> u32 {
-    w.vault.poke(&w.keeper);
+    let first = w.vault.poke(&w.keeper);
     let s = w.env.ledger().sequence();
     w.env.ledger().set_sequence_number(s + 2);
-    w.vault.poke(&w.keeper)
+    first + w.vault.poke(&w.keeper)
 }
 
 fn has(w: &W, rule: &str, sev: u32) -> bool {
@@ -159,7 +161,7 @@ fn flows(wasm: &[u8]) {
         &Address::generate(&w.env),
         &(w.env.ledger().timestamp() + 86_400),
     );
-    assert!(has(&w, "admin", SEV_FULL));
+    assert!(has(&w, "admin", SEV_FIRM));
     assert_eq!(confirm(&w), 1);
     let r = w.vault.receipt(&0);
     assert!(
@@ -173,7 +175,7 @@ fn flows(wasm: &[u8]) {
     let w = world(wasm);
     fund(&w, 1_000 * ONE);
     gami::Client::new(&w.env, &w.up).pause(&w.admin);
-    assert!(has(&w, "paused", SEV_FULL));
+    assert!(has(&w, "paused", SEV_FIRM));
     assert!(!w.adapter.screen().pass);
     assert_eq!(confirm(&w), 0);
     assert_eq!(w.vault.adapters().get_unchecked(0).status, ST_EXITED);

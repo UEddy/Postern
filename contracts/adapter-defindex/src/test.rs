@@ -5,7 +5,7 @@
 extern crate std;
 
 use crate::{DefindexAdapter, DefindexAdapterClient, DfxParams};
-use postern_shared::{SEV_FULL, SEV_SLOW};
+use postern_shared::{SEV_FIRM, SEV_SLOW};
 use postern_testkit::{self as kit, ONE};
 use postern_vault::{PosternVault, PosternVaultClient, Tier, ST_EXITED};
 use soroban_sdk::{
@@ -139,6 +139,7 @@ fn world<'a>() -> W<'a> {
                 bounty_cap: 25 * ONE,
                 fee_bps: 1_000,
                 move_on_exit: false,
+                max_share_bps: 10_000,
             },
             vec![&env, adapter.clone()],
             vec![&env, 1_000_000 * ONE],
@@ -166,10 +167,10 @@ fn fund(w: &W, amount: i128) -> Address {
 }
 
 fn confirm(w: &W) -> u32 {
-    w.vault.poke(&w.keeper);
+    let first = w.vault.poke(&w.keeper);
     let s = w.env.ledger().sequence();
     w.env.ledger().set_sequence_number(s + 2);
-    w.vault.poke(&w.keeper)
+    first + w.vault.poke(&w.keeper)
 }
 
 fn has(w: &W, rule: &str, sev: u32) -> bool {
@@ -200,7 +201,7 @@ fn paused_strategy_is_a_full_exit() {
     let w = world();
     fund(&w, 1_000 * ONE);
     DfxAdmin::new(&w.env, &w.dfx).pause_strategy(&w.strategy, &w.admin);
-    assert!(has(&w, "strategy_paused", SEV_FULL));
+    assert!(has(&w, "strategy_paused", SEV_FIRM));
     // the vault still releases idle funds while a strategy is paused
     assert_eq!(confirm(&w), 1);
     assert_eq!(w.vault.adapters().get_unchecked(0).status, ST_EXITED);
@@ -212,7 +213,7 @@ fn manager_change_is_a_full_exit() {
     fund(&w, 1_000 * ONE);
     invest(&w, 900 * ONE);
     DfxAdmin::new(&w.env, &w.dfx).set_manager(&Address::generate(&w.env));
-    assert!(has(&w, "manager", SEV_FULL));
+    assert!(has(&w, "manager", SEV_FIRM));
     assert_eq!(confirm(&w), 1);
     let r = w.vault.receipt(&0);
     assert!(r.position_out >= 999 * ONE - 2_000, "out {}", r.position_out);

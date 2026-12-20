@@ -139,6 +139,7 @@ fn real_pool_drain_exits_with_both_tokens() {
                 bounty_cap: 0,
                 fee_bps: 0,
                 move_on_exit: false,
+                max_share_bps: 10_000,
             },
             vec![&env, adapter.clone()],
             vec![&env, 10_000_000 * ONE],

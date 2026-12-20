@@ -58,6 +58,8 @@ export interface Tier {
   bounty_cap: bigint;
   fee_bps: number;
   move_on_exit: boolean;
+  /** Largest share of the vault one adapter may hold, in bps (vaults deployed before it existed have none). */
+  max_share_bps?: number;
 }
 export interface VaultState {
   ledger: number;

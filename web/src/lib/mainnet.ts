@@ -71,6 +71,10 @@ export const CONSERVATIVE: BlendScreenParams = {
   maxOracleAge: 900n,
   allow: [MAINNET.XLM, MAINNET.USDC, MAINNET.EURC],
   exposureBps: 500,
+  // the backstop must be worth at least 5% of the pool's debt
+  backstopMinBps: 500,
+  // only the Blend v2 pool build that mainnet Fixed v2.1 runs (vendor/blend)
+  codeAllow: ["a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e"],
 };
 export const DRIFT_LIMIT_BPS = 300;
 

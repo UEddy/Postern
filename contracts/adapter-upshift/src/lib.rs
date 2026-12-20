@@ -26,7 +26,7 @@ mod test;
 #[cfg(all(test, feature = "mainnet-wasm"))]
 mod test_mainnet;
 
-use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FULL, SEV_SLOW};
+use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FIRM, SEV_FULL, SEV_SLOW};
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contractclient, contracterror, contractimpl, contracttype, panic_with_error, token, vec, Address, BytesN,
@@ -61,6 +61,10 @@ pub struct UpshiftParams {
     pub pps_drop_bps: u32,
     /// Idle balance below this share (bps) of the position: slow warning.
     pub idle_cover_bps: u32,
+    /// Screen: accept a vault whose admin can replace its code (`upgrade`).
+    /// Upshift vaults are upgradeable, so false keeps this adapter out; an
+    /// upgrade and a drain can come in one call, which no exit can beat.
+    pub allow_upgrade: bool,
 }
 
 #[contracttype]
@@ -168,6 +172,12 @@ impl UpshiftAdapter {
         if v.get_pending_admin().is_some() {
             reasons.push_back(Symbol::new(&env, "admin_pending"));
         }
+        let params: UpshiftParams = get(&env, Key::Params);
+        if !params.allow_upgrade {
+            reasons.push_back(Symbol::new(&env, "upgradeable"));
+        } else {
+            warnings.push_back(Symbol::new(&env, "upgradeable"));
+        }
         if v.get_deployed_assets() > 0 {
             // Balances in wallet subaccounts are reported by the operator and
             // cannot be checked on chain.
@@ -187,19 +197,19 @@ impl UpshiftAdapter {
         let mut out = Vec::new(&env);
 
         if v.is_paused() {
-            out.push_back(sig(&env, "paused", SEV_FULL, 1, 0));
+            out.push_back(sig(&env, "paused", SEV_FIRM, 1, 0));
         }
         let admin: Address = get(&env, Key::Admin);
         if v.get_admin() != admin || v.get_pending_admin().is_some() {
-            out.push_back(sig(&env, "admin", SEV_FULL, 1, 0));
+            out.push_back(sig(&env, "admin", SEV_FIRM, 1, 0));
         }
         let op: Option<Address> = get(&env, Key::Operator);
         if v.get_operator() != op {
-            out.push_back(sig(&env, "operator", SEV_FULL, 1, 0));
+            out.push_back(sig(&env, "operator", SEV_FIRM, 1, 0));
         }
         let h: BytesN<32> = get(&env, Key::Hash);
         if wasm_hash(&env, &vault) != h {
-            out.push_back(sig(&env, "wasm", SEV_FULL, 1, 0));
+            out.push_back(sig(&env, "wasm", SEV_FIRM, 1, 0));
         }
 
         let unit: i128 = get(&env, Key::Unit);

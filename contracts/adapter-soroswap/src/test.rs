@@ -92,6 +92,7 @@ fn world<'a>() -> W<'a> {
                 bounty_cap: 0,
                 fee_bps: 0,
                 move_on_exit: false,
+                max_share_bps: 10_000,
             },
             vec![&env, adapter.clone()],
             vec![&env, 10_000_000 * ONE],
@@ -126,10 +127,10 @@ fn swap0(w: &W, amount_in: i128) {
 }
 
 fn confirm(w: &W) -> u32 {
-    w.vault.poke(&w.keeper);
+    let first = w.vault.poke(&w.keeper);
     let s = w.env.ledger().sequence();
     w.env.ledger().set_sequence_number(s + 2);
-    w.vault.poke(&w.keeper)
+    first + w.vault.poke(&w.keeper)
 }
 
 fn has(w: &W, rule: &str, sev: u32) -> bool {
