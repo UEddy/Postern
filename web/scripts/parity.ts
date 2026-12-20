@@ -1,13 +1,15 @@
 // Checks that the page's screens (src/lib/rules/) give the same result as the
 // deployed adapters' own screen() on testnet: Blend (three pools), Aquarius,
-// Soroswap and DeFindex. Upshift has no testnet deployment to check against.
+// Soroswap, DeFindex and Upshift (its mainnet vault code, deployed on testnet
+// by `npm run upshift`).
 // Read only.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { Chain, asAddr, big } from "../src/lib/chain.ts";
 import { readBlend } from "../src/lib/rules/blend.ts";
 import { readAquaPool } from "../src/lib/rules/aquarius.ts";
 import { readPair } from "../src/lib/rules/soroswap.ts";
 import { readDefindex } from "../src/lib/rules/defindex.ts";
+import { readUpshift } from "../src/lib/rules/upshift.ts";
 import { keepDemoPricesFresh } from "../src/lib/vault.ts";
 
 const dep = JSON.parse(readFileSync(new URL("../../deployments/testnet.json", import.meta.url), "utf8"));
@@ -94,6 +96,17 @@ if (dep.defindex?.contracts?.postern_defindex_adapter) {
   const firing = signals.some((x: any) => String(x.rule) === "issuer_freeze");
   const page = withoutFreeze((await readDefindex(chain, dep.defindex.contracts.defindex_vault)).screen, firing);
   check("defindex", a, page);
+}
+
+// Upshift: the vault from Upshift's mainnet Wasm that `npm run upshift` put
+// on testnet. The page's port always warns `upgradeable`, as an adapter with
+// allow_upgrade on does.
+const upFile = new URL("../../deployments/upshift-testnet.json", import.meta.url);
+if (existsSync(upFile)) {
+  const up = JSON.parse(readFileSync(upFile, "utf8"));
+  const a = norm(await chain.view<any>(up.contracts.upshift_adapter, "screen"));
+  const page = withoutFreeze((await readUpshift(chain, up.contracts.upshift_vault)).screen, false);
+  check("upshift", a, page);
 }
 
 process.exit(failed ? 1 : 0);

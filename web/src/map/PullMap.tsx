@@ -44,7 +44,37 @@ const WORST: Record<string, string> = {
   strategy_paused: "Strategy paused",
   no_code: "No contract code",
   issuer_freeze: "Issuer froze its balance",
+  code_not_pinned: "Code is not the pinned build",
+  upgradeable: "Admin can replace the code",
+  backstop_thin: "Small backstop",
+  backstop_unread: "Backstop size unread",
+  oracle_no_decimals: "Oracle decimals unknown",
 };
+
+// Short words for warnings on a tile; the pool's sheet has the full text.
+const WARN_SHORT: Record<string, string> = {
+  single_oracle_source: "one price source",
+  operator_reported_aum: "money in operator wallets",
+  withdraw_needs_strategy_unwind: "withdrawals unwind strategies",
+  upgradeable: "admin can replace code",
+  backstop_thin: "small backstop",
+  backstop_unread: "backstop size unread",
+  pool_clawback: "code can claw back deposits",
+};
+
+/** First reason a tile fails, in plain words. */
+function failWhy(reasons: string[]): string {
+  const r = reasons[0];
+  return WORST[r] ?? SHORT[r] ?? r;
+}
+
+/** Every warning on a passing tile, so none hides behind the first. */
+function warnWhy(warnings: string[], none: string): string {
+  if (!warnings.length) return none;
+  const words = warnings.map((w) => WARN_SHORT[w] ?? WARNING[w] ?? w);
+  const text = words.join(", ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 export function PullMap() {
   const [snap, setSnap] = useState<Snap | null>(null);
@@ -243,10 +273,8 @@ export function PullMap() {
                 family={b.family}
                 why={
                   b.screen.pass
-                    ? b.screen.warnings.length
-                      ? (WARNING[b.screen.warnings[0]] ?? "")
-                      : "All four checks pass"
-                    : (WORST[b.screen.reasons[0]] ?? b.screen.reasons[0])
+                    ? warnWhy(b.screen.warnings, "Every check passes")
+                    : failWhy(b.screen.reasons)
                 }
                 onOpen={() => setOpen({ kind: "blend", b })}
               />
@@ -261,8 +289,8 @@ export function PullMap() {
                   family={`${u.family} · ${big({ asset: u.asset, amount: u.totalAssets })}`}
                   why={
                     u.screen.pass
-                      ? (WARNING[u.screen.warnings[0]] ?? "")
-                      : (WORST[u.screen.reasons[0]] ?? u.screen.reasons[0])
+                      ? warnWhy(u.screen.warnings, "")
+                      : failWhy(u.screen.reasons)
                   }
                   onOpen={() => setOpen({ kind: "upshift", u })}
                 />
@@ -282,8 +310,8 @@ export function PullMap() {
                       .join(" + ")}
                     why={
                       d.screen.pass
-                        ? (WARNING[d.screen.warnings[0]] ?? "")
-                        : (WORST[d.screen.reasons[0]] ?? d.screen.reasons[0])
+                        ? warnWhy(d.screen.warnings, "")
+                        : failWhy(d.screen.reasons)
                     }
                     onOpen={() => setOpen({ kind: "defindex", d })}
                   />
@@ -301,7 +329,7 @@ export function PullMap() {
                       why={
                         p.screen.pass
                           ? ""
-                          : (WORST[p.screen.reasons[0]] ?? p.screen.reasons[0])
+                          : failWhy(p.screen.reasons)
                       }
                       onOpen={() => setOpen({ kind: "soroswap", p })}
                     />
@@ -328,8 +356,7 @@ export function PullMap() {
                           ? "Not supported"
                           : a.screen.pass
                             ? "Swaps and deposits on"
-                            : (WORST[a.screen.reasons[0]] ??
-                              a.screen.reasons[0])
+                            : failWhy(a.screen.reasons)
                       }
                       onOpen={() => setOpen({ kind: "aqua", a })}
                     />

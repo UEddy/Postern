@@ -4,6 +4,12 @@
 import { Chain, addr, asAddr, big, sep40 } from "../chain.ts";
 
 export const SCALAR_7 = 10_000_000n;
+
+// Pool builds whose code has clawback(asset, from, amount) and
+// force_withdrawal(user, asset) calls: BLNT V3, read from mainnet pools
+// CACSQWCM... and CAUTPSQD... (same list as the Blend adapter's
+// CLAWBACK_CODES). Blend v2.1 has neither.
+export const CLAWBACK_CODES = ["0e4f8f45b94e6b0d017a496ac5620ad0e3f866533cf45acd2b070bedda1e7356"];
 export const SCALAR_12 = 1_000_000_000_000n;
 const BPS = 10_000n;
 
@@ -163,6 +169,8 @@ export async function readBlend(chain: Chain, pool: string, p: BlendScreenParams
   if (p.codeAllow && p.codeAllow.length > 0 && !(inst.wasm && p.codeAllow.includes(inst.wasm))) {
     reasons.push("code_not_pinned");
   }
+  // (f) code that can claw back or force out a deposit: a warning
+  if (inst.wasm && CLAWBACK_CODES.includes(inst.wasm)) warnings.push("pool_clawback");
 
   return {
     pool,

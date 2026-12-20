@@ -53,7 +53,7 @@ export class Chain {
           return await f();
         } catch (e: any) {
           const msg = String(e?.message ?? e);
-          const retry = /\b(429|502|503|504)\b|ECONNRESET|ETIMEDOUT|socket hang up/i.test(msg);
+          const retry = /\b(429|502|503|504)\b|ECONNRESET|ETIMEDOUT|socket hang up|queue full|-32004/i.test(msg);
           if (!retry || attempt >= 5) throw e;
           await new Promise((r) => setTimeout(r, 400 * 2 ** attempt + Math.random() * 200));
         }

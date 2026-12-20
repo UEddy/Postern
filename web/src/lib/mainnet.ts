@@ -52,8 +52,7 @@ export interface PoolSource {
 
 // Blend v2 pools from blend-capital/blend-utils mainnet.contracts.json; Templar
 // Precept and BLNT V3 pools from their contract pages on Stellar Expert (Wasm
-// hashes acf7a128 and 0e4f8f45). Orbit pools are not listed: no source for
-// their addresses was found.
+// hashes acf7a128 and 0e4f8f45); the Orbit pool from Orbit's site (below).
 export const BLEND_LISTED: PoolSource[] = [
   { id: "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD", family: "Blend v2", label: "Fixed v2", source: "blend-utils" },
   { id: "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS", family: "Blend v2", label: "YieldBlox v2", source: "blend-utils" },
@@ -64,6 +63,10 @@ export const BLEND_LISTED: PoolSource[] = [
   { id: "CAVE7QQLFHUQ77J424SKM4DMFBAA3SQ3YP33YOO5KECYZCVXEGZF6MFP", family: "Templar Precept", label: "Precept pool", source: "stellar.expert" },
   { id: "CACSQWCMKG45TUHCQ3LXHOB7YEEJH4W376ZHQPXH2IZ3TE4NJHFZMCY7", family: "BLNT V3", label: "BLNT pool", source: "stellar.expert" },
   { id: "CAUTPSQDAJEUV5XEU3EXFVYRGDJLEJGVTFJCFZCSPTDCREAMZ573VF4D", family: "BLNT V3", label: "BLNT pool", source: "stellar.expert" },
+  // Orbit: the pool id in the "Launch App" link on Orbit's site
+  // (orbit-landing-x7c.pages.dev, a Blend dashboard link), whose own
+  // instance storage holds Name "Orbit" and runs the Blend v2.1 Wasm a41fc53d.
+  { id: "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC", family: "Orbit", label: "Orbit", source: "Orbit's site" },
 ];
 
 /** The Conservative tier's screen, as fixed at deploy. */

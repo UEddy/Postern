@@ -1,0 +1,126 @@
+{
+  "pool": "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO",
+  "asset": "USDC",
+  "window": {
+    "from_ledger": 65973103,
+    "to_ledger": 66094061,
+    "from": "2026-12-13T10:13:21.000Z",
+    "to": "2026-12-20T10:14:44.000Z",
+    "seconds_per_ledger": 5
+  },
+  "source": {
+    "rpc": "https://mainnet.sorobanrpc.com",
+    "pool_events": 636,
+    "backstop_events_for_pool": 4,
+    "event_kinds": {
+      "pool:supply": 244,
+      "pool:withdraw": 336,
+      "pool:gulp_emissions": 1,
+      "pool:reserve_emission_update": 3,
+      "backstop:gulp_emissions": 1,
+      "pool:withdraw_collateral": 6,
+      "pool:supply_collateral": 14,
+      "pool:repay": 14,
+      "pool:borrow": 4,
+      "backstop:deposit": 2,
+      "pool:flash_loan": 12,
+      "pool:fill_auction": 1,
+      "backstop:donate": 1,
+      "pool:new_auction": 1
+    },
+    "not_modelled": {}
+  },
+  "state_now": {
+    "supply_usdc": 13678055.232439,
+    "free_usdc": 1857773.0776263,
+    "util_bps": 8641
+  },
+  "state_start": {
+    "free_usdc": 1807705.4829895,
+    "util_bps": 8641,
+    "q4w_bps": 2
+  },
+  "usdc_events": 617,
+  "range": {
+    "util_bps_min": 8641,
+    "util_bps_max": 8680,
+    "free_usdc_min": 1797101.4864267,
+    "free_usdc_max": 1857807.0765618
+  },
+  "keeper_every_ledgers": 6,
+  "tier": {
+    "hold": 3,
+    "maxGap": 60,
+    "reopen": 100,
+    "stageBps": 2500,
+    "stageInterval": 10
+  },
+  "params": {
+    "q4wSlow": 1000,
+    "q4wFull": 2500,
+    "utilSlow": 9000,
+    "coverSlow": 3500,
+    "coverFull": 6000,
+    "drainSlow": 1500,
+    "drainFull": 3000,
+    "refSeconds": 3600
+  },
+  "runs": [
+    {
+      "position_usdc": 1000,
+      "exits": 0,
+      "full_exits": 0,
+      "staged_exits": 0,
+      "reopens": 0,
+      "share_of_window_out_of_pool": 0,
+      "first_exits": [],
+      "rules": [],
+      "peak_util_bps": 8641,
+      "peak_drain_bps": 0,
+      "peak_q4w_bps": 2,
+      "peak_cover_bps": 6
+    },
+    {
+      "position_usdc": 10000,
+      "exits": 0,
+      "full_exits": 0,
+      "staged_exits": 0,
+      "reopens": 0,
+      "share_of_window_out_of_pool": 0,
+      "first_exits": [],
+      "rules": [],
+      "peak_util_bps": 8641,
+      "peak_drain_bps": 0,
+      "peak_q4w_bps": 2,
+      "peak_cover_bps": 54
+    },
+    {
+      "position_usdc": 100000,
+      "exits": 0,
+      "full_exits": 0,
+      "staged_exits": 0,
+      "reopens": 0,
+      "share_of_window_out_of_pool": 0,
+      "first_exits": [],
+      "rules": [],
+      "peak_util_bps": 8641,
+      "peak_drain_bps": 0,
+      "peak_q4w_bps": 2,
+      "peak_cover_bps": 539
+    },
+    {
+      "position_usdc": 361541,
+      "exits": 0,
+      "full_exits": 0,
+      "staged_exits": 0,
+      "reopens": 0,
+      "share_of_window_out_of_pool": 0,
+      "first_exits": [],
+      "rules": [],
+      "peak_util_bps": 8641,
+      "peak_drain_bps": 0,
+      "peak_q4w_bps": 2,
+      "peak_cover_bps": 1947
+    }
+  ]
+}

@@ -9,6 +9,8 @@
     "live": "node --experimental-strip-types src/live.ts",
     "defindex": "node --experimental-strip-types src/defindex.ts",
     "aquarius": "node --experimental-strip-types src/aquarius.ts",
+    "upshift": "node --experimental-strip-types src/upshift.ts",
+    "create-vault": "node --experimental-strip-types src/create-vault.ts",
     "keeper": "node --experimental-strip-types src/keeper.ts"
   },
   "dependencies": {

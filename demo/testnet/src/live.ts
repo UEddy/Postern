@@ -206,6 +206,10 @@ async function main() {
   say(`demo faucet ${faucet}: 1,000 dUSDC once per address`);
 
   // ---- DeFindex money goes into the same pool, through Postern ----
+  // A keeper's regular check first: a deposit that arrives inside DeFindex's
+  // transaction goes out on the last recent reading of the rules.
+  const p0 = await N.call(keeper, vaultId, S.vault, "poke", { caller: keeper.publicKey() }, "keeper poke 0 (all quiet)");
+  say(`keeper poke at ledger ${p0.ledger}: all quiet  (tx ${p0.hash})`);
   const dfx = await startDefindex({ vault: vaultId, dUSDC: usdc, faucet, oracle, xlm, asset: { code: "dUSDC", issuer: admin.publicKey() } });
   const before = await N.view(admin.publicKey(), vaultId, S.vault, "adapters");
   say(`Postern now holds ${fmt(before[1].value)} dUSDC in the safe pool and ${fmt(before[2].value)} in the steady pool: new money is spread, capped per pool\n`);
@@ -242,7 +246,7 @@ async function main() {
   await prices();
   const bp = await harvest(dfx, "DeFindex harvest (bounty settles)");
   const heldLeft = (await N.view(admin.publicKey(), vaultId, S.vault, "pending_bounties")).length;
-  say(`the rule still holds, so the next harvest pays the held bounty to the strategy, which passes it on (bounties still held: ${heldLeft})  (tx ${bp.hash})`);
+  say(`the rule still holds, so the next harvest settles the held bounty: Postern pays it straight to the harvester who made the exit (bounties still held: ${heldLeft})  (tx ${bp.hash})`);
 
   // ---- the run ends; after a quiet period the pool reopens ----
   await prices();
@@ -285,7 +289,7 @@ async function main() {
     assets: { dUSDC: { code: "dUSDC", issuer: admin.publicKey() } },
     wasm_hashes: Object.fromEntries(Object.entries(h).map(([k, v]) => [k, Buffer.from(v).toString("hex")])),
     key_transactions: {
-      alice_deposit: dep.hash, backstop_queue: q.hash, poke_1: p1.hash, poke_2_exit: p2.hash, second_deposit: dep2.hash,
+      alice_deposit: dep.hash, poke_0: p0.hash, backstop_queue: q.hash, poke_1: p1.hash, poke_2_exit: p2.hash, second_deposit: dep2.hash,
       backstop_dequeue: dq.hash, poke_3_quiet: p3.hash, reopen: ro.hash,
     },
     receipt_0: { rule: String(r0.signals[0]?.rule ?? ""), position_out: String(r0.position_out), bounty: String(r0.bounty), bounty_paid_tx: bp.hash },

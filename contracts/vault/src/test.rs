@@ -748,7 +748,10 @@ fn reopen_needs_quiet_period() {
     advance(&f.env, 40);
     f.vault.reopen(&0);
     assert_eq!(f.vault.adapters().get_unchecked(0).status, ST_OPEN);
-    // parked funds went back to work
+    // the last poke is older than max_gap_ledgers: the money waits for a
+    // live read, then goes back to work
+    assert!(f.vault.idle() > 0);
+    assert!(f.vault.deploy_idle() > 0);
     assert_eq!(f.vault.idle(), 0);
     assert!(f.a0.position_value() > 0);
 }
@@ -929,4 +932,188 @@ fn an_adapters_own_room_is_respected() {
     f.vault.deposit(&u, &1_000_0000000);
     assert_eq!(f.a0.position_value(), 100_0000000);
     assert_eq!(f.a1.position_value(), 900_0000000);
+}
+
+// -------------------------------------------------------------------
+// Deposits read the rules now
+// -------------------------------------------------------------------
+
+#[test]
+fn a_deposit_skips_a_pool_whose_rule_reads_true_now() {
+    let f = setup(false);
+    let u = user(&f, 2_000_0000000);
+    f.vault.deposit(&u, &1_000_0000000);
+    f.vault.poke(&f.keeper);
+    // a rule starts reading true after the last poke: no keeper has seen it
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "drain", SEV_SLOW, false)]);
+    f.vault.deposit(&u, &1_000_0000000);
+    assert_eq!(f.a0.position_value(), 500_0000000);
+    assert_eq!(f.a1.position_value(), 1_500_0000000);
+}
+
+#[test]
+fn a_light_deposit_waits_without_a_recent_quiet_reading() {
+    let f = setup(false);
+    let u = user(&f, 3_000_0000000);
+    // no poke yet: nothing has read the rules, so the money waits
+    f.vault.deposit_light(&u, &1_000_0000000);
+    assert_eq!(f.vault.idle(), 1_000_0000000);
+    // a keeper reads every adapter now and puts it to work
+    assert_eq!(f.vault.deploy_idle(), 1_000_0000000);
+    assert_eq!(f.vault.idle(), 0);
+
+    // a quiet poke within max_gap_ledgers stands in for a live read
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 10);
+    f.vault.deposit_light(&u, &1_000_0000000);
+    assert_eq!(f.vault.idle(), 0);
+    assert_eq!(f.a0.position_value(), 1_000_0000000);
+
+    // too old: the money waits again
+    advance(&f.env, 25);
+    f.vault.deposit_light(&u, &1_000_0000000);
+    assert_eq!(f.vault.idle(), 1_000_0000000);
+}
+
+#[test]
+fn a_light_deposit_skips_a_pool_whose_rule_is_on_hold() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "drain", SEV_SLOW, false)]);
+    f.vault.poke(&f.keeper);
+    f.vault.deposit_light(&u, &1_000_0000000);
+    assert_eq!(f.a0.position_value(), 0);
+    assert_eq!(f.a1.position_value(), 1_000_0000000);
+}
+
+#[test]
+fn poke_for_holds_and_pays_the_bounty_to_the_named_account() {
+    let f = setup(false);
+    let u = user(&f, 1_000_0000000);
+    deposit_a0(&f, &u, 1_000_0000000);
+    let strategy = Address::generate(&f.env);
+    let harvester = Address::generate(&f.env);
+    f.a0.set_signals(&vec![&f.env, sig(&f.env, "status", SEV_FULL, false)]);
+    f.vault.poke(&f.keeper);
+    advance(&f.env, 3);
+    assert_eq!(f.vault.poke_for(&strategy, &harvester), 1);
+    assert_eq!(f.vault.receipt(&0).caller, harvester);
+    // someone else's poke settles it, and it still goes to the harvester
+    advance(&f.env, 3);
+    f.vault.poke(&f.keeper);
+    assert_eq!(bal(&f, &f.usdc, &harvester), 9000000);
+    assert_eq!(bal(&f, &f.usdc, &f.keeper), 0);
+    assert_eq!(bal(&f, &f.usdc, &strategy), 0);
+}
+
+// -------------------------------------------------------------------
+// Accounting under random sequences
+// -------------------------------------------------------------------
+
+/// Small deterministic generator, so a failing sequence can be replayed.
+struct Lcg(u64);
+impl Lcg {
+    fn next(&mut self) -> u64 {
+        self.0 = self
+            .0
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        self.0 >> 33
+    }
+    fn below(&mut self, n: u64) -> u64 {
+        self.next() % n
+    }
+}
+
+/// Random deposits, withdrawals, yield, losses, exits and reopens. After
+/// every step: what all holders could claim never exceeds what the vault
+/// holds, no step lets a holder take more than their share, and at the end
+/// every holder can leave.
+#[test]
+fn accounting_holds_under_random_sequences() {
+    for seed in 1..=12u64 {
+        let f = setup(false);
+        let mut rng = Lcg(seed);
+        let users: [Address; 4] = core::array::from_fn(|_| user(&f, 100_000_0000000));
+        let mut started = false;
+        for _ in 0..40 {
+            let k = rng.below(4) as usize;
+            let who = &users[k];
+            match rng.below(8) {
+                0 | 1 => {
+                    let amt = 1_0000000 + rng.below(5_000_0000000) as i128;
+                    if (started || amt > MIN_LOCKED_SHARES) && f.vault.try_deposit(who, &amt).is_ok() {
+                        started = true;
+                    }
+                }
+                2 => {
+                    let amt = 1_0000000 + rng.below(5_000_0000000) as i128;
+                    if (started || amt > MIN_LOCKED_SHARES) && f.vault.try_deposit_light(who, &amt).is_ok() {
+                        started = true;
+                    }
+                }
+                3 => {
+                    let have = f.vault.shares(who);
+                    if have > 0 {
+                        let part = 1 + rng.below(have as u64) as i128;
+                        let nav = f.vault.nav();
+                        let total = f.vault.total_shares();
+                        let before = bal(&f, &f.usdc, who);
+                        f.vault.withdraw(who, &part);
+                        let got = bal(&f, &f.usdc, who) - before;
+                        // never more than the shares' value, rounded down
+                        assert!(got * total <= part * nav + total, "seed {} overpaid", seed);
+                    }
+                }
+                4 => {
+                    // yield lands in one position
+                    let a = if rng.below(2) == 0 { &f.a0 } else { &f.a1 };
+                    let amt = rng.below(200_0000000) as i128;
+                    StellarAssetClient::new(&f.env, &f.usdc).mint(&a.address, &amt);
+                }
+                5 => {
+                    // a full rule on one adapter, held long enough to exit
+                    let a = if rng.below(2) == 0 { &f.a0 } else { &f.a1 };
+                    a.set_signals(&vec![&f.env, sig(&f.env, "status", SEV_FULL, false)]);
+                    f.vault.poke(&f.keeper);
+                    advance(&f.env, 3);
+                    f.vault.poke(&f.keeper);
+                }
+                6 => {
+                    // everything goes quiet; reopen what can reopen
+                    f.a0.set_signals(&Vec::new(&f.env));
+                    f.a1.set_signals(&Vec::new(&f.env));
+                    f.vault.poke(&f.keeper);
+                    advance(&f.env, 51);
+                    f.vault.poke(&f.keeper);
+                    let _ = f.vault.try_reopen(&0);
+                    let _ = f.vault.try_reopen(&1);
+                }
+                _ => {
+                    advance(&f.env, 1 + rng.below(30) as u32);
+                    let _ = f.vault.deploy_idle();
+                }
+            }
+            // what every holder could claim fits inside the vault
+            let nav = f.vault.nav();
+            let mut claims = 0i128;
+            for u in users.iter() {
+                claims += f.vault.value_of(u);
+            }
+            claims += f.vault.value_of(&f.maintainer);
+            assert!(claims <= nav, "seed {}: claims {} > nav {}", seed, claims, nav);
+        }
+        // everyone can leave, and gets at least what value_of promised
+        for u in users.iter().chain(core::iter::once(&f.maintainer)) {
+            let have = f.vault.shares(u);
+            if have > 0 {
+                let promised = f.vault.value_of(u);
+                let before = bal(&f, &f.usdc, u);
+                f.vault.withdraw(u, &have);
+                let got = bal(&f, &f.usdc, u) - before;
+                assert!(got >= promised - 1, "seed {}: got {} < {}", seed, got, promised);
+            }
+        }
+        assert_eq!(f.vault.total_shares(), if started { MIN_LOCKED_SHARES } else { 0 });
+    }
 }

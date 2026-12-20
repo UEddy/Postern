@@ -21,23 +21,26 @@ The vault is a Soroban contract (`contracts/vault`). The calls a wallet needs:
 
 | Call | Auth | What it does |
 |---|---|---|
-| `deposit(from, amount) -> shares` | `from` | Takes `amount` of the underlying. It goes to open adapters that pass their entry screen and fire no rule; the rest waits in the vault. |
+| `deposit(from, amount) -> shares` | `from` | Takes `amount` of the underlying. It goes to open adapters that pass their entry screen and fire no rule when read in this call; the rest waits in the vault. |
+| `deposit_light(from, amount) -> shares` | `from` | For calls from inside another protocol's transaction (the DeFindex strategy uses it), where reading every rule again would pass Soroban's budget: money goes only to adapters a poke found quiet within `max_gap_ledgers`, and otherwise waits in the vault. |
+| `deploy_idle() -> amount` | none | Reads every adapter's rules now and puts waiting money to work. |
 | `withdraw(owner, shares) -> amount` | `owner` | Burns shares and pays their value in the underlying. |
 | `withdraw_now(owner, shares) -> amount` | `owner` | Only while an adapter cannot be read (`withdraw` stops then): pays the owner's share of the idle cash and of every readable position, and leaves their share of the unreadable one with the other holders. |
 | `pending_bounties()` | none | Exit bounties held until the danger has lasted. |
 | `unreadable() -> count` | none | How many adapters cannot be read right now. A wallet can show `withdraw_now` when this is above 0. |
 | `claim(user) -> amounts` | `user` | Pays out exit tokens other than the underlying (for example the XLM side of an Aquarius exit), listed by `basket()`. |
-| `value_of(user)`, `shares(user)`, `owed(user, token)` | none | What a user holds and is owed. |
+| `value_of(user)`, `shares(user)`, `owed(user, token)` | none | What a user holds and is owed. `value_of` is after the fee on yield not yet charged, so it is what a full withdrawal pays now. |
 | `adapters()`, `receipt_count()`, `receipt(id)` | none | Where the money is, what each adapter reads now, and every exit receipt. |
 | `poke(caller) -> exits` | `caller` | Anyone can call it. It reads every adapter, advances the hold counters and exits on confirmed rules; the caller earns the capped bounty, held for another `hold_ledgers` and paid only if the rule still reads true then. |
+| `poke_for(caller, pay_to) -> exits` | `caller` | `poke` for a contract acting for someone else: the bounty is held for, and paid to, `pay_to`. The DeFindex strategy's `harvest` uses it, so the harvester who made the exit is paid directly. |
 
 Events, with topics `("postern", name)`: `deposit` (from, amount, shares), `withdraw` (owner, amount, shares), `exit` (adapter, receipt, severity, position out, bounty), `reopen` (adapter, ledger). A wallet can watch `exit` to tell its users their money left a pool and why.
 
-Who calls `poke`: anyone. A wallet can run it on a timer from any funded account; it earns the bounty when an exit fires. `demo/testnet/src/keeper.ts` (`npm run keeper`) is such a keeper for testnet: it pokes while a rule fires, reopens a pool once it has been quiet long enough and calls `update` hourly.
+Who calls `poke`: anyone. A wallet can run it on a timer from any funded account; it earns the bounty when an exit fires. `demo/testnet/src/keeper.ts` (`npm run keeper`) is such a keeper for testnet: it pokes while a rule fires and at least every half `max_gap_ledgers` when quiet (so DeFindex deposits have a recent reading), calls `deploy_idle` when waiting money can go out, reopens a pool once it has been quiet long enough and calls `update` hourly.
 
 ## 3. Hold Postern inside a DeFindex vault
 
-`contracts/defindex-strategy` implements DeFindex's strategy interface on top of a Postern vault, so a wallet already built on DeFindex can add Postern as one of its vault's strategies. `npm run defindex` (in `demo/testnet`) creates a DeFindex vault through DeFindex's own testnet factory, invests through the strategy, harvests and withdraws everything. In `make testnet`, a harvest call on the strategy (open to anyone; a demo key makes it) is the call that exits the Blend pool while DeFindex money sits in it.
+`contracts/defindex-strategy` implements DeFindex's strategy interface on top of a Postern vault, so a wallet built on DeFindex can create a DeFindex vault with Postern as one of its strategies. DeFindex fixes a vault's strategies when the vault is created (its mainnet vault code has no call to add one), so an existing DeFindex vault cannot add it. `npm run defindex` (in `demo/testnet`) creates a DeFindex vault through DeFindex's own testnet factory, invests through the strategy, harvests and withdraws everything. In `make testnet`, a harvest call on the strategy (open to anyone; a demo key makes it) is the call that exits the Blend pool while DeFindex money sits in it.
 
 ## Deploying your own vault
 

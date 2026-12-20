@@ -8,7 +8,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "snapshot": "node --experimental-strip-types scripts/snapshot.ts",
-    "parity": "node --experimental-strip-types scripts/parity.ts"
+    "parity": "node --experimental-strip-types scripts/parity.ts",
+    "backtest": "node --experimental-strip-types scripts/backtest.ts"
   },
   "dependencies": {
     "@fontsource/big-shoulders-display": "5.3.1",

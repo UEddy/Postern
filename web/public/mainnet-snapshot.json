@@ -4,8 +4,8 @@
    "vault": "CCL3WITWFFXIHV2I52ECV5DPIEOFSTU3PBPR53ILPLF2IP5KHECXRUTY",
    "name": "earnUSDC",
    "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-   "totalAssets": "354066940876278",
-   "idle": "1112902976278",
+   "totalAssets": "354072995021566",
+   "idle": "1118957121566",
    "deployed": "352954037900000",
    "paused": false,
    "pendingAdmin": false,
@@ -25,8 +25,8 @@
    "vault": "CALFCZ4TY2CLHDHNJWCZX6JKYGUPV7P3GNQ3UVABXNE5JCV2E774APUM",
    "name": "Sentora USDC",
    "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-   "totalAssets": "1041174374235605",
-   "idle": "1041174374235605",
+   "totalAssets": "1041499898525709",
+   "idle": "1041499898525709",
    "deployed": "0",
    "paused": false,
    "pendingAdmin": false,
@@ -49,7 +49,7 @@
    "assets": [
     {
      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-     "total": "1356823320306",
+     "total": "1356823322090",
      "idle": "0",
      "strategies": [
       {
@@ -84,7 +84,7 @@
    "assets": [
     {
      "asset": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
-     "total": "115996491120",
+     "total": "115996551054",
      "idle": "6146506334",
      "strategies": [
       {
@@ -154,7 +154,7 @@
    "assets": [
     {
      "asset": "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV",
-     "total": "14149029575",
+     "total": "14149036981",
      "idle": "0",
      "strategies": [
       {
@@ -189,7 +189,7 @@
    "assets": [
     {
      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-     "total": "134567499521",
+     "total": "134567499695",
      "idle": "0",
      "strategies": [
       {
@@ -224,7 +224,7 @@
    "assets": [
     {
      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-     "total": "63757783474377",
+     "total": "63465346830689",
      "idle": "0",
      "strategies": [
       {
@@ -252,12 +252,12 @@
    }
   },
   {
-   "vault": "CBUJZL5QAD5TOPD7JMCBQ3RHR6RZWY34A4QF7UHILTDH2JF2Z3VJGY2Y",
-   "name": "DeFindex-Vault-Hana USDC",
+   "vault": "CCDRFMZ7CH364ATQ5YSVTEJ3G3KPNFVM6TTC6N4T5REHWJS6LGVFP7MY",
+   "name": "DeFindex-Vault-Rozo",
    "assets": [
     {
      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-     "total": "49051550350",
+     "total": "47727172898",
      "idle": "0",
      "strategies": [
       {
@@ -287,12 +287,12 @@
    }
   },
   {
-   "vault": "CCDRFMZ7CH364ATQ5YSVTEJ3G3KPNFVM6TTC6N4T5REHWJS6LGVFP7MY",
-   "name": "DeFindex-Vault-Rozo",
+   "vault": "CBUJZL5QAD5TOPD7JMCBQ3RHR6RZWY34A4QF7UHILTDH2JF2Z3VJGY2Y",
+   "name": "DeFindex-Vault-Hana USDC",
    "assets": [
     {
      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-     "total": "47727172837",
+     "total": "49051550414",
      "idle": "0",
      "strategies": [
       {
@@ -327,7 +327,7 @@
    "assets": [
     {
      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-     "total": "301368937236",
+     "total": "301368937623",
      "idle": "10000000",
      "strategies": [
       {
@@ -362,7 +362,7 @@
    "assets": [
     {
      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-     "total": "48460619793",
+     "total": "48460619853",
      "idle": "1714499766",
      "strategies": [
       {
@@ -390,7 +390,7 @@
    "assets": [
     {
      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-     "total": "23558558017",
+     "total": "23558558047",
      "idle": "0",
      "strategies": [
       {
@@ -413,40 +413,12 @@
    }
   },
   {
-   "vault": "CD4B5WJDJQ6G5K6MVC3VHTBI2PNLWJBWLXHV75S245Q3PIQWC262UZ4C",
-   "name": "DeFindex-Vault-Greep Vault",
-   "assets": [
-    {
-     "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-     "total": "10598172746",
-     "idle": "6190899998",
-     "strategies": [
-      {
-       "address": "CDB2WMKQQNVZMEBY7Q7GZ5C7E7IAFSNMZ7GGVD6WKTCEWK7XOIAVZSAP",
-       "name": "USDC Fixed Pool Strategy",
-       "paused": false
-      }
-     ]
-    }
-   ],
-   "paused": 0,
-   "frozen": 0,
-   "wasm": "ae3409a4090bc087b86b4e9b444d2b8017ccd97b90b069d44d005ab9f8e1468b",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": [
-     "withdraw_needs_strategy_unwind"
-    ]
-   }
-  },
-  {
    "vault": "CD65RR656FIX5LRC7M5RP46IE2MQFK5OEWRM6L6KLIJVUU222U3PFUAP",
    "name": "DeFindex-Vault-Cofrinho PigFy",
    "assets": [
     {
      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-     "total": "54702037100",
+     "total": "54702037169",
      "idle": "1009404735",
      "strategies": [
       {
@@ -476,12 +448,40 @@
    }
   },
   {
+   "vault": "CD4B5WJDJQ6G5K6MVC3VHTBI2PNLWJBWLXHV75S245Q3PIQWC262UZ4C",
+   "name": "DeFindex-Vault-Greep Vault",
+   "assets": [
+    {
+     "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+     "total": "10598172752",
+     "idle": "6190899998",
+     "strategies": [
+      {
+       "address": "CDB2WMKQQNVZMEBY7Q7GZ5C7E7IAFSNMZ7GGVD6WKTCEWK7XOIAVZSAP",
+       "name": "USDC Fixed Pool Strategy",
+       "paused": false
+      }
+     ]
+    }
+   ],
+   "paused": 0,
+   "frozen": 0,
+   "wasm": "ae3409a4090bc087b86b4e9b444d2b8017ccd97b90b069d44d005ab9f8e1468b",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": [
+     "withdraw_needs_strategy_unwind"
+    ]
+   }
+  },
+  {
    "vault": "CB2U6PWS225PXWOAYGFIAWXYJBQHBWBQHEPC6NU2M257DKBRLBGMUPUZ",
    "name": "DeFindex-Vault-VaquitaUsdc",
    "assets": [
     {
      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-     "total": "247531841734",
+     "total": "247531842052",
      "idle": "0",
      "strategies": [
       {
@@ -509,7 +509,7 @@
    "assets": [
     {
      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-     "total": "10827306611",
+     "total": "10827306625",
      "idle": "1",
      "strategies": [
       {
@@ -537,7 +537,7 @@
    "assets": [
     {
      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-     "total": "45247117423",
+     "total": "45247117481",
      "idle": "0",
      "strategies": [
       {
@@ -620,8 +620,8 @@
    "assets": [
     {
      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
-     "total": "108816876265636",
-     "idle": "1644505484934",
+     "total": "109127872662567",
+     "idle": "1620824484934",
      "strategies": [
       {
        "address": "CCQYCHE4XHPWIO67XY7UW6D2M5JITNMMWPZRML7LGTCUBUYOFFMZNNDY",
@@ -672,8 +672,8 @@
     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
    ],
    "reserves": [
-    "95868632427",
-    "11337122947"
+    "96214062388",
+    "11297540575"
    ],
    "frozen": 0,
    "wasm": "18051456816b66f12e773a56f77c5794fac1b1fb7ab6e22d4fad5a412770f73e",
@@ -708,8 +708,8 @@
     "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV"
    ],
    "reserves": [
-    "14809537769344",
-    "1642956185780"
+    "14821929070324",
+    "1641586773764"
    ],
    "frozen": 0,
    "wasm": "18051456816b66f12e773a56f77c5794fac1b1fb7ab6e22d4fad5a412770f73e",
@@ -726,8 +726,8 @@
     "CD25MNVTZDL4Y3XBCPCJXGXATV5WUHHOWMYFF4YBEGU5FCPGMYTVG5JY"
    ],
    "reserves": [
-    "109839494971",
-    "16176690289553"
+    "109963346579",
+    "16158525097371"
    ],
    "frozen": 0,
    "wasm": "18051456816b66f12e773a56f77c5794fac1b1fb7ab6e22d4fad5a412770f73e",
@@ -759,8 +759,8 @@
  "soroswapCount": 233,
  "otherErrors": [],
  "threshold": "at least 1,000 USDC, 1,000 EURC or 10,000 XLM",
- "takenAt": "2026-12-20T08:54:31.179Z",
- "ledger": 66093068,
+ "takenAt": "2026-12-20T11:14:40.624Z",
+ "ledger": 66094726,
  "tier": {
   "name": "Conservative",
   "maxOracleAge": 900,
@@ -773,15 +773,6 @@
   "driftLimitBps": 300
  },
  "tokens": {
-  "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA": {
-   "symbol": "XLM",
-   "decimals": 7
-  },
-  "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75": {
-   "symbol": "USDC",
-   "decimals": 7,
-   "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
-  },
   "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV": {
    "symbol": "EURC",
    "decimals": 7,
@@ -791,6 +782,15 @@
    "symbol": "AQUA",
    "decimals": 7,
    "issuer": "GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA"
+  },
+  "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA": {
+   "symbol": "XLM",
+   "decimals": 7
+  },
+  "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75": {
+   "symbol": "USDC",
+   "decimals": 7,
+   "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
   },
   "CB226ZOEYXTBPD3QEGABTJYSKZVBP2PASEISLG3SBMTN5CE4QZUVZ3CE": {
    "symbol": "USDGLO",
@@ -812,13 +812,13 @@
    "decimals": 7,
    "issuer": "GDQE7IXJ4HUHV6RQHIUPRJSEZE4DRS5WY577O2FY6YQ5LVWZ7JZTU2V5"
   },
-  "CC64WBDGS6QQP22QTTIACYIXT3WF7BBQEYOQPLTP7GTKYY7PZ74QYGSL": {
-   "symbol": "deJAAA",
-   "decimals": 18
-  },
   "CCL3WITWFFXIHV2I52ECV5DPIEOFSTU3PBPR53ILPLF2IP5KHECXRUTY": {
    "symbol": "earnUSDC",
    "decimals": 13
+  },
+  "CC64WBDGS6QQP22QTTIACYIXT3WF7BBQEYOQPLTP7GTKYY7PZ74QYGSL": {
+   "symbol": "deJAAA",
+   "decimals": 18
   },
   "CCIMELDVXPSNVYLMZB3YA7X52IIETA63PLHBVQJGQW3WSGEKHUC3EAPC": {
    "symbol": "USPC",
@@ -830,24 +830,34 @@
    "decimals": 7,
    "issuer": "GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ"
   },
+  "CBIJBDNZNF4X35BJ4FFZWCDBSCKOP5NB4PLG4SNENRMLAPYG4P5FM6VN": {
+   "symbol": "SolvBTC",
+   "decimals": 8
+  },
+  "CBZPEXQLJCGUYTAQRQ4FGCXUV5O4TZER5WSOMCGNDNIIO4EJ4FU5GQNZ": {
+   "symbol": "oUSD",
+   "decimals": 7,
+   "issuer": "GBIWJGAOSFC4KUPHXM573TKTWHMI7VW7D4GCHYZYH243Q6HVBV7ORBIT"
+  },
   "CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF": {
    "symbol": "USDT0",
    "decimals": 7,
    "issuer": "GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q"
   },
-  "CBIJBDNZNF4X35BJ4FFZWCDBSCKOP5NB4PLG4SNENRMLAPYG4P5FM6VN": {
-   "symbol": "SolvBTC",
-   "decimals": 8
+  "CAESLMGW5LYTIEJI7FJHK6SFSWRELLNVX5Q4WR4UZEALMTRWQDBKDPAG": {
+   "symbol": "VELO",
+   "decimals": 7,
+   "issuer": "GDM4RQUQQUVSKQA7S6EM7XBZP3FCGH4Q7CL6TABQ7B2BEJ5ERARM2M5M"
   },
   "CAAV3AE3VKD2P4TY7LWTQMMJHIJ4WOCZ5ANCIJPC3NRSERKVXNHBU2W7": {
    "symbol": "XRP",
    "decimals": 7,
    "issuer": "GBXRPL45NPHCVMFFAYZVUVFFVKSIZ362ZXFP7I2ETNQ3QKZMFLPRDTD5"
   },
-  "CAESLMGW5LYTIEJI7FJHK6SFSWRELLNVX5Q4WR4UZEALMTRWQDBKDPAG": {
-   "symbol": "VELO",
+  "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG": {
+   "symbol": "sUSD",
    "decimals": 7,
-   "issuer": "GDM4RQUQQUVSKQA7S6EM7XBZP3FCGH4Q7CL6TABQ7B2BEJ5ERARM2M5M"
+   "issuer": "GCHW7CWI7GMIYQYFXMFJNJX5645XGWIINIAEQK3SABQO6CAYL5T7JYIH"
   },
   "CBZVSNVB55ANF24QVJL2K5QCLOAB6XITGTGXYEAF6NPTXYKEJUYQOHFC": {
    "symbol": "yXLM",
@@ -858,11 +868,6 @@
    "symbol": "SHX",
    "decimals": 7,
    "issuer": "GDSTRSHXHGJ7ZIVRBXEYE5Q74XUVCUSEKEBR7UCHEUUEK72N7I7KJ6JH"
-  },
-  "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG": {
-   "symbol": "sUSD",
-   "decimals": 7,
-   "issuer": "GCHW7CWI7GMIYQYFXMFJNJX5645XGWIINIAEQK3SABQO6CAYL5T7JYIH"
   },
   "CBH4M45TQBLDPXOK6L7VYKMEJWFITBOL64BN3WDAIIDT4LNUTWTTOCKF": {
    "symbol": "ETH",
@@ -897,20 +902,20 @@
    "oracleSources": 1,
    "backstop": "CCS4AZ5ORM6VLLPJTJUFRNXWBMHOO3L5WHHRPL2ZMILE35ZDMQFHOQMJ",
    "q4wBps": 2,
-   "backstopValue": "1065943778941",
-   "debt": "119445551225632",
+   "backstopValue": "1074486327952",
+   "debt": "119477030257695",
    "reserves": [
     {
      "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
      "decimals": 7,
      "cFactor": 7500000,
      "lFactor": 7500000,
-     "supplied": "7002650703538471",
-     "borrowed": "6651018096964",
-     "borrowedFloor": "6651018096963",
+     "supplied": "7002650704952850",
+     "borrowed": "6651019863463",
+     "borrowedFloor": "6651019863462",
      "utilBps": 9,
-     "price": "1181848",
-     "collateralValue": "620705154650664",
+     "price": "1174137",
+     "collateralValue": "616655346807091",
      "allowed": true
     },
     {
@@ -918,12 +923,12 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "136766839011381",
-     "borrowed": "118201501349411",
-     "borrowedFloor": "118201501349410",
-     "utilBps": 8642,
-     "price": "10003154",
-     "collateralValue": "129969476508784",
+     "supplied": "136778744382524",
+     "borrowed": "118203715565668",
+     "borrowedFloor": "118203715565667",
+     "utilBps": 8641,
+     "price": "10006069",
+     "collateralValue": "130018667632364",
      "allowed": true
     },
     {
@@ -931,16 +936,16 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "462723896251",
-     "borrowed": "394278239806",
-     "borrowedFloor": "394278239805",
+     "supplied": "462727828414",
+     "borrowed": "394283155011",
+     "borrowedFloor": "394283155010",
      "utilBps": 8520,
-     "price": "10670634",
-     "collateralValue": "469067947294",
+     "price": "10668881",
+     "collateralValue": "468994872989",
      "allowed": true
     }
    ],
-   "borrowable": "845465052648318",
+   "borrowable": "840085533034587",
    "screen": {
     "pass": true,
     "reasons": [],
@@ -949,7 +954,7 @@
      "backstop_thin"
     ]
    },
-   "readAt": 66093069,
+   "readAt": 66094730,
    "family": "Blend v2.1",
    "label": "Fixed v2.1",
    "source": "reward zone"
@@ -966,19 +971,19 @@
    "backstop": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
    "q4wBps": 522,
    "backstopValue": "0",
-   "debt": "571645355784",
+   "debt": "571493144646",
    "reserves": [
     {
      "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
      "decimals": 7,
      "cFactor": 7500000,
      "lFactor": 7500000,
-     "supplied": "6144116908326",
-     "borrowed": "206832296603",
-     "borrowedFloor": "206832296602",
+     "supplied": "6144116962977",
+     "borrowed": "206832364916",
+     "borrowedFloor": "206832364915",
      "utilBps": 336,
-     "price": "1181848",
-     "collateralValue": "544605920990",
+     "price": "1174137",
+     "collateralValue": "541052629391",
      "allowed": true
     },
     {
@@ -986,12 +991,12 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "110273468894972",
-     "borrowed": "211743383403",
-     "borrowedFloor": "211743383402",
+     "supplied": "109972796621332",
+     "borrowed": "211743559890",
+     "borrowedFloor": "211743559889",
      "utilBps": 19,
-     "price": "10003154",
-     "collateralValue": "104792836689707",
+     "price": "10006069",
+     "collateralValue": "104537562156020",
      "allowed": true
     },
     {
@@ -999,16 +1004,16 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "685371603142",
-     "borrowed": "314311928339",
-     "borrowedFloor": "314311928338",
+     "supplied": "685371954306",
+     "borrowed": "314312367294",
+     "borrowedFloor": "314312367293",
      "utilBps": 4586,
-     "price": "10670634",
-     "collateralValue": "694768205456",
+     "price": "10668881",
+     "collateralValue": "694654423015",
      "allowed": true
     }
    ],
-   "borrowable": "111194079972374",
+   "borrowable": "110920664654931",
    "screen": {
     "pass": false,
     "reasons": [
@@ -1019,7 +1024,7 @@
      "backstop_thin"
     ]
    },
-   "readAt": 66093069,
+   "readAt": 66094730,
    "family": "Blend v2",
    "label": "Fixed",
    "source": "blend-utils"
@@ -1036,19 +1041,19 @@
    "backstop": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
    "q4wBps": 4239,
    "backstopValue": "0",
-   "debt": "351857154984",
+   "debt": "351862155247",
    "reserves": [
     {
      "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
      "decimals": 7,
      "cFactor": 7500000,
      "lFactor": 7500000,
-     "supplied": "5145683307612",
-     "borrowed": "1475713755",
-     "borrowedFloor": "1475713754",
+     "supplied": "5145683308001",
+     "borrowed": "1475714145",
+     "borrowedFloor": "1475714144",
      "utilBps": 2,
-     "price": "1182162",
-     "collateralValue": "456227345271",
+     "price": "1175188",
+     "collateralValue": "453535895652",
      "allowed": true
     },
     {
@@ -1056,12 +1061,12 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "507891267776",
-     "borrowed": "334441373628",
-     "borrowedFloor": "334441373627",
+     "supplied": "507895344337",
+     "borrowed": "334445450189",
+     "borrowedFloor": "334445450188",
      "utilBps": 6584,
      "price": "10000000",
-     "collateralValue": "482496704387",
+     "collateralValue": "482500577120",
      "allowed": true
     },
     {
@@ -1069,11 +1074,11 @@
      "decimals": 7,
      "cFactor": 0,
      "lFactor": 9000000,
-     "supplied": "8790914859",
-     "borrowed": "6163634378",
-     "borrowedFloor": "6163634377",
+     "supplied": "8790960439",
+     "borrowed": "6163679958",
+     "borrowedFloor": "6163679957",
      "utilBps": 7011,
-     "price": "10647821",
+     "price": "10650269",
      "collateralValue": "0",
      "allowed": true
     },
@@ -1082,11 +1087,11 @@
      "decimals": 7,
      "cFactor": 0,
      "lFactor": 5000000,
-     "supplied": "15066876478009",
-     "borrowed": "116026438753",
-     "borrowedFloor": "116026438752",
+     "supplied": "15066876510944",
+     "borrowed": "116026471686",
+     "borrowedFloor": "116026471685",
      "utilBps": 77,
-     "price": "1920",
+     "price": "1912",
      "collateralValue": "0",
      "allowed": false
     },
@@ -1112,7 +1117,7 @@
      "borrowed": "2770916",
      "borrowedFloor": "2770915",
      "utilBps": 75,
-     "price": "10818063",
+     "price": "10818093",
      "collateralValue": "0",
      "allowed": false
     },
@@ -1121,11 +1126,11 @@
      "decimals": 7,
      "cFactor": 0,
      "lFactor": 8000000,
-     "supplied": "309648116863",
-     "borrowed": "4966848515",
-     "borrowedFloor": "4966848514",
+     "supplied": "309648118298",
+     "borrowed": "4966849950",
+     "borrowedFloor": "4966849949",
      "utilBps": 160,
-     "price": "598311",
+     "price": "598310",
      "collateralValue": "0",
      "allowed": false
     },
@@ -1134,16 +1139,16 @@
      "decimals": 7,
      "cFactor": 9000000,
      "lFactor": 9000000,
-     "supplied": "13025347324",
-     "borrowed": "10355859406",
-     "borrowedFloor": "10355859405",
+     "supplied": "13025835959",
+     "borrowed": "10356348041",
+     "borrowedFloor": "10356348040",
      "utilBps": 7950,
      "price": "10000000",
-     "collateralValue": "11722812591",
+     "collateralValue": "11723252363",
      "allowed": false
     }
    ],
-   "borrowable": "815238886438",
+   "borrowable": "811639969164",
    "screen": {
     "pass": false,
     "reasons": [
@@ -1154,7 +1159,7 @@
      "backstop_thin"
     ]
    },
-   "readAt": 66093069,
+   "readAt": 66094730,
    "family": "Blend v2",
    "label": "YieldBlox",
    "source": "blend-utils"
@@ -1171,18 +1176,18 @@
    "backstop": "CDZXIB3EY6DBRBDF22E2CVSDRKS4NLTXIMQGPFLI5EAVJC35WJME6MG5",
    "q4wBps": 0,
    "backstopValue": "1649450000000",
-   "debt": "35078357",
+   "debt": "35079230",
    "reserves": [
     {
      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
      "decimals": 7,
      "cFactor": 0,
      "lFactor": 10000000,
-     "supplied": "537413215042",
+     "supplied": "539090766251",
      "borrowed": "35085042",
      "borrowedFloor": "35085041",
      "utilBps": 0,
-     "price": "9998095",
+     "price": "9998344",
      "collateralValue": "0",
      "allowed": true
     },
@@ -1195,12 +1200,12 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "1182103",
-     "collateralValue": "47284120",
+     "price": "1178115",
+     "collateralValue": "47124600",
      "allowed": true
     }
    ],
-   "borrowable": "537275759467",
+   "borrowable": "538966413589",
    "screen": {
     "pass": false,
     "reasons": [
@@ -1209,7 +1214,7 @@
     ],
     "warnings": []
    },
-   "readAt": 66093069,
+   "readAt": 66094730,
    "family": "Templar Precept",
    "label": "Precept - XLM/USDC",
    "source": "stellar.expert"
@@ -1226,18 +1231,18 @@
    "backstop": "CDF2NFEG3J7TKZ65ONSZGQJ7647KQUGTLFDSVCAGQMHGRU2OHSBQ3LXW",
    "q4wBps": 0,
    "backstopValue": "1649450000000",
-   "debt": "31690081",
+   "debt": "31691147",
    "reserves": [
     {
      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
      "decimals": 7,
      "cFactor": 0,
      "lFactor": 10000000,
-     "supplied": "165036407",
-     "borrowed": "31696121",
-     "borrowedFloor": "31696120",
+     "supplied": "165036683",
+     "borrowed": "31696397",
+     "borrowedFloor": "31696396",
      "utilBps": 1920,
-     "price": "9998095",
+     "price": "9998344",
      "collateralValue": "0",
      "allowed": true
     },
@@ -1255,7 +1260,7 @@
      "allowed": false
     }
    ],
-   "borrowable": "133314885",
+   "borrowable": "133318205",
    "screen": {
     "pass": false,
     "reasons": [
@@ -1265,7 +1270,7 @@
     ],
     "warnings": []
    },
-   "readAt": 66093069,
+   "readAt": 66094730,
    "family": "Templar Precept",
    "label": "Precept - deJAAA/USDC",
    "source": "stellar.expert"
@@ -1321,7 +1326,7 @@
     ],
     "warnings": []
    },
-   "readAt": 66093069,
+   "readAt": 66094730,
    "family": "Templar Precept",
    "label": "Gami Labs Pool - earnUSDC/USDC",
    "source": "stellar.expert"
@@ -1338,18 +1343,18 @@
    "backstop": "CAEPA57372ULZ565CQURCODCWSN53UYSGCSMQI3LUFUSYM64FLNT3XK5",
    "q4wBps": 0,
    "backstopValue": "1649450000000",
-   "debt": "27446236805197",
+   "debt": "27447112057435",
    "reserves": [
     {
      "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
      "decimals": 7,
      "cFactor": 0,
      "lFactor": 10000000,
-     "supplied": "30493741442188",
-     "borrowed": "27450911695460",
-     "borrowedFloor": "27450911695459",
+     "supplied": "30494100671703",
+     "borrowed": "27451270924982",
+     "borrowedFloor": "27451270924981",
      "utilBps": 9002,
-     "price": "9998297",
+     "price": "9998485",
      "collateralValue": "0",
      "allowed": true
     },
@@ -1367,7 +1372,7 @@
      "allowed": false
     }
    ],
-   "borrowable": "3042311552823",
+   "borrowable": "3042368758015",
    "screen": {
     "pass": false,
     "reasons": [
@@ -1377,7 +1382,7 @@
     ],
     "warnings": []
    },
-   "readAt": 66093069,
+   "readAt": 66094731,
    "family": "Templar Precept",
    "label": "Precept USPC/USDC",
    "source": "stellar.expert"
@@ -1405,7 +1410,7 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": null,
-     "price": "9998095",
+     "price": "9998245",
      "collateralValue": "0",
      "allowed": true
     },
@@ -1433,7 +1438,7 @@
     ],
     "warnings": []
    },
-   "readAt": 66093069,
+   "readAt": 66094731,
    "family": "Templar Precept",
    "label": "Gami Labs Pool - savUSD/USDC",
    "source": "stellar.expert"
@@ -1449,8 +1454,8 @@
    "oracleSources": 1,
    "backstop": "CAHCUKBPTW5DR5RNXOHCTJD5U76A6EEZXYZAQFRQEEQRXQ3CRUZ6Z3MO",
    "q4wBps": 186,
-   "backstopValue": "478071729624",
-   "debt": "2973611446381",
+   "backstopValue": "478039522555",
+   "debt": "2974322094681",
    "reserves": [
     {
      "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
@@ -1461,8 +1466,8 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "1181848",
-     "collateralValue": "1065514714249",
+     "price": "1174137",
+     "collateralValue": "1058562733993",
      "allowed": true
     },
     {
@@ -1470,12 +1475,12 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "3092422359878",
-     "borrowed": "2474241821585",
-     "borrowedFloor": "2474241821584",
-     "utilBps": 8000,
-     "price": "10003154",
-     "collateralValue": "2938727824395",
+     "supplied": "3092446369294",
+     "borrowed": "2474271893499",
+     "borrowedFloor": "2474271893498",
+     "utilBps": 8001,
+     "price": "10006069",
+     "collateralValue": "2939607016245",
      "allowed": true
     },
     {
@@ -1483,26 +1488,27 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "572400316840",
-     "borrowed": "467253631723",
-     "borrowedFloor": "467253631722",
+     "supplied": "572409173689",
+     "borrowed": "467264724971",
+     "borrowedFloor": "467264724970",
      "utilBps": 8163,
-     "price": "10670634",
-     "collateralValue": "580248056835",
+     "price": "10669510",
+     "collateralValue": "580195913262",
      "allowed": true
     }
    ],
-   "borrowable": "2151259977421",
+   "borrowable": "2142150599248",
    "screen": {
     "pass": false,
     "reasons": [
      "code_not_pinned"
     ],
     "warnings": [
-     "single_oracle_source"
+     "single_oracle_source",
+     "pool_clawback"
     ]
    },
-   "readAt": 66093069,
+   "readAt": 66094731,
    "family": "BLNT V3",
    "label": "Fixed",
    "source": "stellar.expert"
@@ -1518,8 +1524,8 @@
    "oracleSources": 1,
    "backstop": "CAHCUKBPTW5DR5RNXOHCTJD5U76A6EEZXYZAQFRQEEQRXQ3CRUZ6Z3MO",
    "q4wBps": 91,
-   "backstopValue": "49264694459",
-   "debt": "119020342895",
+   "backstopValue": "49241069716",
+   "debt": "119019537043",
    "reserves": [
     {
      "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
@@ -1530,8 +1536,8 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "1182162",
-     "collateralValue": "201553626365",
+     "price": "1175188",
+     "collateralValue": "200364588830",
      "allowed": true
     },
     {
@@ -1539,12 +1545,12 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "150271522505",
-     "borrowed": "110954286305",
-     "borrowedFloor": "110954286304",
+     "supplied": "150271679013",
+     "borrowed": "110954482331",
+     "borrowedFloor": "110954482330",
      "utilBps": 7383,
      "price": "10000000",
-     "collateralValue": "142757946379",
+     "collateralValue": "142758095062",
      "allowed": true
     },
     {
@@ -1552,12 +1558,12 @@
      "decimals": 7,
      "cFactor": 9000000,
      "lFactor": 9000000,
-     "supplied": "17508494167",
-     "borrowed": "7031702185",
-     "borrowedFloor": "7031702184",
-     "utilBps": 4016,
-     "price": "10647821",
-     "collateralValue": "16778458067",
+     "supplied": "17432964599",
+     "borrowed": "7031723392",
+     "borrowedFloor": "7031723391",
+     "utilBps": 4033,
+     "price": "10650269",
+     "collateralValue": "16709918619",
      "allowed": true
     },
     {
@@ -1565,12 +1571,12 @@
      "decimals": 7,
      "cFactor": 4000000,
      "lFactor": 4000000,
-     "supplied": "4471364003657",
-     "borrowed": "1008245703465",
-     "borrowedFloor": "1008245703464",
+     "supplied": "4471364694998",
+     "borrowed": "1008246569374",
+     "borrowedFloor": "1008246569373",
      "utilBps": 2254,
-     "price": "1920",
-     "collateralValue": "343400755",
+     "price": "1912",
+     "collateralValue": "341969971",
      "allowed": false
     },
     {
@@ -1582,8 +1588,8 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "9999185",
-     "collateralValue": "35974844",
+     "price": "9999123",
+     "collateralValue": "35974620",
      "allowed": false
     },
     {
@@ -1595,8 +1601,8 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "10818063",
-     "collateralValue": "793664192",
+     "price": "10818093",
+     "collateralValue": "793666393",
      "allowed": false
     },
     {
@@ -1608,7 +1614,7 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "598311",
+     "price": "598310",
      "collateralValue": "71610",
      "allowed": false
     },
@@ -1621,8 +1627,8 @@
      "borrowed": "0",
      "borrowedFloor": "0",
      "utilBps": 0,
-     "price": "9998334",
-     "collateralValue": "16849492531",
+     "price": "9998329",
+     "collateralValue": "16849484105",
      "allowed": false
     },
     {
@@ -1630,12 +1636,12 @@
      "decimals": 7,
      "cFactor": 9500000,
      "lFactor": 9500000,
-     "supplied": "48615447759",
-     "borrowed": "34955911",
-     "borrowedFloor": "34955910",
+     "supplied": "48615447781",
+     "borrowed": "34955938",
+     "borrowedFloor": "34955937",
      "utilBps": 7,
-     "price": "9991453",
-     "collateralValue": "46145201328",
+     "price": "9991446",
+     "collateralValue": "46145169019",
      "allowed": false
     },
     {
@@ -1647,12 +1653,12 @@
      "borrowed": "75763",
      "borrowedFloor": "75762",
      "utilBps": 399,
-     "price": "462391126186",
-     "collateralValue": "6576308085",
+     "price": "459831275216",
+     "collateralValue": "6539900879",
      "allowed": false
     }
    ],
-   "borrowable": "396917411508",
+   "borrowable": "395204675693",
    "screen": {
     "pass": false,
     "reasons": [
@@ -1660,41 +1666,101 @@
      "code_not_pinned"
     ],
     "warnings": [
-     "single_oracle_source"
+     "single_oracle_source",
+     "pool_clawback"
     ]
    },
-   "readAt": 66093069,
+   "readAt": 66094731,
    "family": "BLNT V3",
    "label": "YieldBlent",
    "source": "stellar.expert"
+  },
+  {
+   "pool": "CAE7QVOMBLZ53CDRGK3UNRRHG5EZ5NQA7HHTFASEMYBWHG6MDFZTYHXC",
+   "name": "Orbit",
+   "wasm": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+   "status": 4,
+   "oracle": "CAD2MCFUXSNE4NU3G3YQUIWRZYPAUIPN45NHQCEBGJXRGFXU62JQOTUU",
+   "oracleDecimals": 14,
+   "oracleMaxAge": null,
+   "oracleSources": null,
+   "backstop": "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7",
+   "q4wBps": 7521,
+   "backstopValue": "0",
+   "debt": "18881449870000000",
+   "reserves": [
+    {
+     "asset": "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+     "decimals": 7,
+     "cFactor": 7500000,
+     "lFactor": 0,
+     "supplied": "2313144997",
+     "borrowed": "0",
+     "borrowedFloor": "0",
+     "utilBps": 0,
+     "price": "11751888385075",
+     "collateralValue": "2038786636742898",
+     "allowed": true
+    },
+    {
+     "asset": "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR",
+     "decimals": 7,
+     "cFactor": 9000000,
+     "lFactor": 0,
+     "supplied": "352388289",
+     "borrowed": "0",
+     "borrowedFloor": "0",
+     "utilBps": 0,
+     "price": "108180937814571",
+     "collateralValue": "3430952602100286",
+     "allowed": false
+    },
+    {
+     "asset": "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
+     "decimals": 7,
+     "cFactor": 8500000,
+     "lFactor": 0,
+     "supplied": "6108424579",
+     "borrowed": "0",
+     "borrowedFloor": "0",
+     "utilBps": 0,
+     "price": "5983109126960",
+     "collateralValue": "3106526522246743",
+     "allowed": false
+    },
+    {
+     "asset": "CBZPEXQLJCGUYTAQRQ4FGCXUV5O4TZER5WSOMCGNDNIIO4EJ4FU5GQNZ",
+     "decimals": 7,
+     "cFactor": 0,
+     "lFactor": 10000000,
+     "supplied": "1900000729108",
+     "borrowed": "1888144988",
+     "borrowedFloor": "1888144987",
+     "utilBps": 9,
+     "price": "100000000000000",
+     "collateralValue": "0",
+     "allowed": false
+    }
+   ],
+   "borrowable": "18981125841210000000",
+   "screen": {
+    "pass": false,
+    "reasons": [
+     "not_active",
+     "oracle_no_max_age"
+    ],
+    "warnings": [
+     "backstop_thin"
+    ]
+   },
+   "readAt": 66094731,
+   "family": "Orbit",
+   "label": "Orbit",
+   "source": "Orbit's site"
   }
  ],
  "blendErrors": [],
  "aquarius": [
-  {
-   "pool": "CAAJYIESEIKI7KZV67MBSXPCRGKH5WY354WUS55H4UNBD35OSKYPZA7Q",
-   "kind": "concentrated",
-   "covered": false,
-   "tokens": [
-    "CAAV3AE3VKD2P4TY7LWTQMMJHIJ4WOCZ5ANCIJPC3NRSERKVXNHBU2W7",
-    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA"
-   ],
-   "reserves": [
-    "152042980030",
-    "1044959433664"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
   {
    "pool": "CAQODUH4XNX2NTFVACRMO4UR7MA5RLSZA5ZQTHILQYGYYCFQ3LUATIGM",
    "kind": "constant_product",
@@ -1704,14 +1770,38 @@
     "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA"
    ],
    "reserves": [
-    "575413645756",
-    "3799598852454"
+    "574713870139",
+    "3804232233866"
    ],
    "killedSwap": false,
    "killedDeposit": false,
    "pegged": false,
    "driftBps": null,
    "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
+   "pool": "CAAJYIESEIKI7KZV67MBSXPCRGKH5WY354WUS55H4UNBD35OSKYPZA7Q",
+   "kind": "concentrated",
+   "covered": false,
+   "tokens": [
+    "CAAV3AE3VKD2P4TY7LWTQMMJHIJ4WOCZ5ANCIJPC3NRSERKVXNHBU2W7",
+    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA"
+   ],
+   "reserves": [
+    "146048253644",
+    "1084700601438"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
    "screen": {
     "pass": true,
     "reasons": [],
@@ -1728,8 +1818,8 @@
     "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA"
    ],
    "reserves": [
-    "259075437247",
-    "3931982507"
+    "259734345530",
+    "3922022586"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -1752,38 +1842,14 @@
     "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA"
    ],
    "reserves": [
-    "27502112183030",
-    "253371698505"
+    "27692794127273",
+    "250691136894"
    ],
    "killedSwap": false,
    "killedDeposit": false,
    "pegged": false,
    "driftBps": null,
    "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
-   "pool": "CCKGQSQG5JLZBMYMB4HT6M4H7FUC3NK5C75MIHN6627LRAY5B2SYL2AD",
-   "kind": "constant_product",
-   "covered": true,
-   "tokens": [
-    "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
-    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
-   ],
-   "reserves": [
-    "185440401168669",
-    "11095103656273"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
    "screen": {
     "pass": true,
     "reasons": [],
@@ -1816,22 +1882,22 @@
    "rewarded": true
   },
   {
-   "pool": "CAVB532FDYEWBXNSCSKACTZI3BV3QBNFLH2UQRR5HIKFKLFVQW5YGZVY",
-   "kind": "concentrated",
-   "covered": false,
+   "pool": "CCKGQSQG5JLZBMYMB4HT6M4H7FUC3NK5C75MIHN6627LRAY5B2SYL2AD",
+   "kind": "constant_product",
+   "covered": true,
    "tokens": [
-    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
-    "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK"
+    "CAL6ER2TI6CTRAY6BFXWNWA7WTYXUXTQCHUBCIBU5O6KM3HJFG6Z6VXV",
+    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
    ],
    "reserves": [
-    "65827404630",
-    "40566126902655"
+    "185440401168669",
+    "11095103656273"
    ],
    "killedSwap": false,
    "killedDeposit": false,
    "pegged": false,
    "driftBps": null,
-   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
+   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
    "screen": {
     "pass": true,
     "reasons": [],
@@ -1896,8 +1962,8 @@
     "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK"
    ],
    "reserves": [
-    "251393513637",
-    "154983647878640"
+    "251725698240",
+    "154779589642835"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -1912,7 +1978,7 @@
    "rewarded": true
   },
   {
-   "pool": "CA4HTZNY2RBZWEQE5GBMNREZMFRPAZSVJ6OGPC7T3VM7NHRJYFAVID2S",
+   "pool": "CAVB532FDYEWBXNSCSKACTZI3BV3QBNFLH2UQRR5HIKFKLFVQW5YGZVY",
    "kind": "concentrated",
    "covered": false,
    "tokens": [
@@ -1920,8 +1986,8 @@
     "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK"
    ],
    "reserves": [
-    "5401950562197",
-    "6329160108512339"
+    "65893129751",
+    "40525701077033"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -1964,6 +2030,54 @@
    "rewarded": true
   },
   {
+   "pool": "CA4HTZNY2RBZWEQE5GBMNREZMFRPAZSVJ6OGPC7T3VM7NHRJYFAVID2S",
+   "kind": "concentrated",
+   "covered": false,
+   "tokens": [
+    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+    "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK"
+   ],
+   "reserves": [
+    "5401618785509",
+    "6329364562852004"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
+   "pool": "CDL5H2BZTIPBPIKJ2NOILZQYZRZE553H3SZX47DDBYEBXSWXIHZLGA2C",
+   "kind": "concentrated",
+   "covered": false,
+   "tokens": [
+    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+    "CBIJBDNZNF4X35BJ4FFZWCDBSCKOP5NB4PLG4SNENRMLAPYG4P5FM6VN"
+   ],
+   "reserves": [
+    "421332934067",
+    "23744570"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
    "pool": "CCD3P3RNXORFN64OH46ES6EADO7NUDWXUXWCBU42NN7V4SUPXPFJWED2",
    "kind": "constant_product",
    "covered": true,
@@ -1988,30 +2102,6 @@
    "rewarded": true
   },
   {
-   "pool": "CDL5H2BZTIPBPIKJ2NOILZQYZRZE553H3SZX47DDBYEBXSWXIHZLGA2C",
-   "kind": "concentrated",
-   "covered": false,
-   "tokens": [
-    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
-    "CBIJBDNZNF4X35BJ4FFZWCDBSCKOP5NB4PLG4SNENRMLAPYG4P5FM6VN"
-   ],
-   "reserves": [
-    "420367530592",
-    "23768747"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
    "pool": "CD2O2B6PWKXDVFXMHXHQMF25C4TWOSQAENA7DNFR5G27F5CHJ7AJP5F6",
    "kind": "constant_product",
    "covered": true,
@@ -2020,8 +2110,8 @@
     "CBIJBDNZNF4X35BJ4FFZWCDBSCKOP5NB4PLG4SNENRMLAPYG4P5FM6VN"
    ],
    "reserves": [
-    "205465349262572",
-    "5252984755"
+    "205502903184319",
+    "5252026598"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -2068,38 +2158,14 @@
     "CBZVSNVB55ANF24QVJL2K5QCLOAB6XITGTGXYEAF6NPTXYKEJUYQOHFC"
    ],
    "reserves": [
-    "12865102972302",
-    "46082839068469"
+    "13903655767010",
+    "45043271749456"
    ],
    "killedSwap": false,
    "killedDeposit": false,
    "pegged": true,
-   "driftBps": 6,
+   "driftBps": 3,
    "wasm": "616d95d8dd8ffde2d9697c930fac25dee9a06aff52dfad1c9411c682c41693ea",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
-   "pool": "CD65EROVLTDU2DWM4ZUJF4NHK4A46DX2UAOGCV7YDFPCSLFYNH57KGIY",
-   "kind": "constant_product",
-   "covered": true,
-   "tokens": [
-    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
-    "CCKCKCPHYVXQD4NECBFJTFSCU2AMSJGCNG4O6K4JVRE2BLPR7WNDBQIQ"
-   ],
-   "reserves": [
-    "4034473613380",
-    "166260130003999"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
    "screen": {
     "pass": true,
     "reasons": [],
@@ -2140,8 +2206,56 @@
     "CCKCKCPHYVXQD4NECBFJTFSCU2AMSJGCNG4O6K4JVRE2BLPR7WNDBQIQ"
    ],
    "reserves": [
-    "2561620168241",
-    "220008209337344"
+    "2517947013587",
+    "221838550639475"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
+   "pool": "CD65EROVLTDU2DWM4ZUJF4NHK4A46DX2UAOGCV7YDFPCSLFYNH57KGIY",
+   "kind": "constant_product",
+   "covered": true,
+   "tokens": [
+    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+    "CCKCKCPHYVXQD4NECBFJTFSCU2AMSJGCNG4O6K4JVRE2BLPR7WNDBQIQ"
+   ],
+   "reserves": [
+    "4032000962481",
+    "166362243536271"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
+   "pool": "CBBMQBNHB2FYVZYV7VNHOJHUMTFJLR4PUMRVQYNW6RHIKZO2NQMIBUCV",
+   "kind": "concentrated",
+   "covered": false,
+   "tokens": [
+    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+   ],
+   "reserves": [
+    "181187812164923",
+    "11773333768762"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -2180,30 +2294,6 @@
    "rewarded": true
   },
   {
-   "pool": "CBBMQBNHB2FYVZYV7VNHOJHUMTFJLR4PUMRVQYNW6RHIKZO2NQMIBUCV",
-   "kind": "concentrated",
-   "covered": false,
-   "tokens": [
-    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
-    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
-   ],
-   "reserves": [
-    "180483681564560",
-    "11856145206995"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
    "pool": "CA6PUJLBYKZKUEKLZJMKBZLEKP2OTHANDEOWSFF44FTSYLKQPIICCJBE",
    "kind": "constant_product",
    "covered": true,
@@ -2212,8 +2302,8 @@
     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
    ],
    "reserves": [
-    "69834415429019",
-    "8251637845574"
+    "70046197268898",
+    "8226732865686"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -2255,30 +2345,6 @@
    "rewarded": true
   },
   {
-   "pool": "CAC3AUH3A3ZCABCOPDCXVJXSIL57WHAPGUPTKAOMSNFLAVE7CPPGNGZB",
-   "kind": "constant_product",
-   "covered": true,
-   "tokens": [
-    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
-    "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG"
-   ],
-   "reserves": [
-    "2915018662134",
-    "347648584170"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
    "pool": "CBNPFXQT7BMMAZSCAP4Z3VWBXMSFRDRUFABPABPIKPGHGN7IHV3J2MD3",
    "kind": "concentrated",
    "covered": false,
@@ -2287,14 +2353,38 @@
     "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG"
    ],
    "reserves": [
-    "665529275031",
-    "164400167672"
+    "691585712652",
+    "161303534131"
    ],
    "killedSwap": false,
    "killedDeposit": false,
    "pegged": false,
    "driftBps": null,
    "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
+   "pool": "CAC3AUH3A3ZCABCOPDCXVJXSIL57WHAPGUPTKAOMSNFLAVE7CPPGNGZB",
+   "kind": "constant_product",
+   "covered": true,
+   "tokens": [
+    "CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA",
+    "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG"
+   ],
+   "reserves": [
+    "2919878122130",
+    "347070871887"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
    "screen": {
     "pass": true,
     "reasons": [],
@@ -2335,14 +2425,38 @@
     "CCCRWH6Q3FNP3I2I57BDLM5AFAT7O6OF6GKQOC6SSJNDAVRZ57SPHGU2"
    ],
    "reserves": [
-    "138465346218423",
-    "18495138729"
+    "139029267473493",
+    "18387168257"
    ],
    "killedSwap": false,
    "killedDeposit": false,
    "pegged": false,
    "driftBps": null,
    "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
+   "pool": "CA6GAFOJCW4MGQQBUCQUSA3CLIH25G4SNKB2JHYKZCVWZTNW5VXMSC4O",
+   "kind": "constant_product",
+   "covered": true,
+   "tokens": [
+    "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
+    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+   ],
+   "reserves": [
+    "9366289627973209",
+    "1796557543283"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
    "screen": {
     "pass": true,
     "reasons": [],
@@ -2375,30 +2489,6 @@
    "rewarded": true
   },
   {
-   "pool": "CA6GAFOJCW4MGQQBUCQUSA3CLIH25G4SNKB2JHYKZCVWZTNW5VXMSC4O",
-   "kind": "constant_product",
-   "covered": true,
-   "tokens": [
-    "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
-    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
-   ],
-   "reserves": [
-    "9364708865495692",
-    "1796677658299"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ba2e2579b70bb3bf1df0ce47908b4c490bb17a926d3836fd5fc033e598b556b5",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
    "pool": "CBRUQ7I6C6OGHMDYWD6XQUZFB6KJ3LLPNE34EPKSPFZ2YMBJ2GIWYYZ7",
    "kind": "concentrated",
    "covered": false,
@@ -2407,8 +2497,32 @@
     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
    ],
    "reserves": [
-    "1679210221206573",
-    "106141485596"
+    "1679192135879966",
+    "106138075804"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
+   "pool": "CD74JDJIRBMCKPI5LV5C4A7L4NIPCLJ3VOVYILFFXF3TSTALPOLY7CHC",
+   "kind": "concentrated",
+   "covered": false,
+   "tokens": [
+    "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
+    "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG"
+   ],
+   "reserves": [
+    "715093133802924",
+    "158989018246"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -2447,30 +2561,6 @@
    "rewarded": true
   },
   {
-   "pool": "CD74JDJIRBMCKPI5LV5C4A7L4NIPCLJ3VOVYILFFXF3TSTALPOLY7CHC",
-   "kind": "concentrated",
-   "covered": false,
-   "tokens": [
-    "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
-    "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG"
-   ],
-   "reserves": [
-    "716996265821155",
-    "158657035271"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
    "pool": "CCZC4HGM2BW7TIIS4KBDQEZX67DFZLOL6TZXGUGD6SJZS6IJ5JUAEZZR",
    "kind": "constant_product",
    "covered": true,
@@ -2495,30 +2585,6 @@
    "rewarded": true
   },
   {
-   "pool": "CCJHUCHZ2DC6MP7LMGQJYSENNTGIFWU4J4TCGFYYDLAC5LTD4YMF6HSQ",
-   "kind": "concentrated",
-   "covered": false,
-   "tokens": [
-    "CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF",
-    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
-   ],
-   "reserves": [
-    "394909819471",
-    "376650557904"
-   ],
-   "killedSwap": false,
-   "killedDeposit": false,
-   "pegged": false,
-   "driftBps": null,
-   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
-   "screen": {
-    "pass": true,
-    "reasons": [],
-    "warnings": []
-   },
-   "rewarded": true
-  },
-  {
    "pool": "CAU6D6VOQZ7RS76PIP7JJQR7O66WBIEPDMBVMYPJTVDU6KF67WJ65DXA",
    "kind": "stable",
    "covered": true,
@@ -2527,8 +2593,8 @@
     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
    ],
    "reserves": [
-    "20758927306908",
-    "8248802739306"
+    "20761020992481",
+    "8246710978605"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -2543,16 +2609,16 @@
    "rewarded": true
   },
   {
-   "pool": "CCV2X5THRWCT7HCGJU42DMOVYLAARVIPEDG2LQOVVA2WGONF2MZY2OX6",
+   "pool": "CCJHUCHZ2DC6MP7LMGQJYSENNTGIFWU4J4TCGFYYDLAC5LTD4YMF6HSQ",
    "kind": "concentrated",
    "covered": false,
    "tokens": [
-    "CB3YA656OYIHU57657I5KGSBRHE5I3OZU4VFC22PYAOANFZHEWNYGAGP",
+    "CBSJZEIO5C7KC2SF3MKSNXXJSW5G3VTNBX4ATMKUI3B2MR4JKM4R26YF",
     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
    ],
    "reserves": [
-    "49023380188",
-    "48029092273"
+    "394909819471",
+    "376650557904"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -2591,16 +2657,16 @@
    "rewarded": true
   },
   {
-   "pool": "CAPIOQNULTKVYOJT6X2W2XKGNIVUWZDY72Y42YG6HQKJ7DU7YTHIDQYX",
+   "pool": "CCV2X5THRWCT7HCGJU42DMOVYLAARVIPEDG2LQOVVA2WGONF2MZY2OX6",
    "kind": "concentrated",
    "covered": false,
    "tokens": [
-    "CCCRWH6Q3FNP3I2I57BDLM5AFAT7O6OF6GKQOC6SSJNDAVRZ57SPHGU2",
+    "CB3YA656OYIHU57657I5KGSBRHE5I3OZU4VFC22PYAOANFZHEWNYGAGP",
     "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
    ],
    "reserves": [
-    "430079049350",
-    "1904858849210"
+    "49023380188",
+    "48029092273"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -2639,6 +2705,30 @@
    "rewarded": true
   },
   {
+   "pool": "CAPIOQNULTKVYOJT6X2W2XKGNIVUWZDY72Y42YG6HQKJ7DU7YTHIDQYX",
+   "kind": "concentrated",
+   "covered": false,
+   "tokens": [
+    "CCCRWH6Q3FNP3I2I57BDLM5AFAT7O6OF6GKQOC6SSJNDAVRZ57SPHGU2",
+    "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+   ],
+   "reserves": [
+    "430079049350",
+    "1904858849210"
+   ],
+   "killedSwap": false,
+   "killedDeposit": false,
+   "pegged": false,
+   "driftBps": null,
+   "wasm": "ea1bcc8e68fded8838af05c9cac5de109f2cce30a318b706521855ca3bf3b17a",
+   "screen": {
+    "pass": true,
+    "reasons": [],
+    "warnings": []
+   },
+   "rewarded": true
+  },
+  {
    "pool": "CBV6LZABOAJRXHLIEKILTWBPC2AXLYVR4CGGPKZQ3PWJ5QFTPIWSWGWQ",
    "kind": "concentrated",
    "covered": false,
@@ -2647,8 +2737,8 @@
     "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG"
    ],
    "reserves": [
-    "200243770204",
-    "907553824933"
+    "196794664130",
+    "911036321707"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -2671,13 +2761,13 @@
     "CDFZUVS5YNLXU7VENKOUDEOHCJGKQNVUBWD7KMN6E7ZROKPYPFLRUJFG"
    ],
    "reserves": [
-    "11853803197",
-    "111609091546"
+    "11502619287",
+    "111963702794"
    ],
    "killedSwap": false,
    "killedDeposit": false,
    "pegged": true,
-   "driftBps": 78,
+   "driftBps": 84,
    "wasm": "616d95d8dd8ffde2d9697c930fac25dee9a06aff52dfad1c9411c682c41693ea",
    "screen": {
     "pass": true,
@@ -2719,8 +2809,8 @@
     "CDOFW7HNKLUZRLFZST4EW7V3AV4JI5IHMT6BPXXSY2IEFZ4NE5TWU2P4"
    ],
    "reserves": [
-    "2527995917361",
-    "3911722230132"
+    "2527994739121",
+    "3911723408802"
    ],
    "killedSwap": false,
    "killedDeposit": false,
@@ -2767,8 +2857,8 @@
     "CDTKPWPLOURQA2SGTKTUQOWRCBZEORB4BWBOMJ3D3ZTQQSGE5F6JBQLV"
    ],
    "reserves": [
-    "4472690491",
-    "4211266780"
+    "4484368453",
+    "4200661668"
    ],
    "killedSwap": false,
    "killedDeposit": false,

@@ -48,6 +48,7 @@ export const WARNING: Record<string, string> = {
   upgradeable: "The vault's admin can replace its code",
   backstop_thin: "The backstop is worth less than 5% of what the pool has lent out",
   backstop_unread: "The backstop's size could not be read",
+  pool_clawback: "The pool's code has clawback and forced-withdrawal calls",
 };
 
 export const RULE: Record<string, { name: string; unit: "bps" | "raw" | "none"; what: string }> = {

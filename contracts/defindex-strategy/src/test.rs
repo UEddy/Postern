@@ -94,6 +94,9 @@ pub fn world<'a>() -> W<'a> {
     );
     let init: Vec<Val> = vec![&env, vault.into_val(&env)];
     let strategy = env.register(PosternStrategy, (usdc.clone(), init));
+    // a keeper's regular check: deposits through DeFindex go out on the
+    // last recent reading of the rules
+    PosternVaultClient::new(&env, &vault).poke(&admin);
     W {
         vault: PosternVaultClient::new(&env, &vault),
         strategy: PosternStrategyClient::new(&env, &strategy),
@@ -209,6 +212,35 @@ fn harvest_triggers_the_exit_and_pays_the_keeper_bounty() {
     assert!(bounty > 0 && bounty <= 25 * ONE, "bounty {}", bounty);
     assert_eq!(TokenClient::new(&w.env, &w.usdc).balance(&w.strategy.address), 0);
     assert_eq!(w.vault.receipt_count(), 1);
+}
+
+#[test]
+fn the_bounty_goes_to_the_harvester_who_made_the_exit() {
+    let w = world();
+    let d = mint(&w, 1_000 * ONE);
+    w.strategy.deposit(&(1_000 * ONE), &d);
+    let first = Address::generate(&w.env);
+    let later = Address::generate(&w.env);
+    backstop_run_and_exit(&w, &first);
+    // a different harvester settles it; the one who made the exit is paid
+    advance(&w, 3);
+    w.strategy.harvest(&later, &None);
+    let t = TokenClient::new(&w.env, &w.usdc);
+    assert!(t.balance(&first) > 0);
+    assert_eq!(t.balance(&later), 0);
+    assert_eq!(t.balance(&w.strategy.address), 0);
+}
+
+#[test]
+fn without_a_recent_reading_a_deposit_waits_in_postern() {
+    let w = world();
+    advance(&w, 61);
+    let d = mint(&w, 1_000 * ONE);
+    w.strategy.deposit(&(1_000 * ONE), &d);
+    assert_eq!(w.vault.idle(), 1_000 * ONE);
+    // a keeper reads the rules and puts it to work
+    w.vault.deploy_idle();
+    assert_eq!(w.vault.idle(), 0);
 }
 
 #[test]

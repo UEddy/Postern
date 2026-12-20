@@ -1,0 +1,88 @@
+{
+  "network": "testnet",
+  "created": "2026-12-20T10:51:56.878Z",
+  "upshift_wasm": "4b3d9f6b09f7127b0ce81b0ce9d8428f3f960e4e3ce13c11c1cbb446cccc9e73",
+  "contracts": {
+    "upshift_vault": "CDNJC7U4S3DDTJPZ7UHTAHRZUDJ5KCEB67QMZUAGFYCSHQYPN6CR2MQ2",
+    "vault": "CBVZVNEZEMRBXSOYGCI3NMVMVS3YQWFJPDSALQRTIOOKYHBPSQGAMMGE",
+    "upshift_adapter": "CBNFIOMPXJSRHLXVGNBTQKCJ32B77WKFOYUCFQTJV43OVS4KZUC7DRWE"
+  },
+  "receipt_0": {
+    "rule": [
+      "admin"
+    ],
+    "position_out": "5000000000",
+    "bounty": "5000000"
+  },
+  "key_transactions": {
+    "alice_deposit": "6eecd2b612e80f78b51abf8e4f134bd26971fa94be58374e6a2d8a1e1b08c545",
+    "propose_admin": "7f38f9f64b1f43c49ca81718f9446d31af35fd415136f595c3170611aa1e4a64",
+    "poke_1_exit": "56e16903aabadaa52c3784805437db5707eccdaf686ff502e3f06ac362ac873f",
+    "bounty_paid": "c1d062547b719fae2f76e5ded513eae2cb9ff4b4cdccb6530e5979ab9012e55a",
+    "alice_withdraw": "d7552c990e12841b08463fbc6e7e98f2549dfd4773ff0452cc51885355786889"
+  },
+  "bounty_paid_units": "5000000",
+  "alice_withdrew_units": "4994999001",
+  "transactions": [
+    {
+      "step": "dUSDC trustline",
+      "hash": "3745e5d7770cb302e62291e885ce9c0972e1e2c9d653cf25b7146ca4338cf7dc"
+    },
+    {
+      "step": "dUSDC trustline",
+      "hash": "1b2de8da40159a5be6bbf812778d11d8257e64d2f3ee8ac236ebb0a65e458704"
+    },
+    {
+      "step": "claim 1,000 dUSDC from the demo faucet",
+      "hash": "cc9e1ce61e93c5f5c277adc228280ef522b62a00b4e540509e7362ee8648ce3b"
+    },
+    {
+      "step": "upload Upshift vault Wasm (Gami Labs earnUSDC build)",
+      "hash": "c7a2042ef9d285223ca699b4c9f8b688d211b39da1b8c4de8da61d80999c4424"
+    },
+    {
+      "step": "deploy Upshift vault",
+      "hash": "db57a29d12be93ade611a7432850ef2fb707f4d6b8a43c9e80ceb39a0751768d"
+    },
+    {
+      "step": "Upshift admin sets the operator",
+      "hash": "0b706491e981358cb908e6fefb629c892f67cf8bdd30feeede7b514587e357da"
+    },
+    {
+      "step": "upload vault",
+      "hash": "706ff33a8a9a247a3dcc8fb41348716e79a15ff1de9a21608d492d8b582c84e0"
+    },
+    {
+      "step": "upload Upshift adapter",
+      "hash": "a88a86e8e5ca28d3c4151f20fcac5f20a8e2cd3931d0b431e3eab25b81356da6"
+    },
+    {
+      "step": "deploy Upshift adapter",
+      "hash": "efe232c4509bb14cb16402e3687a3f2a0ab9468776375925fceca91e02ab4298"
+    },
+    {
+      "step": "deploy Postern vault",
+      "hash": "4028accdb1443d0e2c493debb202aee0ae1b3dc841e898666832b04ee95de177"
+    },
+    {
+      "step": "Alice deposits 500 dUSDC",
+      "hash": "6eecd2b612e80f78b51abf8e4f134bd26971fa94be58374e6a2d8a1e1b08c545"
+    },
+    {
+      "step": "Upshift admin proposes a new admin",
+      "hash": "7f38f9f64b1f43c49ca81718f9446d31af35fd415136f595c3170611aa1e4a64"
+    },
+    {
+      "step": "keeper poke 1 (exit)",
+      "hash": "56e16903aabadaa52c3784805437db5707eccdaf686ff502e3f06ac362ac873f"
+    },
+    {
+      "step": "keeper poke 2 (bounty settles)",
+      "hash": "c1d062547b719fae2f76e5ded513eae2cb9ff4b4cdccb6530e5979ab9012e55a"
+    },
+    {
+      "step": "Alice withdraws everything",
+      "hash": "d7552c990e12841b08463fbc6e7e98f2549dfd4773ff0452cc51885355786889"
+    }
+  ]
+}

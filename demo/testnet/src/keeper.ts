@@ -6,6 +6,11 @@
 //     exit bounty;
 //   - once an exited or staged adapter has been quiet for the tier's
 //     `reopen_ledgers`, it reopens it, which puts idle money back to work;
+//   - it pokes at least every half `max_gap_ledgers` even when quiet, so a
+//     deposit that arrives through DeFindex (`deposit_light`) has a recent
+//     reading of the rules to go out on;
+//   - when money waits in the vault and a simulation shows `deploy_idle`
+//     would put some to work, it calls it;
 //   - once an hour it calls `update`, so drain readings and price references
 //     keep moving.
 // Calls that would do nothing are skipped, so a quiet vault costs nothing.
@@ -42,15 +47,21 @@ function vaults(): string[] {
 const stamp = () => new Date().toISOString().slice(11, 19);
 const say = (s: string) => console.log(`${stamp()}  ${s}`);
 
-async function round(k: Keypair, vault: string, lastUpdate: Map<string, number>) {
+async function round(k: Keypair, vault: string, lastUpdate: Map<string, number>, lastPoke: Map<string, number>) {
   const me = k.publicKey();
   const [views, tier] = await Promise.all([N.view(me, vault, spec, "adapters"), N.view(me, vault, spec, "tier")]);
   const ledger = (await N.server.getLatestLedger()).sequence;
   const firing = views.some((a: any) => !a.readable || a.signals.length > 0);
   const quietUnclocked = views.some((a: any) => a.status !== ST_OPEN && a.signals.length === 0 && a.clear_since === 0);
-  if (firing || quietUnclocked) {
+  const stale = ledger - (lastPoke.get(vault) ?? 0) >= Number(tier.max_gap_ledgers) / 2;
+  if (firing || quietUnclocked || stale) {
     const r = await N.call(k, vault, spec, "poke", { caller: me }, `poke ${vault.slice(0, 6)}`);
+    lastPoke.set(vault, r.ledger ?? ledger);
     say(`${vault.slice(0, 8)} poke: ${r.ret} exit(s)  (tx ${r.hash})`);
+  }
+  if (BigInt(await N.view(me, vault, spec, "idle")) > 0n && BigInt(await N.view(me, vault, spec, "deploy_idle")) > 0n) {
+    const r = await N.call(k, vault, spec, "deploy_idle", {}, `deploy_idle ${vault.slice(0, 6)}`);
+    say(`${vault.slice(0, 8)} put ${r.ret} idle units to work  (tx ${r.hash})`);
   }
   for (let i = 0; i < views.length; i++) {
     const a = views[i];
@@ -82,10 +93,11 @@ async function main() {
   const rounds = Number(process.env.POSTERN_KEEPER_ROUNDS ?? 0);
   say(`keeper ${k.publicKey()} watching ${list.length} vault(s) every ${seconds}s`);
   const lastUpdate = new Map<string, number>();
+  const lastPoke = new Map<string, number>();
   for (let n = 1; rounds === 0 || n <= rounds; n++) {
     for (const v of list) {
       try {
-        await round(k, v, lastUpdate);
+        await round(k, v, lastUpdate, lastPoke);
       } catch (e: any) {
         say(`${v.slice(0, 8)} round failed: ${String(e.message ?? e).slice(0, 120)}`);
       }

@@ -11,8 +11,9 @@
 //! tracks them per depositor (`from`, usually a DeFindex vault), so several
 //! DeFindex vaults can share one strategy. Balances are reported in the
 //! underlying asset, as the trait requires. `harvest` asks Postern to check
-//! its rules (`poke`) and passes any exit bounty to the caller, so a DeFindex
-//! keeper that harvests also keeps the exit layer awake.
+//! its rules (`poke_for`), and any exit bounty is held for the harvester and
+//! paid to them by Postern, so a DeFindex keeper that harvests also keeps the
+//! exit layer awake.
 #![no_std]
 
 use postern_shared::math;
@@ -27,9 +28,9 @@ use soroban_sdk::{
 #[contractclient(name = "PosternClient")]
 pub trait Postern {
     fn underlying(env: Env) -> Address;
-    fn deposit(env: Env, from: Address, amount: i128) -> i128;
+    fn deposit_light(env: Env, from: Address, amount: i128) -> i128;
     fn withdraw(env: Env, owner: Address, shares: i128) -> i128;
-    fn poke(env: Env, caller: Address) -> u32;
+    fn poke_for(env: Env, caller: Address, pay_to: Address) -> u32;
     fn shares(env: Env, user: Address) -> i128;
     fn value_of(env: Env, user: Address) -> i128;
 }
@@ -184,7 +185,11 @@ impl PosternStrategy {
                 sub_invocations: Vec::new(&env),
             }),
         ]);
-        let minted = PosternClient::new(&env, &v).deposit(&me, &amount);
+        // A DeFindex deposit or rebalance runs inside DeFindex's own
+        // transaction, where reading every adapter's rules again would pass
+        // Soroban's budget: Postern uses its last recent poke instead, and
+        // keeps the money waiting if there is none.
+        let minted = PosternClient::new(&env, &v).deposit_light(&me, &amount);
 
         set_shares(
             &env,
@@ -210,21 +215,16 @@ impl PosternStrategy {
         Ok(value_of_shares(&env, shares_of(&env, &from)))
     }
 
-    /// Ask Postern to check its rules. Any exit bounty goes to `from`.
+    /// Ask Postern to check its rules. The bounty for any exit this call
+    /// makes is held by Postern for `from` and paid to `from` directly once
+    /// the danger has lasted, so the strategy never holds it and no later
+    /// harvester can take it. The strategy itself harvests nothing, so the
+    /// event's `amount` is 0.
     pub fn harvest(env: Env, from: Address, _data: Option<Bytes>) -> Result<(), StrategyError> {
         from.require_auth();
         bump(&env);
         let me = env.current_contract_address();
-        let t = token::Client::new(&env, &asset(&env)?);
-        PosternClient::new(&env, &vault(&env)?).poke(&me);
-        // The strategy holds no asset between calls (deposits go straight
-        // into Postern, withdrawals straight out), so all it holds now is
-        // exit bounty that Postern paid it: in this poke, or in one someone
-        // else made after its hold. Pass all of it to the harvester.
-        let bounty = t.balance(&me);
-        if bounty > 0 {
-            t.transfer(&me, &from, &bounty);
-        }
+        PosternClient::new(&env, &vault(&env)?).poke_for(&me, &from);
         let pps = if total(&env) > 0 {
             math::mul_div_floor(&env, value_of_shares(&env, total(&env)), SCALAR, total(&env))
         } else {
@@ -234,7 +234,7 @@ impl PosternStrategy {
             &env,
             symbol_short!("harvest"),
             HarvestEvent {
-                amount: bounty,
+                amount: 0,
                 from,
                 price_per_share: pps,
             },

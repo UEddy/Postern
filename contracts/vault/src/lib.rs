@@ -164,9 +164,34 @@ impl PosternVault {
     // ---------------------------------------------------------------
 
     /// Deposit `amount` of underlying. Returns the shares minted. The amount
-    /// goes to open adapters that pass their screen and fire no rule; the rest
-    /// waits in the vault.
+    /// goes to open adapters that pass their screen and fire no rule when
+    /// read now, in this call; the rest waits in the vault.
     pub fn deposit(env: Env, from: Address, amount: i128) -> i128 {
+        Self::take_deposit(&env, from, amount, true)
+    }
+
+    /// Deposit for callers that run inside another protocol's transaction,
+    /// such as the DeFindex strategy, where reading every adapter's rules
+    /// again would pass Soroban's per-transaction budget. Money goes only to
+    /// adapters whose rules a poke read within `max_gap_ledgers` and found
+    /// quiet; otherwise it waits in the vault until `deploy_idle` or the next
+    /// `reopen`. Returns the shares minted.
+    pub fn deposit_light(env: Env, from: Address, amount: i128) -> i128 {
+        Self::take_deposit(&env, from, amount, false)
+    }
+
+    /// Put the vault's idle underlying to work, reading every adapter's rules
+    /// now. Permissionless; keepers call it after money waited. Returns the
+    /// amount that went out.
+    pub fn deploy_idle(env: Env) -> i128 {
+        st::bump_instance(&env);
+        let before = st::idle(&env);
+        Self::deploy(&env, before, true);
+        before - st::idle(&env)
+    }
+
+    fn take_deposit(env: &Env, from: Address, amount: i128, live: bool) -> i128 {
+        let env = env.clone();
         from.require_auth();
         st::bump_instance(&env);
         if amount <= 0 {
@@ -201,7 +226,7 @@ impl PosternVault {
         token::Client::new(&env, &st::underlying(&env)).transfer(&from, &me, &amount);
         st::set_idle(&env, st::idle(&env).checked_add(amount).expect("overflow"));
         Self::mint(&env, &from, shares);
-        Self::deploy(&env, amount);
+        Self::deploy(&env, amount, live);
         DepositEvent { from, amount, shares }.publish(&env);
         shares
     }
@@ -331,6 +356,20 @@ impl PosternVault {
     /// still reads true then. Returns the number of exits made.
     pub fn poke(env: Env, caller: Address) -> u32 {
         caller.require_auth();
+        Self::run_poke(&env, &caller)
+    }
+
+    /// `poke` for a contract that pokes on someone else's behalf, such as the
+    /// DeFindex strategy on a harvest: `caller` authorizes the call and any
+    /// bounty is held for, and paid to, `pay_to`.
+    pub fn poke_for(env: Env, caller: Address, pay_to: Address) -> u32 {
+        caller.require_auth();
+        Self::run_poke(&env, &pay_to)
+    }
+
+    fn run_poke(env: &Env, caller: &Address) -> u32 {
+        let env = env.clone();
+        let caller = caller.clone();
         st::bump_instance(&env);
         let tier = st::tier(&env);
         let adapters = st::adapters(&env);
@@ -418,7 +457,8 @@ impl PosternVault {
     }
 
     /// Reopen an adapter after every rule has stayed false for
-    /// `reopen_ledgers`, then put idle funds back to work.
+    /// `reopen_ledgers`, then put idle funds back to work on adapters a
+    /// recent poke found quiet.
     pub fn reopen(env: Env, index: u32) {
         st::bump_instance(&env);
         let adapters = st::adapters(&env);
@@ -451,8 +491,12 @@ impl PosternVault {
             ledger: now,
         }
         .publish(&env);
+        // This adapter was read just now and the others at the keeper's last
+        // poke: those readings stand in, as reading every adapter again here
+        // would pass Soroban's per-transaction budget. `deploy_idle` puts
+        // whatever is left to work on a live read.
         let idle = st::idle(&env);
-        Self::deploy(&env, idle);
+        Self::deploy(&env, idle, false);
     }
 
     /// Move every adapter's rate limited reference values. Permissionless.
@@ -501,13 +545,17 @@ impl PosternVault {
         Self::nav_or_panic(&env)
     }
 
-    /// Underlying value of `user`'s shares at the current NAV.
+    /// Underlying value of `user`'s shares at the current NAV, after the fee
+    /// on yield that the next deposit or withdrawal will charge, so it is what
+    /// a withdrawal of every share would pay now.
     pub fn value_of(env: Env, user: Address) -> i128 {
         let total = st::total_shares(&env);
         if total == 0 {
             return 0;
         }
-        math::mul_div_floor(&env, st::shares(&env, &user), Self::nav_or_panic(&env), total)
+        let nav = Self::nav_or_panic(&env);
+        let total = total + Self::fee_shares(&env, nav, total);
+        math::mul_div_floor(&env, st::shares(&env, &user), nav, total)
     }
 
     pub fn basket(env: Env) -> Vec<Address> {
@@ -705,8 +753,11 @@ impl PosternVault {
         // Move mode: only after a full exit that no shared-risk rule drove.
         let mut moved = 0;
         if sev >= SEV_FULL && tier.move_on_exit && !shared {
+            // The poke has just read this adapter and the ones before it;
+            // the rest stand on the last poke's reading. Reading them all
+            // again inside a poke would pass the per-transaction budget.
             let before = st::idle(env);
-            Self::deploy(env, got_under);
+            Self::deploy(env, got_under, false);
             moved = before - st::idle(env);
         }
 
@@ -765,7 +816,12 @@ impl PosternVault {
     /// own `room` (for example a cap sized to the pool's free liquidity).
     /// The amount is split evenly among adapters with room, and what one
     /// cannot take goes to the others, so no pool is filled first.
-    fn deploy(env: &Env, amount: i128) {
+    ///
+    /// With `live`, each adapter's rules are read now and any rule that reads
+    /// true keeps money out. Without it (`deposit_light`), the rules a poke
+    /// read within `max_gap_ledgers` stand in, and an adapter with no such
+    /// reading gets nothing.
+    fn deploy(env: &Env, amount: i128, live: bool) {
         if amount <= 0 {
             return;
         }
@@ -795,11 +851,10 @@ impl PosternVault {
         }
         let nav_cap = math::mul_div_floor(env, nav, tier.max_share_bps as i128, 10_000);
 
-        // Room per eligible adapter: open, no rule seen at the last poke
-        // (`poke` keeps the rules; reading them again here would push a
-        // deposit that arrives through another protocol, such as a DeFindex
-        // rebalance, over Soroban's per-transaction budget), and passing its
-        // entry screen now.
+        // Room per eligible adapter: open, no rule on hold since the last
+        // poke, no rule reading true now (or, without `live`, a quiet poke
+        // reading recent enough), and passing its entry screen now.
+        let now = env.ledger().sequence();
         let mut eligible: Vec<(Address, i128)> = Vec::new(env);
         for (i, a) in adapters.iter().enumerate() {
             let i = i as u32;
@@ -812,6 +867,14 @@ impl PosternVault {
                 None => continue,
             };
             let c = AdapterClient::new(env, &a);
+            let quiet = if live {
+                matches!(c.try_read_signals(), Ok(Ok(v)) if v.is_empty())
+            } else {
+                state.last_obs != 0 && now - state.last_obs <= tier.max_gap_ledgers
+            };
+            if !quiet {
+                continue;
+            }
             let screen_ok = c
                 .try_screen()
                 .ok()
@@ -933,21 +996,36 @@ impl PosternVault {
             return;
         }
         let pps = math::mul_div_floor(env, nav, SCALE, total);
+        if pps <= st::hwm(env) {
+            return;
+        }
+        let fee_shares = Self::fee_shares(env, nav, total);
+        if fee_shares > 0 {
+            Self::mint(env, &st::maintainer(env), fee_shares);
+        }
+        let new_total = st::total_shares(env);
+        st::set_hwm(env, math::mul_div_floor(env, nav, SCALE, new_total));
+    }
+
+    /// Shares the maintainer is owed for yield above the high water mark at
+    /// `nav`, not yet minted.
+    fn fee_shares(env: &Env, nav: i128, total: i128) -> i128 {
+        if total == 0 || nav <= 0 {
+            return 0;
+        }
+        let pps = math::mul_div_floor(env, nav, SCALE, total);
         let hwm = st::hwm(env);
         if pps <= hwm {
-            return;
+            return 0;
         }
         let tier = st::tier(env);
         let gain = math::mul_div_floor(env, pps - hwm, total, SCALE);
         let fee = math::mul_div_floor(env, gain, tier.fee_bps as i128, 10_000);
         if fee > 0 && fee < nav {
-            let fee_shares = math::mul_div_floor(env, fee, total, nav - fee);
-            if fee_shares > 0 {
-                Self::mint(env, &st::maintainer(env), fee_shares);
-            }
+            math::mul_div_floor(env, fee, total, nav - fee)
+        } else {
+            0
         }
-        let new_total = st::total_shares(env);
-        st::set_hwm(env, math::mul_div_floor(env, nav, SCALE, new_total));
     }
 
     fn mint(env: &Env, to: &Address, shares: i128) {

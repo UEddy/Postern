@@ -572,8 +572,10 @@ fn pool_leaving_active_is_a_full_exit_and_moves() {
     let keeper = Address::generate(&w.env);
     let u = user(&w, 10_000 * ONE);
     g.vault.deposit(&u, &(10_000 * ONE));
+    // a keeper's regular check, all quiet
+    g.vault.poke(&keeper);
     // the pool admin puts the pool on ice: only the admin can undo that, so
-    // the first poke leaves, with no hold
+    // the next poke leaves, with no hold
     pool::Client::new(&w.env, &p1).set_status(&2);
     assert_eq!(g.vault.poke(&keeper), 1);
     let r = g.vault.receipt(&0);
@@ -709,6 +711,8 @@ fn reopen_after_backstop_recovers() {
     advance(&w, 100);
     w.oracle.set_price(&w.xlm, &0_3000000);
     w.oracle.set_price(&w.usdc, &ONE);
+    // a keeper reads the pool, then reopens it: money goes back on that reading
+    g.vault.poke(&keeper);
     g.vault.reopen(&0);
     assert_eq!(g.vault.adapters().get_unchecked(0).status, ST_OPEN);
     assert!(adapter(&w, &g, 0).position_value() > 4_900 * ONE);

@@ -211,6 +211,16 @@ pub enum BlendAdapterError {
 
 const DAY: u32 = 17_280;
 
+/// Pool builds whose code has `clawback(asset, from, amount)` and
+/// `force_withdrawal(user, asset)` calls: BLNT V3 (Wasm 0e4f8f45..., read
+/// from the mainnet pools CACSQWCM... and CAUTPSQD... with
+/// `stellar contract fetch` and `stellar contract info interface`). Blend
+/// v2.1 has neither. A pool on one of these builds gets a warning.
+const CLAWBACK_CODES: [[u8; 32]; 1] = [[
+    0x0e, 0x4f, 0x8f, 0x45, 0xb9, 0x4e, 0x6b, 0x0d, 0x01, 0x7a, 0x49, 0x6a, 0xc5, 0x62, 0x0a, 0xd0, 0xe3, 0xf8, 0x66,
+    0x53, 0x3c, 0xf4, 0x5a, 0xcd, 0x2b, 0x07, 0x0b, 0xed, 0xda, 0x1e, 0x73, 0x56,
+]];
+
 #[contract]
 pub struct BlendAdapter;
 
@@ -453,8 +463,13 @@ impl BlendAdapter {
         }
 
         // (e) pinned code: only builds known not to be upgradeable
-        if !params.code_allow.is_empty() && !params.code_allow.contains(wasm_hash(&env, &pool_addr)) {
+        let code = wasm_hash(&env, &pool_addr);
+        if !params.code_allow.is_empty() && !params.code_allow.contains(code.clone()) {
             reasons.push_back(Symbol::new(&env, "code_not_pinned"));
+        }
+        // (f) code that can claw back or force out a deposit: a warning
+        if CLAWBACK_CODES.iter().any(|c| code.to_array() == *c) {
+            warnings.push_back(Symbol::new(&env, "pool_clawback"));
         }
         Screen {
             pass: reasons.is_empty(),
