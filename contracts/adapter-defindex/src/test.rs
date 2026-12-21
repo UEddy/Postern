@@ -59,6 +59,7 @@ struct W<'a> {
     usdc: Address,
     dfx: Address,
     strategy: Address,
+    pool: Address,
     vault: PosternVaultClient<'a>,
     adapter: DefindexAdapterClient<'a>,
     keeper: Address,
@@ -80,7 +81,7 @@ fn world<'a>() -> W<'a> {
     let router = Address::generate(&env);
     let init: Vec<Val> = vec![
         &env,
-        pool.into_val(&env),
+        pool.clone().into_val(&env),
         blend.blnd.into_val(&env),
         router.into_val(&env),
         ONE.into_val(&env),
@@ -111,6 +112,9 @@ fn world<'a>() -> W<'a> {
     let dfx = env.register(VAULT, (assets, roles, 0u32, admin.clone(), 0u32, router, ns, true));
 
     let vault = Address::generate(&env);
+    // the look-through: the strategy supplies this Blend pool
+    let mut pools: Map<Address, Address> = Map::new(&env);
+    pools.set(strategy.clone(), pool.clone());
     let adapter = env.register(
         DefindexAdapter,
         (
@@ -120,6 +124,7 @@ fn world<'a>() -> W<'a> {
                 pps_drop_bps: 200,
                 idle_min_bps: 0,
                 slippage_bps: 50,
+                pools,
             },
         ),
     );
@@ -155,6 +160,7 @@ fn world<'a>() -> W<'a> {
         usdc,
         dfx,
         strategy,
+        pool,
         env,
     }
 }
@@ -243,8 +249,70 @@ fn env_adapter_with_idle_min<'a>(w: &W<'a>, bps: u32) -> DefindexAdapterClient<'
                 pps_drop_bps: 200,
                 idle_min_bps: bps,
                 slippage_bps: 50,
+                pools: Map::new(&w.env),
             },
         ),
     );
     DefindexAdapterClient::new(&w.env, &a)
+}
+
+/// The Blend pool's admin puts it on ice (status 2).
+fn pool_on_ice(w: &W) {
+    kit::pool::Client::new(&w.env, &w.pool).set_status(&2);
+}
+
+#[test]
+fn pool_behind_a_funded_strategy_leaving_active_is_an_exit() {
+    let w = world();
+    fund(&w, 1_000 * ONE);
+    invest(&w, 900 * ONE);
+    pool_on_ice(&w);
+    // the admin set it (an even status): firm, so the first poke exits
+    assert!(has(&w, "strategy_pool", SEV_FIRM));
+    let sc = w.adapter.screen();
+    assert!(!sc.pass);
+    assert!(sc.reasons.contains(Symbol::new(&w.env, "strategy_pool_not_active")));
+    assert_eq!(w.vault.poke(&w.keeper), 1);
+    assert_eq!(w.vault.adapters().get_unchecked(0).status, ST_EXITED);
+    let r = w.vault.receipt(&0);
+    assert!(r.position_out >= 999 * ONE - 2_000, "out {}", r.position_out);
+}
+
+#[test]
+fn pool_behind_an_empty_strategy_only_warns() {
+    let w = world();
+    fund(&w, 1_000 * ONE);
+    // nothing invested: the strategy holds no money
+    pool_on_ice(&w);
+    assert!(!w
+        .adapter
+        .read_signals()
+        .iter()
+        .any(|s| s.rule == Symbol::new(&w.env, "strategy_pool")));
+    let sc = w.adapter.screen();
+    assert!(sc.pass);
+    assert!(sc
+        .warnings
+        .contains(Symbol::new(&w.env, "empty_strategy_pool_not_active")));
+}
+
+#[test]
+#[should_panic]
+fn a_pool_listed_for_a_strategy_the_vault_does_not_have_is_refused() {
+    let w = world();
+    let mut pools: Map<Address, Address> = Map::new(&w.env);
+    pools.set(Address::generate(&w.env), w.pool.clone());
+    w.env.register(
+        DefindexAdapter,
+        (
+            Address::generate(&w.env),
+            w.dfx.clone(),
+            DfxParams {
+                pps_drop_bps: 200,
+                idle_min_bps: 0,
+                slippage_bps: 50,
+                pools,
+            },
+        ),
+    );
 }

@@ -8,7 +8,7 @@ import { Chain, asAddr, big } from "../src/lib/chain.ts";
 import { readBlend } from "../src/lib/rules/blend.ts";
 import { readAquaPool } from "../src/lib/rules/aquarius.ts";
 import { readPair } from "../src/lib/rules/soroswap.ts";
-import { readDefindex } from "../src/lib/rules/defindex.ts";
+import { poolsParam, readDefindex } from "../src/lib/rules/defindex.ts";
 import { readUpshift } from "../src/lib/rules/upshift.ts";
 import { keepDemoPricesFresh } from "../src/lib/vault.ts";
 
@@ -88,13 +88,19 @@ if (dep.contracts.adapter_soroswap) {
   check("soroswap", adapterSide, page);
 }
 
-// DeFindex: the DeFindex vault that holds Postern as a strategy.
-if (dep.defindex?.contracts?.postern_defindex_adapter) {
-  const adapter = dep.defindex.contracts.postern_defindex_adapter;
-  const a = norm(await chain.view<any>(adapter, "screen"));
-  const signals = (await chain.view<any[]>(adapter, "read_signals")) ?? [];
+// DeFindex: the DeFindex vault that holds Postern as a strategy, watched by
+// the current build's adapter (deployments/defindex-adapter-testnet.json),
+// with the same look-through list the adapter was given.
+const dfxFile = new URL("../../deployments/defindex-adapter-testnet.json", import.meta.url);
+const dfxDep = existsSync(dfxFile) ? JSON.parse(readFileSync(dfxFile, "utf8")) : null;
+const dfxAdapter = dfxDep?.adapter ?? dep.defindex?.contracts?.postern_defindex_adapter;
+if (dfxAdapter) {
+  const vault = dfxDep?.defindex_vault ?? dep.defindex.contracts.defindex_vault;
+  const a = norm(await chain.view<any>(dfxAdapter, "screen"));
+  const signals = (await chain.view<any[]>(dfxAdapter, "read_signals")) ?? [];
   const firing = signals.some((x: any) => String(x.rule) === "issuer_freeze");
-  const page = withoutFreeze((await readDefindex(chain, dep.defindex.contracts.defindex_vault)).screen, firing);
+  const pools = poolsParam((await chain.instance(dfxAdapter)).storage.get("Params")?.pools);
+  const page = withoutFreeze((await readDefindex(chain, vault, pools)).screen, firing);
   check("defindex", a, page);
 }
 

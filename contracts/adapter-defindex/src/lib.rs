@@ -15,6 +15,17 @@
 //! * `wasm`: the vault's code changed (`upgrade`). Full.
 //! * `idle`: the vault's idle share of the asset fell below a set line, so a
 //!   withdraw must unwind strategies. Slow.
+//! * `strategy_pool`: a strategy that holds money supplies a Blend-interface
+//!   pool (listed in `pools` at deploy) that has left Active. Full; firm when
+//!   the pool admin set the status (an even status), as in the Blend adapter.
+//!
+//! Look-through: a DeFindex strategy keeps its pool in its own storage, which
+//! another contract cannot read, so the deployer lists each strategy's pool in
+//! `pools` (read off chain from the strategy's `Config`). The constructor
+//! refuses a key that is not one of the vault's strategies, and DeFindex fixes
+//! a vault's strategies when the vault is created. The screen fails a vault
+//! whose money sits in a listed pool that is not Active, and warns when only an
+//! empty strategy points at one.
 #![no_std]
 #![allow(clippy::inconsistent_digit_grouping, clippy::zero_prefixed_literal)]
 
@@ -25,8 +36,15 @@ use postern_shared::{math, ExitOut, Screen, Signal, BPS, SEV_FIRM, SEV_FULL, SEV
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contractclient, contracterror, contractimpl, contracttype, panic_with_error, token, vec, Address, BytesN,
-    Env, Executable, IntoVal, String, Symbol, Val, Vec,
+    Env, Executable, IntoVal, Map, String, Symbol, Val, Vec,
 };
+
+/// The Blend v2 pool interface (vendored Blend Wasm), for the status of the
+/// pools behind the vault's strategies.
+#[allow(clippy::too_many_arguments)]
+pub mod pool {
+    soroban_sdk::contractimport!(file = "../../vendor/blend/pool.wasm");
+}
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -85,6 +103,9 @@ pub struct DfxParams {
     pub idle_min_bps: u32,
     /// Accepted shortfall on withdraw against the quoted amount, in bps.
     pub slippage_bps: u32,
+    /// Strategy address to the Blend-interface pool it supplies, for the
+    /// look-through. Empty means no look-through.
+    pub pools: Map<Address, Address>,
 }
 
 #[contracttype]
@@ -152,6 +173,13 @@ impl DefindexAdapter {
         if assets.len() != 1 {
             panic_with_error!(&env, DfxAdapterError::NotSingleAsset);
         }
+        // every listed strategy must be one of the vault's own
+        let strategies = assets.get_unchecked(0).strategies;
+        for st in params.pools.keys().iter() {
+            if !strategies.iter().any(|x| x.address == st) {
+                panic_with_error!(&env, DfxAdapterError::BadConfig);
+            }
+        }
         let unit = 10i128.checked_pow(v.decimals()).expect("overflow");
         let s = env.storage().instance();
         s.set(&Key::Owner, &owner);
@@ -199,6 +227,13 @@ impl DefindexAdapter {
         if wasm_hash(&env, &vault) == BytesN::from_array(&env, &[0; 32]) {
             reasons.push_back(Symbol::new(&env, "no_code"));
         }
+        let (funded, idle) = Self::pools_not_active(&env, &v);
+        if !funded.is_empty() {
+            reasons.push_back(Symbol::new(&env, "strategy_pool_not_active"));
+        }
+        if !idle.is_empty() {
+            warnings.push_back(Symbol::new(&env, "empty_strategy_pool_not_active"));
+        }
         warnings.push_back(Symbol::new(&env, "withdraw_needs_strategy_unwind"));
         Screen {
             pass: reasons.is_empty(),
@@ -233,6 +268,13 @@ impl DefindexAdapter {
         }
         if paused > 0 {
             out.push_back(sig(&env, "strategy_paused", SEV_FIRM, paused, 0));
+        }
+
+        // a pool behind a strategy that holds money left Active
+        let (funded, _) = Self::pools_not_active(&env, &v);
+        if let Some(worst) = funded.iter().max() {
+            let sev = if worst.is_multiple_of(2) { SEV_FIRM } else { SEV_FULL };
+            out.push_back(sig(&env, "strategy_pool", sev, worst as i128, 1));
         }
 
         let m: Address = get(&env, Key::Manager);
@@ -375,6 +417,39 @@ impl DefindexAdapter {
     fn client(env: &Env) -> DfxVaultClient<'_> {
         let vault: Address = get(env, Key::Vault);
         DfxVaultClient::new(env, &vault)
+    }
+
+    /// Statuses of listed pools that are not Active: those behind a strategy
+    /// that holds money, then those behind an empty one. A pool that cannot be
+    /// read counts as not Active (status 0 is never returned for it).
+    fn pools_not_active(env: &Env, v: &DfxVaultClient) -> (Vec<u32>, Vec<u32>) {
+        let params: DfxParams = get(env, Key::Params);
+        let mut funded = Vec::new(env);
+        let mut idle = Vec::new(env);
+        if params.pools.is_empty() {
+            return (funded, idle);
+        }
+        let mut held: Map<Address, i128> = Map::new(env);
+        if let Some(f) = v.fetch_total_managed_funds().first() {
+            for a in f.strategy_allocations.iter() {
+                held.set(a.strategy_address.clone(), a.amount);
+            }
+        }
+        for (st, p) in params.pools.iter() {
+            let status = match pool::Client::new(env, &p).try_get_config() {
+                Ok(Ok(cfg)) => cfg.status,
+                // unreadable: treated as frozen by its admin, the worst case
+                _ => 4,
+            };
+            if status > 1 {
+                if held.get(st).unwrap_or(0) > 0 {
+                    funded.push_back(status);
+                } else {
+                    idle.push_back(status);
+                }
+            }
+        }
+        (funded, idle)
     }
 
     fn pps(_env: &Env, v: &DfxVaultClient, unit: i128) -> i128 {

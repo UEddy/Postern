@@ -4,9 +4,12 @@
 // `screen` by simulation, for free.
 //
 //   * Blend: Fixed v2.1 (USDC reserve), with the Conservative tier's rules;
-//   * DeFindex: the Meru, Meru Earn USDC and Vaquita USDC vaults (the three
-//     largest single-asset USDC vaults that pass the entry screen at ledger
-//     66,094,726);
+//   * DeFindex: the Meru, Meru Earn USDC and Vaquita USDC vaults, three of
+//     the largest single-asset USDC vaults, each with the pool behind every
+//     strategy read from the strategy's own storage. At ledger 66,110,489
+//     only Meru Earn USDC passes the screen: the Meru and Vaquita vaults keep
+//     their money in Blend's Fixed V2 pool, on ice, so their adapters start
+//     with `strategy_pool` firing, which is what watching them is for;
 //   * Upshift: Gami Labs earnUSDC.
 //
 // The adapters' owner is the deploying account. Nothing here can move
@@ -79,14 +82,18 @@ const blendParams = {
   drain_slow_bps: 1_500, drain_full_bps: 3_000, backstop_min_bps: 500, code_allow: [Buffer.from(M.BLEND_POOL_BUILD, "hex")],
 };
 const dfxParams = { pps_drop_bps: 200, idle_min_bps: 0, slippage_bps: 50 };
+// The look-through list for each DeFindex vault: strategy to the Blend-interface
+// pool it supplies, read from each strategy's own `Config` just before deploying.
+const POOLS: Record<string, Map<string, string>> = {};
 const upshiftParams = { pps_drop_bps: 200, idle_cover_bps: 5_000, allow_upgrade: true };
 
 type Plan = { name: string; wasm: keyof typeof W; target: string; args: (owner: string) => object };
+const dfx = (vault: string) => (owner: string) => ({ owner, vault, params: { ...dfxParams, pools: POOLS[vault] ?? new Map() } });
 const PLAN: Plan[] = [
   { name: "Blend Fixed v2.1", wasm: "blend", target: M.FIXED_V2_1, args: (owner) => ({ owner, pool: M.FIXED_V2_1, asset: M.USDC, backstop: M.FIXED_V2_1_BACKSTOP, params: blendParams }) },
-  { name: "DeFindex Meru", wasm: "defindex", target: M.DFX_MERU, args: (owner) => ({ owner, vault: M.DFX_MERU, params: dfxParams }) },
-  { name: "DeFindex Meru Earn USDC", wasm: "defindex", target: M.DFX_MERU_EARN, args: (owner) => ({ owner, vault: M.DFX_MERU_EARN, params: dfxParams }) },
-  { name: "DeFindex Vaquita USDC", wasm: "defindex", target: M.DFX_VAQUITA, args: (owner) => ({ owner, vault: M.DFX_VAQUITA, params: dfxParams }) },
+  { name: "DeFindex Meru", wasm: "defindex", target: M.DFX_MERU, args: dfx(M.DFX_MERU) },
+  { name: "DeFindex Meru Earn USDC", wasm: "defindex", target: M.DFX_MERU_EARN, args: dfx(M.DFX_MERU_EARN) },
+  { name: "DeFindex Vaquita USDC", wasm: "defindex", target: M.DFX_VAQUITA, args: dfx(M.DFX_VAQUITA) },
   { name: "Upshift earnUSDC", wasm: "upshift", target: M.UPSHIFT_EARNUSDC, args: (owner) => ({ owner, vault: M.UPSHIFT_EARNUSDC, params: upshiftParams }) },
 ];
 
@@ -131,6 +138,27 @@ async function view(src: string, id: string, spec: contract.Spec, fn: string) {
   return scValToNative((sim as any).result.retval);
 }
 
+/** Each strategy of a DeFindex vault that keeps a `pool` in its own `Config`, sorted as Soroban orders a map's keys. */
+async function lookThrough(src: string, vault: string): Promise<Map<string, string>> {
+  const sets = (await view(src, vault, S.defindex, "get_assets")) as any[];
+  const found: [string, string][] = [];
+  for (const st of sets.flatMap((a) => a.strategies)) {
+    const id = String(st.address);
+    const e = await server.getContractData(id, xdr.ScVal.scvLedgerKeyContractInstance(), rpc.Durability.Persistent);
+    // stellar-sdk 17 exposes XDR fields as properties
+    const inst = (e.val as any).contractData.val.instance;
+    for (const kv of inst.storage ?? []) {
+      const k = scValToNative(kv.key);
+      if ((Array.isArray(k) ? k[0] : k) !== "Config") continue;
+      const pool = scValToNative(kv.val)?.pool;
+      if (pool) found.push([id, String(pool)]);
+    }
+  }
+  const raw = (c: string) => Buffer.from(StrKey.decodeContract(c)).toString("hex");
+  found.sort((a, b) => (raw(a[0]) < raw(b[0]) ? -1 : 1));
+  return new Map(found);
+}
+
 async function price(kp: Keypair) {
   console.log("Pricing the watch-only deployment on mainnet (nothing is sent)\n");
   let total = 0n;
@@ -159,6 +187,7 @@ async function send(kp: Keypair) {
     hashes[k] = h.toString("hex");
     if (!(await onChain(h))) await submit(kp, Operation.uploadContractWasm({ wasm: w }), `upload ${k} adapter`);
   }
+  for (const p of PLAN) if (p.wasm === "defindex") POOLS[p.target] = await lookThrough(kp.publicKey(), p.target);
   const adapters = [];
   for (const p of PLAN) {
     const salt = randomBytes(32);

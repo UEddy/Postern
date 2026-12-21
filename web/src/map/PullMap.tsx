@@ -42,6 +42,7 @@ const WORST: Record<string, string> = {
   paused: "Vault paused",
   admin_pending: "Admin change pending",
   strategy_paused: "Strategy paused",
+  strategy_pool_not_active: "Money in a pool not active",
   no_code: "No contract code",
   issuer_freeze: "Issuer froze its balance",
   code_not_pinned: "Code is not the pinned build",
@@ -56,6 +57,7 @@ const WARN_SHORT: Record<string, string> = {
   single_oracle_source: "one price source",
   operator_reported_aum: "money in operator wallets",
   withdraw_needs_strategy_unwind: "withdrawals unwind strategies",
+  empty_strategy_pool_not_active: "empty strategy, pool not active",
   upgradeable: "admin can replace code",
   backstop_thin: "small backstop",
   backstop_unread: "backstop size unread",
@@ -703,6 +705,15 @@ function DfxSheet({ d, snap }: { d: D; snap: Snap }) {
           ok={!r.has("strategy_paused")}
           label="No strategy is paused"
           detail={`${d.assets.reduce((n, a) => n + a.strategies.length, 0)} strategies`}
+        />
+        <Check
+          ok={!r.has("strategy_pool_not_active")}
+          label="Every pool holding its money is active"
+          detail={
+            d.pools?.length
+              ? `${d.pools.length} ${d.pools.length === 1 ? "pool" : "pools"} behind its strategies`
+              : "no Blend-interface pool behind its strategies"
+          }
         />
         <Check
           ok={!r.has("issuer_freeze")}

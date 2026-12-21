@@ -1,0 +1,17 @@
+{
+  "network": "testnet",
+  "note": "A read-only Postern DeFindex adapter, from this repo's build with the pool look-through, on the DeFindex vault that the main testnet run created. `npm run parity` (in web/) checks the page's DeFindex screen against it. The vault's one strategy is Postern's own, which supplies no pool directly, so its look-through list is empty.",
+  "defindex_vault": "CBLR4DHXBZTWKGPHN2GDBRZXOVCQ2KQZKGY34RWMMAGDL65W5P37BD7S",
+  "adapter": "CB7CX3XVR6N6KI3YUQWJ4ECJIG2JDSIPJRZR5QIIGBAASMI6H6DQMACS",
+  "adapter_wasm_hash": "0d96a9bfe3e39afad465453aba065c418204290d1a64ee6aa8bc9d6b34eec36c",
+  "transactions": [
+    {
+      "step": "upload Postern DeFindex adapter (pool look-through)",
+      "hash": "45894cfab2e48ec6f6655c5bf3755a8c60443bacc849884f221bc696f01bbabc"
+    },
+    {
+      "step": "deploy Postern DeFindex adapter (read only)",
+      "hash": "eb0c81d68c59739a788139a49e841c0cd5fda8be56bd23128b81811996a1d88b"
+    }
+  ]
+}

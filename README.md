@@ -4,15 +4,15 @@
 
 Postern is an exit layer for Stellar DeFi. It holds a wallet's or treasury's position in Blend, Upshift, DeFindex, Aquarius or Soroswap, reads each protocol's own on-chain danger signals, and leaves before the damage reaches its depositors: in stages for slow warnings, in full for hard ones. Every exit leaves a receipt on chain. Postern works from the depositor's side, so it needs nothing from the pool: no install, no admin role, no change to the pool's code.
 
-**Its entry screen, on mainnet now.** The [Pools page](https://trypostern.vercel.app/pools.html) runs Postern's entry screen on live mainnet data. At ledger 66,094,726 (20 Dec 2026): 10 of the 18 DeFindex vaults that hold real money have a paused strategy; every Precept-build pool fails the oracle check (its oracle sets no maximum price age); YieldBlox is on ice; and only one Blend-family pool, Fixed v2.1, passes, with a warning that its backstop is 0.9% of what it has lent out.
+**Its entry screen, on mainnet now.** The [Pools page](https://trypostern.vercel.app/pools.html) runs Postern's entry screen on live mainnet data. At ledger 66,110,489 (21 Dec 2026): of the 18 DeFindex vaults that hold real money, 10 have a paused strategy and 15 keep money in a pool that has left Active, $6.2M of it in Blend's older Fixed V2 pool, which is on ice; every Precept-build pool fails the oracle check (its oracle sets no maximum price age); YieldBlox is on ice; and only one Blend-family pool, Fixed v2.1, passes, with a warning that its backstop is 0.9% of what it has lent out.
 
 **Real protocol contracts working with it, on testnet.** A DeFindex vault created by DeFindex's own factory invested through Postern's strategy, and a harvest call, the one DeFindex keepers make, set off a full exit from Blend while that money sat in the pool. A real Aquarius pool, created by Aquarius' own router, lost 89% of its reserves when a large provider withdrew, and Postern exited it and paid the keeper in both tokens. A Soroswap pair made by Soroswap's router took a large swap, and Postern exited it the same way. Upshift's mainnet vault code, deployed on testnet, exited on a pending admin change.
 
 **Try the attack yourself.** The [drill page](https://trypostern.vercel.app/drill.html) lets anyone post a poisoned XLM price to a testnet pool's oracle and poke Postern: it leaves the pool on the first read, and the exit receipt names the visitor's key. About a minute, no wallet.
 
-**The market.** On mainnet at ledger 66,094,726, venues that Postern has adapters for and whose entry screen they pass hold about $236M: $96.0M supplied to Blend Fixed v2.1 and $139.6M in the two Upshift-code vaults, including $17.3M of USDC that users keep in the two DeFindex vaults named Meru. A wallet like Meru can put Postern over the vaults its users are already in, with no new vault and no change at DeFindex; at today's liquidity, one Postern vault also has room for about $688K of new money across Fixed v2.1 and Gami Labs earnUSDC ([the market](#the-market)).
+**The market.** On mainnet at ledger 66,110,489, venues that Postern has adapters for and whose entry screen they pass hold about $232M: $92.3M supplied to Blend Fixed v2.1 and $140.0M in the two Upshift-code vaults. Users of the wallet Meru keep $17.3M of USDC in two DeFindex vaults: Postern can guard Meru Earn USDC ($11.3M) where it already sits, and its screen flags the Meru vault ($5.9M), whose money is all in Blend's older Fixed V2 pool, on ice. At today's liquidity, one Postern vault also has room for about $724K of new money across Fixed v2.1 and Gami Labs earnUSDC ([the market](#the-market)).
 
-**Breadth.** Five protocols, 26 on-chain exit rules, staged and full exits, a held bounty that pays nobody for a spike, six replayed scenarios, and the YieldBlox oracle attack replayed on its real timeline: Postern leaves on any read between the first poisoned round and the borrow ([the replay](#the-yieldblox-replay)).
+**Breadth.** Five protocols, 27 on-chain exit rules, staged and full exits, a held bounty that pays nobody for a spike, six replayed scenarios, and the YieldBlox oracle attack replayed on its real timeline: Postern leaves on any read between the first poisoned round and the borrow ([the replay](#the-yieldblox-replay)).
 
 **Bank runs:** Postern sizes each Blend position to a share of the pool's free liquidity and leaves while the whole position still fits; in demo scene 6 it takes all 10,000 out before the pool runs dry. `drain` waits out a short hold first, so other withdrawals in that window can still go first, and a race inside one ledger is a coin flip. **Fast attacks:** new money is spread across pools, a tier can cap each pool's share, and code, oracle, admin and freeze signals and a 50% price jump exit on the first read; an attack inside one transaction is still out of reach ([details](#bank-runs-and-fast-attacks)).
 
@@ -30,43 +30,43 @@ No partner has agreed to use Postern; these are the integration paths it is buil
 
 ## The market
 
-From Stellar mainnet at ledger 66,094,726 (20 Dec 2026), in the snapshot the Pools page shows (`web/public/mainnet-snapshot.json`; Blend reserves valued at the pool oracle's prices):
+From Stellar mainnet at ledger 66,110,489 (21 Dec 2026), in the snapshot the Pools page shows (`web/public/mainnet-snapshot.json`; Blend reserves valued at the pool oracle's prices):
 
 | Where users' money sits | Held | Postern's entry screen |
 |---|---|---|
-| Blend Fixed v2.1, all reserves | $96.0M supplied | passes, with two warnings |
-| Upshift-code vaults: Gami Labs earnUSDC ($35.4M) and Sentora USDC ($104.1M) | $139.6M | both pass, with warnings |
-| DeFindex vaults named Meru ($6.3M) and Meru Earn USDC ($10.9M) | $17.3M USDC | both pass |
+| Blend Fixed v2.1, all reserves | $92.3M supplied | passes, with two warnings |
+| Upshift-code vaults: Gami Labs earnUSDC ($35.4M) and Sentora USDC ($104.6M) | $140.0M | both pass, with warnings |
+| DeFindex vaults named Meru Earn USDC ($11.3M) and Meru ($5.9M) | $17.3M USDC | Meru Earn USDC passes; Meru fails `strategy_pool_not_active` |
 
-The DeFindex rows sit inside the others: the Meru vault's strategies supply USDC to Blend Fixed v2.1 (and to the YieldBlox pool, now on ice), and Meru Earn USDC's go to Gami, Sentora, Fixed v2.1 and two Precept pools. So the first two rows, about $236M, are the total; about two thirds of it is USDC. Meru is the clearest case for Postern: a USDC wallet for small businesses and remote workers, whose users' deposits sit in vaults that Postern's DeFindex adapter reads today, one of which still holds a strategy in a pool on ice.
+Most of the DeFindex row sits inside the others. Meru Earn USDC's strategies go to Gami, Sentora, Fixed v2.1 and two Precept pools, and at this ledger $11.0M of its $11.3M was in Sentora. The Meru vault's do not: its strategies supply Blend's older Fixed V2 pool and the YieldBlox pool, both on ice, and all of its $5.9M was in Fixed V2. On ice, a Blend pool takes no new borrowing; Fixed V2 had $10.5M of USDC free, so withdrawals were open. So about $232M sits in venues that pass the screen, and about two thirds of it is USDC. Meru is the clearest case for Postern: a USDC wallet for small businesses and remote workers, whose users' deposits sit in vaults that Postern's DeFindex adapter reads today, and one of them keeps all of its money in a pool that has left Active.
 
 **What one Postern vault can hold today.** Postern sizes each position to what the venue can pay back at once, so its room follows the venue's liquidity:
 
 | Venue | Room today | Limit behind it |
 |---|---|---|
-| Blend Fixed v2.1, USDC | about $464K | the position stays under 20% of the pool's free USDC, its own deposit included ($1.86M free before it) |
-| Gami Labs earnUSDC | about $224K | the vault's idle balance ($111.9K) covers at least half the position |
-| Sentora USDC | up to its $104.1M | all of it is idle, so every share can be redeemed now |
+| Blend Fixed v2.1, USDC | about $473K | the position stays under 20% of the pool's free USDC, its own deposit included ($1.89M free before it) |
+| Gami Labs earnUSDC | about $252K | the vault's idle balance ($125.8K) covers at least half the position |
+| Sentora USDC | up to its $104.6M | all of it is idle, so every share can be redeemed now |
 
 The room grows with the venues: each $1M of new free USDC in Fixed v2.1 adds $250K of room.
 
-**What it has cost.** YieldBlox, 22 Feb 2026: over $10M drained, $1M in USDC and $9.85M in XLM borrowed against a poisoned price, in about seven transactions ([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain)). Today 10 of the 18 DeFindex vaults that hold real money have a paused strategy.
+**What it has cost.** YieldBlox, 22 Feb 2026: over $10M drained, $1M in USDC and $9.85M in XLM borrowed against a poisoned price, in about seven transactions ([BlockSec](https://blocksec.com/blog/yieldblox-dao-incident-on-stellar-oracle-misconfiguration-enabled-a-10m-drain)). Today 10 of the 18 DeFindex vaults that hold real money have a paused strategy, and 15 keep money in a pool that has left Active.
 
 **How Postern earns.** A fee on yield above the high water mark, set per vault and paid to the maintainer in shares (10% in the demo tier). A wallet pays nothing up front; its users pay only out of what they earn. Projected at a 10% yield (Gami's realized rate for earnUSDC, as its page showed on 19 Dec 2026):
 
 | Money guarded | Yield a year | Postern's 10% fee a year |
 |---|---|---|
-| $688K of new money, the room in Fixed v2.1 and earnUSDC today | $68,800 | $6,880 |
-| $17.3M, Meru's two DeFindex vaults, guarded where they already are | $1.73M | $173,000 |
+| $724K of new money, the room in Fixed v2.1 and earnUSDC today | $72,400 | $7,240 |
+| $11.3M, the Meru Earn USDC vault, guarded where it already is | $1.13M | $113,000 |
 
-Both rows fit today's liquidity: the first is the room computed above, and the second needs no room, because the money stays in the vaults it is in. The fee comes on top of what DeFindex and its strategies already charge. Set against that, a YieldBlox-style event costs the depositors in that pool their principal.
+Both rows fit today's liquidity: the first is the room computed above, and the second needs no room, because the money stays in the vault it is in. The Meru vault is left out: guarded in place, Postern would take its money out of Fixed V2 on the first read and hold it until a pool that passes takes it. The fee comes on top of what DeFindex and its strategies already charge. Set against that, a YieldBlox-style event costs the depositors in that pool their principal.
 
 ### How a wallet adopts it
 
 Postern needs nothing from DeFindex and nothing new from the wallet's users until they opt in:
 
-1. **Watch.** Postern's DeFindex adapter goes on the wallet's own vaults (for Meru, the Meru and Meru Earn USDC vaults; `npm run watch-mainnet` already places them). The wallet's app reads each adapter's `read_signals` by simulation, which costs nothing, and can stop sending new money to a vault whose rule fires. No money moves.
-2. **Guard in place.** The wallet deploys a Postern vault whose adapter holds shares of its own DeFindex vault, and sends its users' savings through it. The money ends up in the same DeFindex vault and the same strategies as before; what changes is that Postern can take it out on a paused strategy, a drop in value per share, a manager or code change, or a freeze. Users already in the vault move when they opt in, with one withdrawal and one deposit that the wallet can run for them. Both Meru vaults pass the entry screen today. The catch: the Meru vault held no idle USDC at the snapshot, so an exit asks DeFindex to unwind its strategies, and DeFindex's `withdraw` reverts if one cannot.
+1. **Watch.** Postern's DeFindex adapter goes on the wallet's own vaults (for Meru, the Meru and Meru Earn USDC vaults; `npm run watch-mainnet` already places them, with the pool behind each strategy read from the strategy's own storage). The wallet's app reads each adapter's `read_signals` by simulation, which costs nothing, and can stop sending new money to a vault whose rule fires. No money moves.
+2. **Guard in place.** The wallet deploys a Postern vault whose adapter holds shares of its own DeFindex vault, and sends its users' savings through it. The money ends up in the same DeFindex vault and the same strategies as before; what changes is that Postern can take it out on a paused strategy, a drop in value per share, a manager or code change, or a freeze. Users already in the vault move when they opt in, with one withdrawal and one deposit that the wallet can run for them. Meru Earn USDC passes the entry screen today; the Meru vault fails it, because all of its money sits in a pool on ice. The catch: a DeFindex vault holding little idle USDC answers an exit by unwinding its strategies, and DeFindex's `withdraw` reverts if one cannot.
 3. **Postern as a strategy.** A wallet that wants DeFindex itself to allocate to a guarded position creates a new DeFindex vault with Postern's strategy (`contracts/defindex-strategy`), because DeFindex fixes a vault's strategies when the vault is created. This is the path the testnet run below shows.
 
 [docs/WALLET.md](docs/WALLET.md) walks through what a Meru user would see.
@@ -81,7 +81,7 @@ Postern needs nothing from DeFindex and nothing new from the wallet's users unti
 
 ```bash
 make demo      # six scenarios replayed on the real contract code in a local Soroban host
-make test      # 115 tests
+make test      # 118 tests
 make testnet   # fresh deployment on testnet and a live exit
 ```
 
@@ -150,7 +150,7 @@ There is no admin. Tier rules, the adapter set, position limits and the deposito
 |---|---|---|---|
 | Blend | Blend v2 and v2.1 pools, and forks with the same pool interface (Templar Precept; BLNT V3, whose backstop reports in another shape that the adapter also reads) | `submit` withdraw, capped by free liquidity | pool status, backstop `q4w_pct`, utilization and utilization above `max_util`, free liquidity drain, position against free liquidity, bad debt on the backstop, falling `b_rate` (socialised bad debt), oracle price vs a rate limited reference, pool or oracle code change |
 | Upshift | Upshift vaults, including Gami Labs earnUSDC and Stellar DeFi Hub Evergreen (same interface, two builds) | `redeem`, capped by the vault's idle balance | pause, admin change or pending admin, operator change, code change, share price drop, idle cover, deployed vs wallet-attributed AUM gap, loosened AUM limits |
-| DeFindex | Single-asset DeFindex vaults | `withdraw(shares, min_out, from)` | value per share drop, paused strategy, manager or emergency manager change, code change, idle share |
+| DeFindex | Single-asset DeFindex vaults | `withdraw(shares, min_out, from)` | value per share drop, paused strategy, a pool behind a funded strategy leaving Active, manager or emergency manager change, code change, idle share |
 | Aquarius | Standard and stable pools (LP providers) | pool `withdraw` with minimums from current reserves | swap or deposit kill switch, pool quote vs 1:1 for pegged pairs, reserve drain vs a stored reading, stable `A` change, code change |
 | Soroswap | Pairs (LP providers) | LP to pair, then `withdraw(to)`, checked against reserves | reserve ratio vs a rate limited reference, reserve drain, code change |
 
@@ -222,19 +222,20 @@ Not reachable by any contract: classic Stellar AMM pools and SDEX offers, permis
 | The DeFindex manager invests 900 into the Postern strategy (into Blend, through Postern's screen) | [`cff6622a...b197ae0514`](https://stellar.expert/explorer/testnet/tx/cff6622a1f39fc5b3f6806b21d4428682380dae53e9e184ce4db55b197ae0514) |
 | A harvest call on the strategy during the backstop run: Postern exits the pool | [`9ed88a76...109ba6980c`](https://stellar.expert/explorer/testnet/tx/9ed88a763c0f9d65b9526a91449c5585b96fbcdaff8295955c6778109ba6980c) |
 | The user withdraws everything from the DeFindex vault | [`98a591ab...3766540386`](https://stellar.expert/explorer/testnet/tx/98a591ab7294f9e5d9b88356ed5456e41a52871672637a6a3846af3766540386) |
+| A read-only Postern DeFindex adapter on that vault, from the current build with the pool look-through (recorded in `deployments/defindex-adapter-testnet.json`; `npm run parity` checks the page against it) | `CB7CX3XVR6N6KI3YUQWJ4ECJIG2JDSIPJRZR5QIIGBAASMI6H6DQMACS` ([`eb0c81d6...96a1d88b`](https://stellar.expert/explorer/testnet/tx/eb0c81d68c59739a788139a49e841c0cd5fda8be56bd23128b81811996a1d88b)) |
 | `npm run create-vault`, the one command a wallet runs: a new DeFindex vault holding Postern as its strategy, for the Postern vault's asset, through DeFindex's factory (recorded in `deployments/create-vault-testnet.json`) | `CDS4QMMUXXAUQK72FAQDX4V3N3PVNJ5V7FOVIYTXPXQCYC4IHDAAJIBJ` ([`fef0c4e9...8010c8f7`](https://stellar.expert/explorer/testnet/tx/fef0c4e91f62c4ce46779afb53af3f29763e5ac8bdab00a0c5df8e3f8010c8f7)) |
 
 The same deployment is what the widget below talks to. Its deposit, withdraw and receipts were run end to end from a headless browser with a burner key. `npm run keeper` (in `demo/testnet`) is the keeper for the testnet vaults: it restamps stale demo oracle rounds, pokes while a rule fires, reopens a pool once it has been quiet long enough, and calls `update`. It runs on its own: [`.github/workflows/keeper.yml`](.github/workflows/keeper.yml) runs it on GitHub Actions for the main vault, the Aquarius vault and the drill vault: each run keeps watch for about nine minutes, a round a minute, and then starts the next run itself, so the watch does not depend on GitHub's schedule, which runs late or not at all on busy days and is kept only as a backstop that restarts the chain. A quiet vault is read every half `max_gap_ledgers` (30 ledgers, about two and a half minutes, at the demo tier). The widget and the drill page show when it last read the pools (each adapter's `last_obs`, read from the vault's storage); the drill page says so when that read is more than 15 minutes old, and re-posts a stale demo price round itself when it opens.
 
 ### On mainnet (read only): the Pools page
 
-The Pools page (`pools.html`, served by `make web`) reads Stellar mainnet from the browser and shows, for every protocol Postern has an adapter for, what its Conservative tier would do: every Blend-family pool, every Aquarius pair that earns AQUA rewards, the Soroswap pairs and DeFindex vaults (from each factory's own list) that hold at least 1,000 USDC, 1,000 EURC or 10,000 XLM, and the two Upshift-code vaults whose addresses have a source. The rules are a port of the adapters' `screen()`, plus the issuer-freeze signal, which needs no stored state; `npm run parity` (in `web/`) checks the ports against deployed adapters on testnet: three Blend pools, the drained Aquarius pool and a live XLM/AQUA Aquarius pool, a Soroswap pair, the DeFindex vault and an Upshift vault running Upshift's mainnet code (see below), and all eight match. What it found at ledger 66,094,726 (2026-12-20), with the Conservative tier as built:
+The Pools page (`pools.html`, served by `make web`) reads Stellar mainnet from the browser and shows, for every protocol Postern has an adapter for, what its Conservative tier would do: every Blend-family pool, every Aquarius pair that earns AQUA rewards, the Soroswap pairs and DeFindex vaults (from each factory's own list) that hold at least 1,000 USDC, 1,000 EURC or 10,000 XLM, and the two Upshift-code vaults whose addresses have a source. The rules are a port of the adapters' `screen()`, plus the issuer-freeze signal, which needs no stored state; `npm run parity` (in `web/`) checks the ports against deployed adapters on testnet: three Blend pools, the drained Aquarius pool and a live XLM/AQUA Aquarius pool, a Soroswap pair, the DeFindex vault and an Upshift vault running Upshift's mainnet code (see below), and all eight match. What it found at ledger 66,110,489 (2026-12-21), with the Conservative tier as built:
 
-- **Blend Fixed v2.1** passes, with two warnings: its oracle has a single price source, and its backstop (about $107,400) is 0.9% of what it has lent out ($11.9M), under the 5% line (`backstop_thin`, a warning, not a refusal). It is the one Blend-family pool that passes.
+- **Blend Fixed v2.1** passes, with two warnings: its oracle has a single price source, and its backstop (about $108,700) is 0.9% of what it has lent out ($11.9M), under the 5% line (`backstop_thin`, a warning, not a refusal). It is the one Blend-family pool that passes.
 - **BLNT V3 Fixed** fails only `code_not_pinned`: it runs its own build, not the pinned Blend one, and both BLNT V3 pools carry the `pool_clawback` warning (their code has `clawback` and `force_withdrawal` calls). **BLNT V3 YieldBlent** also fails `thin_collateral`: AQUA, USDGLO, USTRY, CETES, PYUSD, USDT0 and SolvBTC together back more than 5% of what can be borrowed.
 - **Blend v2 Fixed and YieldBlox** are on ice (`not_active`). **Orbit**'s pool (status 4, frozen by its admin) fails `not_active` and `oracle_no_max_age`. **All five Precept-build pools** (three named Precept, two named Gami Labs Pool; the two Gami Labs pools are also not active) fail `oracle_no_max_age` (their oracle exposes no `max_age`) and `code_not_pinned`; two also fail `thin_collateral`.
 - **Aquarius:** 46 pools in 19 rewarded pairs; 28 are standard or stable pools the adapter can hold, and 26 of those pass at that ledger (the counts move as pools fill and empty). Two stable pools are empty, and one of those also has deposits switched off.
-- **DeFindex:** 144 vaults in the factory, 18 hold the amounts above, and 8 of those pass. The other 10 each have a paused strategy (`strategy_paused`), among them the Beans USDC and EURC vaults and the Soroswap Earn vaults.
+- **DeFindex:** 144 vaults in the factory, 18 hold the amounts above, and 1 of those passes: Meru Earn USDC. 15 keep money behind a strategy whose pool has left Active (`strategy_pool_not_active`), almost all of it in Blend's older Fixed V2 pool, among them the Meru, Beans USDC and EURC, xPortal and Vaquita USDC vaults. 10 have a paused strategy (`strategy_paused`); USDC Soroswap Earn and Soroswap Earn USDC fail on that alone.
 - **Soroswap:** 233 pairs in the factory, 5 hold the amounts above, and all 5 pass. The adapter's price and drain rules compare against a reading it stores, so the page cannot show them until an adapter holds a pair.
 - **Upshift code:** Gami Labs earnUSDC and the DeFi Hub vault (named Sentora USDC on chain) both pass, with the warning that their admin can replace their code; earnUSDC also carries the warning that part of its money sits in operator wallets.
 
@@ -302,14 +303,14 @@ So the window is about 9.5 minutes, 113 ledgers: one read anywhere in it takes t
 
 ### Tests
 
-115 tests: `make test`. The invariants they check, each named with its test or, for two of them, how it was checked, and a threat model are in [docs/SECURITY.md](docs/SECURITY.md). The CI workflow (`.github/workflows/ci.yml`) is set to run them on every push, with `cargo fmt --check`, clippy with warnings as errors, `make demo` and the web build. Protocol code is real wherever it can be:
+118 tests: `make test`. The invariants they check, each named with its test or, for two of them, how it was checked, and a threat model are in [docs/SECURITY.md](docs/SECURITY.md). The CI workflow (`.github/workflows/ci.yml`) is set to run them on every push, with `cargo fmt --check`, clippy with warnings as errors, `make demo` and the web build. Protocol code is real wherever it can be:
 
 | Component | Tested against |
 |---|---|
 | Core vault (37 tests) | a scriptable mock adapter: deposits that read each pool's rules in the same call, light deposits that go out only on a recent quiet poke, `deploy_idle`, `poke_for` paying the named account, 12 random sequences of deposits, withdrawals, yield, exits and reopens checking that what holders can claim never exceeds what the vault holds (this found and fixed `value_of` overstating by the fee not yet charged), withdrawals, pro-rata accounting, fee on yield and high water mark, inflation attack, donation, allowlist, even spread, position limits, share-of-value cap, an adapter's own room, hold rule, first-read exits for firm rules, max gap reset, staged and full exits, bounty cap and bounty legs in every returned token, a bounty leg the caller cannot take, shared-risk no-move and deposit hold, unreadable protocol and `withdraw_now`, exit token claims, reopen, TTL archive and restore |
 | Blend adapter (26) | the vendored Blend v2 Wasm, including the YieldBlox attack on its real timeline, a BLNT V3 shaped backstop, money parked for one update that cannot fake a drain, deposits sized to free liquidity, `cover`, `drain` against other suppliers only, utilization above `max_util`, bad debt parked on the backstop after a real liquidation, a sharp price jump on the first poke, the drill run twice (a poisoned round on an open oracle exits on the first read, then a reopen puts the money back), the backstop screen and pinned code (pool, backstop, emitter, Comet, factory); `vendor/blend/pool.wasm` has the same SHA-256 as mainnet Fixed v2.1's pool (`a41fc53d...4ec1350e`) |
 | Upshift adapter (9 + 2) | a model (including the upgradeable screen), then Gami Labs' and Stellar DeFi Hub's real mainnet builds |
-| DeFindex adapter (4) | DeFindex's real mainnet vault and Blend strategy Wasm, on the Blend v2 Wasm |
+| DeFindex adapter (7) | DeFindex's real mainnet vault and Blend strategy Wasm, on the Blend v2 Wasm, including the look-through: a funded strategy's pool put on ice exits on the first poke, an empty strategy's pool on ice only warns, and a pool listed for a strategy the vault does not have is refused |
 | Soroswap adapter (6) | Soroswap's real mainnet factory and pair Wasm, including an update right after a drain and liquidity parked for one update that cannot fake one |
 | Aquarius adapter (9 + 1) | a model of the documented pool interface, including an update right after a drain and liquidity parked for one update that cannot fake one; then Aquarius' real mainnet pool, plane and share token Wasm through a reserve drain and a full exit |
 | Shared math (4) | rounding, price deviation, overflow, readings that move a step at a time |
@@ -370,7 +371,7 @@ The site deploys to Vercel as a static build: root directory `web`, install `npm
 - Upshift: `redeem` reverts once a vault is paused, so the adapter leaves on the earliest warning it can see (an admin or operator change); balances the operator reports for wallet subaccounts cannot be checked on chain.
 - DeFindex: `withdraw` reverts if a strategy cannot unwind.
 - A slow price drag inside the reference band is followed by the reference and does not fire; the price rule targets jumps.
-- On mainnet at ledger 66,094,726, one Blend-family pool passes the Conservative screen (Blend Fixed v2.1, with warnings); the entry screen refuses the others. So with Blend alone a Postern vault would sit in one pool today; spreading across pools needs other protocols.
+- On mainnet at ledger 66,110,489, one Blend-family pool passes the Conservative screen (Blend Fixed v2.1, with warnings); the entry screen refuses the others. So with Blend alone a Postern vault would sit in one pool today; spreading across pools needs other protocols.
 - If an adapter cannot read its protocol, there is no fair share price, so deposits and `withdraw` stop. `withdraw_now` lets a depositor leave anyway with their share of the idle cash and every readable position; their share of the unreadable one stays with the other holders, and no fee is charged on it.
 - After a shared-risk exit, new deposits wait in the vault until that pool reopens, and exited money earns nothing in the meantime.
 - A signal someone can switch on and off cheaply (a backstop queue that is later cancelled, liquidity pulled and added back) can force an exit. That costs depositors the yield of the idle time until a keeper reopens the pool. The held bounty pays the person forcing it nothing if the signal is gone a hold period later, and stored readings rise as slowly as they fall, so liquidity added for one update and then pulled does not register as a drain.
@@ -446,7 +447,7 @@ The bar: eight weeks with no loss, every exit receipt explained, and a withdrawa
 
 #### 4. Wallet pilot
 
-One wallet puts Postern over its own DeFindex vaults, the guard-in-place path under [how a wallet adopts it](#how-a-wallet-adopts-it), as [docs/WALLET.md](docs/WALLET.md) walks through for a wallet like Meru. Users opt in one at a time, so the money behind Postern grows with them; any direct positions for new money are capped at each venue's room at the time (about $464K in Fixed v2.1 and $224K in earnUSDC at today's liquidity, more in Sentora while its balance stays idle), the wallet runs its own keeper beside Postern's two, and the wallet shows its users the last read time and the exit notices. The bar is the Audit Bank's follow-up review at $10M deposited.
+One wallet puts Postern over its own DeFindex vaults, the guard-in-place path under [how a wallet adopts it](#how-a-wallet-adopts-it), as [docs/WALLET.md](docs/WALLET.md) walks through for a wallet like Meru. Users opt in one at a time, so the money behind Postern grows with them; any direct positions for new money are capped at each venue's room at the time (about $473K in Fixed v2.1 and $252K in earnUSDC at today's liquidity, more in Sentora while its balance stays idle), the wallet runs its own keeper beside Postern's two, and the wallet shows its users the last read time and the exit notices. The bar is the Audit Bank's follow-up review at $10M deposited.
 
 #### 5. Open
 

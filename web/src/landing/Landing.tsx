@@ -471,8 +471,9 @@ function Judges() {
             The market ↗
           </a>
           <span>
-            The $17.3M of USDC in Meru's DeFindex vaults can be guarded where
-            it already sits, with no new vault and no change at DeFindex.
+            Meru Earn USDC's $11.3M can be guarded where it already sits,
+            with no new vault and no change at DeFindex. The screen flags the
+            Meru vault's $5.9M, which sits in a pool on ice.
           </span>
         </li>
         <li>

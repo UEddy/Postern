@@ -96,7 +96,8 @@ export async function startDefindex(c: Inputs): Promise<Dfx> {
   const adapter = await N.deploy(manager, ah, contract.Spec.fromWasm(aw), {
     owner: manager.publicKey(),
     vault: dfx,
-    params: { pps_drop_bps: 200, idle_min_bps: 0, slippage_bps: 50 },
+    // no look-through: this vault's one strategy is Postern's own, which supplies no pool directly
+    params: { pps_drop_bps: 200, idle_min_bps: 0, slippage_bps: 50, pools: new Map() },
   }, "deploy Postern DeFindex adapter (read only)");
   say(`Postern DeFindex adapter ${adapter} watches the DeFindex vault (for the parity check)`);
 
