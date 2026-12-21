@@ -2,50 +2,52 @@
   "pool": "CBAKAZUEJBAFA2DCGBRS2WKJT3FNIMJBHTFL76AY7XMAVEINQNNIQWAO",
   "asset": "USDC",
   "window": {
-    "from_ledger": 65973103,
-    "to_ledger": 66094061,
-    "from": "2026-12-13T10:13:21.000Z",
-    "to": "2026-12-20T10:14:44.000Z",
+    "from_ledger": 65989383,
+    "to_ledger": 66110341,
+    "from": "2026-12-14T08:50:08.000Z",
+    "to": "2026-12-21T08:51:40.000Z",
     "seconds_per_ledger": 5
   },
   "source": {
     "rpc": "https://mainnet.sorobanrpc.com",
-    "pool_events": 636,
-    "backstop_events_for_pool": 4,
+    "pool_events": 9036,
+    "backstop_events_for_pool": 37,
     "event_kinds": {
-      "pool:supply": 244,
-      "pool:withdraw": 336,
-      "pool:gulp_emissions": 1,
-      "pool:reserve_emission_update": 3,
-      "backstop:gulp_emissions": 1,
-      "pool:withdraw_collateral": 6,
-      "pool:supply_collateral": 14,
-      "pool:repay": 14,
-      "pool:borrow": 4,
-      "backstop:deposit": 2,
-      "pool:flash_loan": 12,
-      "pool:fill_auction": 1,
-      "backstop:donate": 1,
-      "pool:new_auction": 1
+      "pool:withdraw": 3714,
+      "pool:repay": 563,
+      "pool:flash_loan": 518,
+      "pool:withdraw_collateral": 166,
+      "pool:supply": 3769,
+      "pool:supply_collateral": 212,
+      "pool:fill_auction": 17,
+      "backstop:donate": 16,
+      "pool:new_auction": 17,
+      "pool:borrow": 44,
+      "backstop:queue_withdrawal": 2,
+      "pool:gulp_emissions": 4,
+      "pool:reserve_emission_update": 12,
+      "backstop:gulp_emissions": 4,
+      "backstop:deposit": 14,
+      "backstop:dequeue_withdrawal": 1
     },
     "not_modelled": {}
   },
   "state_now": {
-    "supply_usdc": 13678055.232439,
-    "free_usdc": 1857773.0776263,
-    "util_bps": 8641
+    "supply_usdc": 13713016.3015251,
+    "free_usdc": 1890549.2379006,
+    "util_bps": 8621
   },
   "state_start": {
-    "free_usdc": 1807705.4829895,
-    "util_bps": 8641,
-    "q4w_bps": 2
+    "free_usdc": 1808487.5311881,
+    "util_bps": 8628,
+    "q4w_bps": 4
   },
-  "usdc_events": 617,
+  "usdc_events": 8342,
   "range": {
-    "util_bps_min": 8641,
-    "util_bps_max": 8680,
-    "free_usdc_min": 1797101.4864267,
-    "free_usdc_max": 1857807.0765618
+    "util_bps_min": 8620,
+    "util_bps_max": 9002,
+    "free_usdc_min": 1313544.4306661,
+    "free_usdc_max": 1891332.3181936
   },
   "keeper_every_ledgers": 6,
   "tier": {
@@ -68,59 +70,323 @@
   "runs": [
     {
       "position_usdc": 1000,
-      "exits": 0,
+      "exits": 73,
       "full_exits": 0,
-      "staged_exits": 0,
-      "reopens": 0,
-      "share_of_window_out_of_pool": 0,
-      "first_exits": [],
-      "rules": [],
-      "peak_util_bps": 8641,
-      "peak_drain_bps": 0,
-      "peak_q4w_bps": 2,
-      "peak_cover_bps": 6
+      "staged_exits": 73,
+      "reopens": 1,
+      "share_of_window_out_of_pool": 0.8,
+      "first_exits": [
+        {
+          "ledger": 66014781,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 250
+        },
+        {
+          "ledger": 66014793,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 187.5
+        },
+        {
+          "ledger": 66014805,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 140.625
+        },
+        {
+          "ledger": 66014817,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 105.46875
+        },
+        {
+          "ledger": 66014829,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 79.1015625
+        }
+      ],
+      "stretches": [
+        {
+          "out_at": 66014781,
+          "reopen_at": 66015753,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ]
+        }
+      ],
+      "rules": [
+        "util",
+        "over_max_util",
+        "drain"
+      ],
+      "peak_util_bps": 9002,
+      "peak_drain_bps": 2623,
+      "peak_q4w_bps": 622,
+      "peak_cover_bps": 8
     },
     {
       "position_usdc": 10000,
-      "exits": 0,
+      "exits": 73,
       "full_exits": 0,
-      "staged_exits": 0,
-      "reopens": 0,
-      "share_of_window_out_of_pool": 0,
-      "first_exits": [],
-      "rules": [],
-      "peak_util_bps": 8641,
-      "peak_drain_bps": 0,
-      "peak_q4w_bps": 2,
-      "peak_cover_bps": 54
+      "staged_exits": 73,
+      "reopens": 1,
+      "share_of_window_out_of_pool": 0.8,
+      "first_exits": [
+        {
+          "ledger": 66014781,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 2500
+        },
+        {
+          "ledger": 66014793,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 1875
+        },
+        {
+          "ledger": 66014805,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 1406.25
+        },
+        {
+          "ledger": 66014817,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 1054.6875
+        },
+        {
+          "ledger": 66014829,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 791.015625
+        }
+      ],
+      "stretches": [
+        {
+          "out_at": 66014781,
+          "reopen_at": 66015753,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ]
+        }
+      ],
+      "rules": [
+        "util",
+        "over_max_util",
+        "drain"
+      ],
+      "peak_util_bps": 9002,
+      "peak_drain_bps": 2623,
+      "peak_q4w_bps": 622,
+      "peak_cover_bps": 77
     },
     {
       "position_usdc": 100000,
-      "exits": 0,
+      "exits": 73,
       "full_exits": 0,
-      "staged_exits": 0,
-      "reopens": 0,
-      "share_of_window_out_of_pool": 0,
-      "first_exits": [],
-      "rules": [],
-      "peak_util_bps": 8641,
-      "peak_drain_bps": 0,
-      "peak_q4w_bps": 2,
-      "peak_cover_bps": 539
+      "staged_exits": 73,
+      "reopens": 1,
+      "share_of_window_out_of_pool": 0.8,
+      "first_exits": [
+        {
+          "ledger": 66014781,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 25000
+        },
+        {
+          "ledger": 66014793,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 18750
+        },
+        {
+          "ledger": 66014805,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 14062.5
+        },
+        {
+          "ledger": 66014817,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 10546.875
+        },
+        {
+          "ledger": 66014829,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 7910.15625
+        }
+      ],
+      "stretches": [
+        {
+          "out_at": 66014781,
+          "reopen_at": 66015753,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ]
+        }
+      ],
+      "rules": [
+        "util",
+        "over_max_util",
+        "drain"
+      ],
+      "peak_util_bps": 9002,
+      "peak_drain_bps": 2623,
+      "peak_q4w_bps": 622,
+      "peak_cover_bps": 762
     },
     {
-      "position_usdc": 361541,
-      "exits": 0,
+      "position_usdc": 361697,
+      "exits": 73,
       "full_exits": 0,
-      "staged_exits": 0,
-      "reopens": 0,
-      "share_of_window_out_of_pool": 0,
-      "first_exits": [],
-      "rules": [],
-      "peak_util_bps": 8641,
-      "peak_drain_bps": 0,
-      "peak_q4w_bps": 2,
-      "peak_cover_bps": 1947
+      "staged_exits": 73,
+      "reopens": 1,
+      "share_of_window_out_of_pool": 0.8,
+      "first_exits": [
+        {
+          "ledger": 66014781,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 90424.25
+        },
+        {
+          "ledger": 66014793,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 67818.1875
+        },
+        {
+          "ledger": 66014805,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 50863.640625
+        },
+        {
+          "ledger": 66014817,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 38147.7304687
+        },
+        {
+          "ledger": 66014829,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ],
+          "kind": "staged",
+          "out": 28610.7978515
+        }
+      ],
+      "stretches": [
+        {
+          "out_at": 66014781,
+          "reopen_at": 66015753,
+          "rules": [
+            "util",
+            "over_max_util",
+            "drain"
+          ]
+        }
+      ],
+      "rules": [
+        "util",
+        "over_max_util",
+        "drain"
+      ],
+      "peak_util_bps": 9002,
+      "peak_drain_bps": 2623,
+      "peak_q4w_bps": 622,
+      "peak_cover_bps": 2754
     }
   ]
 }

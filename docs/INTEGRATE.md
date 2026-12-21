@@ -34,7 +34,7 @@ The vault is a Soroban contract (`contracts/vault`). The calls a wallet needs:
 | `poke(caller) -> exits` | `caller` | Anyone can call it. It reads every adapter, advances the hold counters and exits on confirmed rules; the caller earns the capped bounty, held for another `hold_ledgers` and paid only if the rule still reads true then. |
 | `poke_for(caller, pay_to) -> exits` | `caller` | `poke` for a contract acting for someone else: the bounty is held for, and paid to, `pay_to`. The DeFindex strategy's `harvest` uses it, so the harvester who made the exit is paid directly. |
 
-Events, with topics `("postern", name)`: `deposit` (from, amount, shares), `withdraw` (owner, amount, shares), `exit` (adapter, receipt, severity, position out, bounty), `reopen` (adapter, ledger). A wallet can watch `exit` to tell its users their money left a pool and why.
+Events, with topics `("postern", name)`: `deposit` (from, amount, shares), `withdraw` (owner, amount, shares), `exit` (adapter, receipt, severity, position out, bounty), `bounty` (receipt, caller, paid: whether the held bounty went to the caller or back to the depositors), `reopen` (adapter, ledger). A wallet can watch `exit` to tell its users their money left a pool and why.
 
 Who calls `poke`: anyone. A wallet can run it on a timer from any funded account; it earns the bounty when an exit fires. `demo/testnet/src/keeper.ts` (`npm run keeper`) is such a keeper for testnet: it pokes while a rule fires and at least every half `max_gap_ledgers` when quiet (so DeFindex deposits have a recent reading), calls `deploy_idle` when waiting money can go out, reopens a pool once it has been quiet long enough and calls `update` hourly.
 

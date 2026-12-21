@@ -1,6 +1,6 @@
 # Postern: invariants and threat model
 
-This is the brief an auditor starts from. Postern is unaudited. The invariants below are what the contracts must keep true. Each one names the test that checks it today; the property-style test `accounting_holds_under_random_sequences` runs 12 random sequences of deposits, withdrawals, yield, exits and reopens against the first three. Each invariant is written so that a prover for Soroban (Certora's Sunbeam, for example) can take it as a rule. That proof is part of the audit stage in the [plan for mainnet](../README.md#plans-for-mainnet).
+This is the brief an auditor starts from. Postern is unaudited. The invariants below are what the contracts must keep true. Each one names the test that checks it today, or, for the two that no test can show (7 and 8), how it was checked; the property-style test `accounting_holds_under_random_sequences` runs 12 random sequences of deposits, withdrawals, yield, exits and reopens against the first three. Each invariant is written so that a prover for Soroban (Certora's Sunbeam, for example) can take it as a rule. That proof is part of the audit stage in the [plan for mainnet](../README.md#plans-for-mainnet).
 
 ## Invariants
 
@@ -16,7 +16,7 @@ This is the brief an auditor starts from. Postern is unaudited. The invariants b
 
 6. **Only the vault moves money.** An adapter's `deposit` and `exit` need its owning vault's authorization, and nobody else's. Checked by `only_owner_moves_funds` (Blend adapter).
 7. **No admin.** No call changes a vault's tier, adapter set, limits or allowlist after it is deployed, and no call upgrades the code. Checked by reading the contract interface: no such call exists.
-8. **Narrow nested authorization.** Where a protocol pulls tokens inside its own call, the adapter authorizes exactly that one transfer to that one contract (`authorize_as_current_contract`), for that amount.
+8. **Narrow nested authorization.** Where a protocol pulls tokens inside its own call, the adapter authorizes exactly that one transfer to that one contract (`authorize_as_current_contract`), for that amount. Checked by reading the code: each of the six calls (the vault and the Blend, Aquarius, Upshift and DeFindex adapters and the DeFindex strategy) authorizes one call, a `transfer` (a `burn` of LP shares in the Aquarius adapter) with the exact sender, receiver or holder and amount.
 
 **Exits and bounties**
 

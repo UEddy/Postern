@@ -31,8 +31,9 @@
 //! The entry screen fails a pool whose oracle does not enforce a maximum price
 //! age, whose collateral includes a thin asset (not on the allowlist) carrying
 //! more than a small share of the pool's borrowable liquidity, whose status
-//! is not Active, whose backstop is small next to the pool's debt, or whose
-//! code is not one of the pinned builds.
+//! is not Active, or whose code is not one of the pinned builds. A backstop
+//! that is small next to the pool's debt is a warning (`backstop_thin`), not
+//! a refusal.
 //!
 //! `room` caps new deposits at a set share of the pool's free liquidity, so
 //! a full exit still fits when a run starts.

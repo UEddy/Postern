@@ -40,6 +40,9 @@ async function rpc(method: string, params: any) {
   }
 }
 
+// A getEvents cursor is a TOID: the ledger sequence sits in the top 32 bits.
+const cursorLedger = (c: string) => Number(BigInt(c.split("-")[0]) >> 32n);
+
 async function events(contract: string, from: number, to: number) {
   const out: any[] = [];
   let cursor: string | undefined;
@@ -49,7 +52,11 @@ async function events(contract: string, from: number, to: number) {
     else params.startLedger = from;
     const r = await rpc("getEvents", params);
     for (const e of r.events) if (e.ledger <= to) out.push(e);
-    if (r.events.length < 1000 || r.events.at(-1).ledger > to) break;
+    // A page can hold fewer than `limit` events and still not be the end: the
+    // RPC scans a bounded ledger range per call. Stop only once the cursor has
+    // passed `to` or stops moving.
+    if (r.events.at(-1)?.ledger > to || !r.cursor || r.cursor === cursor) break;
+    if (cursorLedger(r.cursor) >= to) break;
     cursor = r.cursor;
   }
   return out;
@@ -122,13 +129,18 @@ for (let i = all.length - 1; i >= 0; i--) {
   timeline.push({ ledger: e.ledger, st: { ...cur } });
 }
 timeline.reverse(); // timeline[k].st holds from timeline[k].ledger until the next entry
-const stateAt = (() => {
-  let k = 0;
-  return (l: number) => {
-    while (k + 1 < timeline.length && timeline[k + 1].ledger <= l) k++;
-    return timeline[k].st;
-  };
-})();
+// The state at ledger l: the last entry that starts at or before l. A binary
+// search, so every caller (the range scan and each simulated position) can
+// read the timeline from its start.
+const stateAt = (l: number) => {
+  let lo = 0, hi = timeline.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (timeline[mid].ledger <= l) lo = mid;
+    else hi = mid - 1;
+  }
+  return timeline[lo].st;
+};
 
 const supplyOf = (s: St) => (s.b * bRate) / SCALAR_12;
 const liabOf = (s: St) => (s.d * dRate + SCALAR_12 - 1n) / SCALAR_12;
@@ -147,14 +159,16 @@ function run(position: bigint) {
   let ref = freeOf(stateAt(start)), refAt = start;
   const exits: any[] = [];
   let reopens = 0, ledgersOut = 0;
+  const stretches: { out_at: number; reopen_at: number | null; rules: string[] }[] = [];
   const peak = { util: 0n, drain: 0n, q4w: 0n, cover: 0n };
   for (let l = start; l <= now; l += KEEPER_LEDGERS) {
     const s = stateAt(l);
-    // hourly update of the drain reference: a rise at once, a fall by at most drain_slow/2
+    // hourly update of the drain reference, as the adapter's `math::step_toward`:
+    // it moves toward the current reading by at most drain_slow/2, up or down
     if (l - refAt >= refLedgers) {
       const f = freeOf(s);
-      const floor = ref - (ref * BigInt(P.drainSlow / 2)) / 10_000n;
-      ref = f >= ref ? f : f > floor ? f : floor;
+      const step = (ref * BigInt(P.drainSlow / 2)) / 10_000n;
+      ref = ref <= 0n ? f : f > ref + step ? ref + step : f < ref - step ? ref - step : f;
       refAt = l;
     }
     const sig: { rule: string; sev: number }[] = [];
@@ -202,6 +216,9 @@ function run(position: bigint) {
       if (share > 0) {
         const out = (pos * BigInt(share)) / 10_000n;
         pos -= out;
+        if (status === "open") stretches.push({ out_at: l, reopen_at: null, rules: [] });
+        const st = stretches[stretches.length - 1];
+        for (const r of confirmed) if (!st.rules.includes(r)) st.rules.push(r);
         exits.push({ ledger: l, rules: confirmed, kind: sev >= SEV_FULL ? "full" : "staged", out: Number(out) / 1e7 });
         if (sev < SEV_FULL) lastStage = l;
         status = sev >= SEV_FULL || pos === 0n ? "exited" : "staged";
@@ -210,6 +227,7 @@ function run(position: bigint) {
     // reopen once every rule has read false for `reopen` ledgers; money goes back in
     if (status !== "open" && sig.length === 0 && clearSince > 0 && l - clearSince >= T.reopen) {
       status = "open"; pos = position; lastStage = 0; firstSeen = new Map(); reopens++;
+      stretches[stretches.length - 1].reopen_at = l;
     }
   }
   return {
@@ -220,6 +238,8 @@ function run(position: bigint) {
     reopens,
     share_of_window_out_of_pool: Number(((ledgersOut / (now - start)) * 100).toFixed(1)),
     first_exits: exits.slice(0, 5),
+    // each stretch out of the pool: the first exit, the reopen (null if still out at the end) and the rules that fired
+    stretches,
     rules: [...new Set(exits.flatMap((e) => e.rules))],
     peak_util_bps: Number(peak.util), peak_drain_bps: Number(peak.drain), peak_q4w_bps: Number(peak.q4w), peak_cover_bps: Number(peak.cover),
   };
